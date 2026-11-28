@@ -1245,17 +1245,28 @@ export function BusinessPanels({ data: d }: PanelProps) {
         comparison={false}
         metrics={[
           ...d.figures.business,
-          {
-            label: "Committed monthly revenue",
-            value: "Not set",
-            people: [],
-            helper: "Calculates once plan prices are set",
-          },
+          d.revenue.committed_cents === null
+            ? {
+                label: "Committed monthly revenue",
+                value: "Not set",
+                people: [],
+                helper: "Calculates once plan prices are set",
+              }
+            : {
+                label: "Committed monthly revenue",
+                value: rand(d.revenue.committed_cents / 100),
+                people: d.revenue.people,
+                helper: "From registered accounts at the set plan prices, once free periods end",
+              },
         ]}
       />
       <ReportPanel
         title="Revenue"
-        description="Paid plans start in 2027; plan prices have not been set."
+        description={
+          d.revenue.set
+            ? "Paid plans start in 2027. Figures use the plan prices in Launch admin settings."
+            : "Paid plans start in 2027; plan prices have not been set."
+        }
         definition="accounts"
         section="business_revenue"
       >
@@ -1276,25 +1287,70 @@ export function BusinessPanels({ data: d }: PanelProps) {
               people: [],
               helper: "Awaiting the verified launch sign-up sheet",
             },
-            {
-              label: "Average revenue per account",
-              value: "Not set",
-              people: [],
-              helper: "Calculates once plan prices are set",
-            },
+            d.revenue.average_cents === null
+              ? {
+                  label: "Average revenue per account",
+                  value: "Not set",
+                  people: [],
+                  helper: d.revenue.set
+                    ? "No registered accounts yet"
+                    : "Calculates once plan prices are set",
+                }
+              : {
+                  label: "Average revenue per account",
+                  value: rand(d.revenue.average_cents / 100),
+                  people: d.revenue.people,
+                  helper: "Committed monthly revenue divided by registered accounts",
+                },
           ]}
         />
         <div className="report-table-scroll mt-4">
           <table>
             <thead>
               <tr>
+                <th>Plan</th>
+                <th>Registered accounts</th>
+                <th>Monthly price</th>
+                <th>Hold the 20% launch discount</th>
+                <th>Monthly revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.revenue.rows.map((r) => (
+                <tr key={r.plan}>
+                  <td>{r.label}</td>
+                  <td>
+                    <Drill people={d.revenue.plan_people[r.plan]} label={`${r.label} · accounts`}>
+                      {r.accounts}
+                    </Drill>
+                  </td>
+                  <td>{r.price_cents === null ? "Not set" : rand(r.price_cents / 100)}</td>
+                  <td>Awaiting sheet</td>
+                  <td>
+                    {!d.revenue.set || r.monthly_cents === null
+                      ? "Calculates once plan prices are set"
+                      : rand(r.monthly_cents / 100)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="report-meta mt-2">
+          The 20% launch discount is applied once the verified launch sign-up sheet is imported.
+        </p>
+        <div className="report-table-scroll mt-4">
+          <table>
+            <thead>
+              <tr>
                 <th>Free-period end month</th>
                 <th>Accounts</th>
+                <th>Monthly revenue from then</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td colSpan={2}>Free-period end dates have not been recorded.</td>
+                <td colSpan={3}>Free-period end dates have not been recorded.</td>
               </tr>
             </tbody>
           </table>
@@ -1465,7 +1521,11 @@ export function BusinessPanels({ data: d }: PanelProps) {
             </li>
           ))}
           <li>Launch-discount eligibility awaits the verified sign-up sheet.</li>
-          <li>Plan prices and free-period dates have not been supplied.</li>
+          <li>
+            {d.revenue.set
+              ? "Free-period dates have not been supplied."
+              : "Plan prices and free-period dates have not been supplied."}
+          </li>
         </ul>
       </ReportPanel>
     </>

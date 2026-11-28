@@ -15,6 +15,7 @@ import {
   SECTION_IDS,
   sectionRows,
   type SectionId,
+  type PlanPrices,
   type Spend,
 } from "./reports-analytics";
 import { redactReportEmails } from "./reports-launch-scope";
@@ -58,18 +59,29 @@ async function loadSpend(client: SupabaseClient<Database>): Promise<Spend[]> {
     amount_cents: Number(s.amount_cents),
   }));
 }
+async function loadPrices(client: SupabaseClient<Database>): Promise<PlanPrices> {
+  const result = await client.from("reports_plan_prices").select("plan,monthly_cents");
+  if (result.error)
+    throw databaseError(result.error, "Plan prices could not be loaded. Please try again.");
+  const price = (plan: string) => {
+    const row = result.data.find((r) => r.plan === plan);
+    return row ? Number(row.monthly_cents) : null;
+  };
+  return { talent: price("talent"), agency: price("agency") };
+}
 export const getReportsAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ context, data }) => {
     await assertReportPermission(context.supabase, "view_reports");
     const asOf = data.asOf ?? new Date().toISOString();
-    const [h, spend] = await Promise.all([
+    const [h, spend, prices] = await Promise.all([
       loadHistory(data.from, data.to, sectionFilters(data.filters), asOf),
       loadSpend(context.supabase),
+      loadPrices(context.supabase),
     ]);
     return {
-      ...analyseHistory(h, data.from, data.to, data.prior, data.firstDate, spend),
+      ...analyseHistory(h, data.from, data.to, data.prior, data.firstDate, spend, prices),
       dataset_counts: Object.fromEntries(
         DATASETS.map((d) => [d.id, datasetRows(h, d.id, data.from, data.to, false).length]),
       ),
@@ -135,11 +147,20 @@ export const exportReportSection = createServerFn({ method: "POST" })
         ? { ...data.filters, accounts: "real" as const }
         : data.filters,
     );
-    const [h, spend] = await Promise.all([
+    const [h, spend, prices] = await Promise.all([
       loadHistory(data.from, data.to, filters, asOf),
       loadSpend(context.supabase),
+      loadPrices(context.supabase),
     ]);
-    const analytics = analyseHistory(h, data.from, data.to, data.prior, data.firstDate, spend);
+    const analytics = analyseHistory(
+      h,
+      data.from,
+      data.to,
+      data.prior,
+      data.firstDate,
+      spend,
+      prices,
+    );
     const rows = redactReportEmails(sectionRows(h, analytics, data.section));
     const receipt = await context.supabase.from("reports_export_history").insert({
       admin_id: context.userId,
@@ -167,11 +188,12 @@ export const exportInvestorPack = createServerFn({ method: "POST" })
     const asOf = data.asOf ?? new Date().toISOString(),
       to = sastDay(asOf),
       filters = { ...reportDefaults, accounts: "real" as const, preset: "all" as const };
-    const [h, spend] = await Promise.all([
+    const [h, spend, prices] = await Promise.all([
       loadHistory(data.firstDate, to, filters, asOf),
       loadSpend(context.supabase),
+      loadPrices(context.supabase),
     ]);
-    const a = analyseHistory(h, data.firstDate, to, null, data.firstDate, spend);
+    const a = analyseHistory(h, data.firstDate, to, null, data.firstDate, spend, prices);
     const receipt = await context.supabase.from("reports_export_history").insert({
       admin_id: context.userId,
       dataset: "Investor pack",
@@ -200,6 +222,12 @@ export const exportInvestorPack = createServerFn({ method: "POST" })
       from: data.firstDate,
       to,
       launch: a.launch,
+      revenue: {
+        set: a.revenue.set,
+        rows: a.revenue.rows,
+        committed_cents: a.revenue.committed_cents,
+        average_cents: a.revenue.average_cents,
+      },
       business: count(a.figures.business),
       launch_progress: count(a.figures.launch),
       network: count(a.figures.network),
@@ -246,6 +274,32 @@ export const setReportChannelSpend = createServerFn({ method: "POST" })
     });
     if (result.error)
       throw databaseError(result.error, "The spend could not be saved. Please try again.");
+    return { ok: true };
+  });
+/** Plan prices for the Launch admin settings form. */
+export const getReportPlanPrices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertReportPermission(context.supabase, "view_reports");
+    return loadPrices(context.supabase);
+  });
+const Price = z.number().min(0).max(1_000_000).nullable();
+/** Reports Owners only; the database checks again and records every change. */
+export const setReportPlanPrices = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ talent: Price, agency: Price }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_prices");
+    for (const plan of ["talent", "agency"] as const) {
+      const amount = data[plan];
+      const result = await context.supabase.rpc("reports_set_plan_price", {
+        _plan: plan,
+        // The database clears the price when no amount is given.
+        ...(amount === null ? {} : { _monthly_cents: Math.round(amount * 100) }),
+      });
+      if (result.error)
+        throw databaseError(result.error, "The plan prices could not be saved. Please try again.");
+    }
     return { ok: true };
   });
 export const listReportDownloads = createServerFn({ method: "GET" })

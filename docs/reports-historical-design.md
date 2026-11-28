@@ -34,3 +34,12 @@ Restore prior Reports app files and the previous reports_options/people_rows def
 - Monthly acquisition spend: table `reports_channel_spend`, written only through `reports_set_channel_spend` (Reports permission `manage_spend`: Owner and Operations), audited as `set_report_channel_spend`. Migrations 0042–0043, canonical copies `20261126000042`–`43`. Rollback notes are in the files.
 - Investor pack: `exportInvestorPack` (always real accounts, first record to today) rendered to PDF in the browser by `src/lib/reports-investor-pack.ts`.
 - Data changes (audited, recorded in `20261126000044_reports_test_flags_and_send_dates.sql`): five agency records flagged Test; `first_sent_at` restored on 17 agency and 19 talent invitations from the earliest recorded send. Launch invitation figures now date sent invitations by first send.
+
+## Plan prices (28 Nov 2026, migration 0044)
+- `reports_plan_prices` holds one monthly price in rand per plan (talent, agency); empty until a Reports Owner sets it in Launch admin › Launch settings.
+- Writes only through `reports_set_plan_price` (permission `manage_prices`, Owner only); each change is recorded in the admin audit log with the previous and new price.
+- Committed monthly revenue = registered real accounts × plan price, less 20% for launch-discount holders (none until the verified sign-up sheet is imported). Nothing is calculated until both prices are set.
+- Rollback: `DROP FUNCTION public.reports_set_plan_price(text,bigint); DROP TABLE public.reports_plan_prices;` then restore `reports_can` from migration 0042.
+
+## Printed report
+- "Print or save PDF" lays out all eight tabs in tab order, landscape A4, with the current filters stated on the first page, then the definitions.

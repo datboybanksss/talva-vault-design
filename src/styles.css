@@ -9044,3 +9044,162 @@ a.tvp-entity-card:focus-visible {
   color: inherit;
   min-height: 24px;
 }
+
+.report-plan-prices {
+  margin: 16px 0 4px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--report-divider, var(--border));
+  min-width: 0;
+}
+.report-plan-prices legend {
+  padding: 0 8px 0 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.report-plan-prices > p {
+  margin-bottom: 10px;
+}
+.report-plan-prices > button {
+  margin-top: 12px;
+}
+/* Reports: printed report — every tab in order, filters stated first */
+.report-print-summary,
+.report-print-title {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  html:has(.reports-foundation),
+  html:has(.reports-foundation) body,
+  .tv-app:has(.reports-foundation),
+  .tv-app:has(.reports-foundation) .tvp-main {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .tv-app:has(.reports-foundation) .tvp-sidebar,
+  .tv-app:has(.reports-foundation) .tvp-mobile-backdrop,
+  .tv-app:has(.reports-foundation) .tvp-main > div:first-child,
+  .reports-foundation .report-header-right > div,
+  .reports-foundation .report-people-controls,
+  .reports-foundation .report-launch-head button,
+  .reports-foundation [data-print-hide] {
+    display: none !important;
+  }
+  .reports-foundation {
+    max-width: none !important;
+    font-size: 11px;
+  }
+  .report-print-summary {
+    display: block;
+    margin: 10px 0 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--report-border);
+    border-radius: 10px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .report-print-title {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--report-teal);
+  }
+  .report-print-section + .report-print-section {
+    break-before: page;
+  }
+  .report-definitions {
+    break-before: page;
+  }
+  .report-print-title,
+  .reports-foundation h2,
+  .reports-foundation h3,
+  .reports-foundation thead {
+    break-after: avoid;
+  }
+  .reports-foundation .report-card:has(table),
+  .reports-foundation .tvp-card:has(table),
+  .reports-foundation .report-print-section > section {
+    break-inside: auto !important;
+  }
+  .reports-foundation .report-card {
+    margin-bottom: 10px;
+  }
+  .reports-foundation table {
+    width: 100%;
+    table-layout: auto;
+    font-size: 9.5px;
+  }
+  .reports-foundation th,
+  .reports-foundation td {
+    white-space: normal !important;
+    overflow-wrap: break-word;
+    word-break: normal;
+    padding: 4px 5px !important;
+  }
+  .reports-foundation tr {
+    break-inside: avoid;
+  }
+  .reports-foundation .report-table-scroll,
+  .reports-foundation .tvp-table-wrap {
+    overflow: visible !important;
+    max-width: 100% !important;
+  }
+  .reports-foundation .report-drill {
+    white-space: normal;
+    min-height: 0;
+  }
+  .reports-foundation .report-people-table,
+  .reports-foundation table {
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+  .reports-foundation .report-people-table,
+  .reports-foundation .report-people-table th {
+    font-size: 8px;
+  }
+  .reports-foundation .report-people-table th,
+  .reports-foundation .report-people-table td {
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  .reports-foundation .report-people-table .report-select-cell {
+    display: none;
+  }
+  .reports-foundation .report-sort {
+    white-space: normal !important;
+    text-align: left;
+    font-size: 8px;
+    min-height: 0;
+  }
+  .reports-foundation .report-sort svg {
+    display: none;
+  }
+  .reports-foundation .report-kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  .reports-foundation .report-kpi {
+    min-height: 0 !important;
+  }
+  .reports-foundation .report-people-footer button,
+  .reports-foundation .report-people-footer label,
+  .reports-foundation input[type="checkbox"] {
+    display: none !important;
+  }
+}
+.tvp-modal.report-settings-modal {
+  display: block;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}

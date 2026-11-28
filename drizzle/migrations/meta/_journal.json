@@ -309,6 +309,13 @@
       "when": 1795699882775,
       "tag": "0043_reports_channel_spend_clear_default",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795894807571,
+      "tag": "0044_reports_plan_prices",
+      "breakpoints": true
     }
   ]
 }

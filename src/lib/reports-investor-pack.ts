@@ -4,6 +4,8 @@ import lockup from "@/assets/talvault-lockup-teal.png.asset.json";
 import { SIGN_IN_HISTORY_NOTE, channelLabel } from "./reports-analytics";
 import { fmtDate } from "./display-dates";
 
+const zar = (cents: number) =>
+  `R ${(cents / 100).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\s/g, " ")}`;
 type FigureRow = { label: string; value: string; context: string };
 export type InvestorPack = {
   generated_at: string;
@@ -13,6 +15,17 @@ export type InvestorPack = {
     settings: { launch_date: string; talent_target: number; agency_target: number } | null;
     end: string | null;
     projection: number | null;
+  };
+  revenue: {
+    set: boolean;
+    rows: {
+      label: string;
+      accounts: number;
+      price_cents: number | null;
+      monthly_cents: number | null;
+    }[];
+    committed_cents: number | null;
+    average_cents: number | null;
   };
   business: FigureRow[];
   launch_progress: FigureRow[];
@@ -196,11 +209,17 @@ export async function buildInvestorPack(pack: InvestorPack, reference: PackRefer
   );
   figures([
     ...pack.business,
-    {
-      label: "Committed monthly revenue",
-      value: "Not set",
-      context: "Calculates once plan prices are set",
-    },
+    pack.revenue.committed_cents === null
+      ? {
+          label: "Committed monthly revenue",
+          value: "Not set",
+          context: "Calculates once plan prices are set",
+        }
+      : {
+          label: "Committed monthly revenue",
+          value: zar(pack.revenue.committed_cents),
+          context: "Registered accounts at the set plan prices",
+        },
   ]);
   heading(
     "Launch progress",
@@ -217,7 +236,16 @@ export async function buildInvestorPack(pack: InvestorPack, reference: PackRefer
   );
   heading("Revenue");
   paragraph(
-    "Paid plans start in 2027 and plan prices have not been set, so there are no paying accounts and no committed revenue yet. Launch-discount membership awaits the verified launch sign-up sheet.",
+    pack.revenue.set
+      ? `Paid plans start in 2027, so there are no paying accounts yet. Committed monthly revenue is ${zar(pack.revenue.committed_cents ?? 0)}: ${pack.revenue.rows
+          .map(
+            (r) =>
+              `${r.accounts} on the ${r.label.toLowerCase()} at ${zar(r.price_cents ?? 0)} a month`,
+          )
+          .join(
+            " and ",
+          )}, once free periods end. The 20% launch discount is applied once the verified launch sign-up sheet is imported.`
+      : "Paid plans start in 2027 and plan prices have not been set, so there are no paying accounts and no committed revenue yet. Launch-discount membership awaits the verified launch sign-up sheet.",
   );
 
   doc.addPage();

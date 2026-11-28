@@ -68,6 +68,44 @@ export type Metric = {
   unit?: string;
 };
 export type Spend = { channel: string; month: string; amount_cents: number };
+/** Monthly plan prices in cents; null until a Reports Owner sets them. */
+export type PlanPrices = { talent: number | null; agency: number | null };
+/** Launch-discount holders pay this share less each month. */
+export const LAUNCH_DISCOUNT_RATE = 0.2;
+/**
+ * Monthly revenue from registered accounts at the set plan prices, after the launch discount
+ * where it is held. Nothing is calculated until both prices are set.
+ */
+export function planRevenue(
+  prices: PlanPrices,
+  accounts: { talent: number; agency: number },
+  discounted: { talent: number; agency: number } = { talent: 0, agency: 0 },
+) {
+  const rows = (["talent", "agency"] as const).map((plan) => {
+    const price = prices[plan],
+      held = Math.min(discounted[plan], accounts[plan]);
+    return {
+      plan,
+      label: plan === "talent" ? "Talent plan" : "Agency plan",
+      accounts: accounts[plan],
+      discounted: held,
+      price_cents: price,
+      monthly_cents:
+        price === null
+          ? null
+          : Math.round((accounts[plan] - held) * price + held * price * (1 - LAUNCH_DISCOUNT_RATE)),
+    };
+  });
+  const set = prices.talent !== null && prices.agency !== null,
+    total = accounts.talent + accounts.agency,
+    committed = set ? rows.reduce((n, r) => n + (r.monthly_cents ?? 0), 0) : null;
+  return {
+    set,
+    rows,
+    committed_cents: committed,
+    average_cents: committed === null || !total ? null : Math.round(committed / total),
+  };
+}
 export const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : 0);
 export const moveDay = (d: string, n: number) =>
   new Date(new Date(`${d}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -327,6 +365,7 @@ export function analyseHistory(
   prior: { from: string; to: string } | null,
   firstDate: string,
   spend: Spend[] = [],
+  prices: PlanPrices = { talent: null, agency: null },
 ) {
   const h = rosterOnly(raw);
   const current = periodMetrics(h, from, to),
@@ -958,6 +997,11 @@ export function analyseHistory(
     months,
     acquisition,
     spend,
+    revenue: {
+      ...planRevenue(prices, { talent: talentPeople.length, agency: joinedAgencies.length }),
+      people: unique([...talentPeople, ...agencyStaff]),
+      plan_people: { talent: talentPeople, agency: agencyStaff },
+    },
     figures,
     launch: {
       settings: h.launch,
@@ -1278,6 +1322,21 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
     case "business_revenue":
       return [
         { figure: "Paying accounts", value: 0, note: "Paid plans start in 2027" },
+        {
+          figure: "Committed monthly revenue (R)",
+          value: a.revenue.committed_cents === null ? "" : a.revenue.committed_cents / 100,
+          note: a.revenue.set
+            ? "Registered accounts at the set plan prices"
+            : "Calculates once plan prices are set",
+        },
+        ...a.revenue.rows.map((r) => ({
+          figure: r.label,
+          value: r.monthly_cents === null || !a.revenue.set ? "" : r.monthly_cents / 100,
+          note:
+            r.price_cents === null
+              ? "Price not set"
+              : `${r.accounts} accounts at R ${(r.price_cents / 100).toFixed(2)} a month; ${r.discounted} hold the launch discount`,
+        })),
         ...periodRecords(["quote", "invoice", "payment"]).map((r) => ({
           figure: "Agency billing record",
           value: "",

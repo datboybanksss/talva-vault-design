@@ -7,6 +7,7 @@ import {
   sectionRows,
   SECTION_IDS,
   HistorySnapshot,
+  planRevenue,
 } from "./reports-analytics";
 import { ReportPerson, roleCan } from "./reports-contract";
 import { matchesInviteFilter } from "./launch-reporting-core";
@@ -213,5 +214,59 @@ describe("drill-downs, section downloads and spend", () => {
     expect(matchesInviteFilter({ ...row, status: "draft", first_sent_at: null }, filter)).toBe(
       false,
     );
+  });
+});
+
+describe("plan prices and committed revenue", () => {
+  it("stays empty until both plan prices are set", () => {
+    expect(
+      planRevenue({ talent: null, agency: null }, { talent: 3, agency: 2 }).committed_cents,
+    ).toBe(null);
+    expect(
+      planRevenue({ talent: 9900, agency: null }, { talent: 3, agency: 2 }).committed_cents,
+    ).toBe(null);
+  });
+  it("multiplies registered accounts by the monthly price", () => {
+    const r = planRevenue({ talent: 9900, agency: 49900 }, { talent: 3, agency: 2 });
+    expect(r.committed_cents).toBe(3 * 9900 + 2 * 49900);
+    expect(r.average_cents).toBe(Math.round((3 * 9900 + 2 * 49900) / 5));
+  });
+  it("takes 20% off for accounts that hold the launch discount", () => {
+    const r = planRevenue(
+      { talent: 10000, agency: 50000 },
+      { talent: 3, agency: 2 },
+      { talent: 1, agency: 2 },
+    );
+    expect(r.committed_cents).toBe(2 * 10000 + 8000 + 2 * 40000);
+  });
+  it("only a Reports Owner may set plan prices", () => {
+    expect(roleCan("owner", "manage_prices")).toBe(true);
+    expect(roleCan("operations", "manage_prices")).toBe(false);
+    expect(roleCan("analyst", "manage_prices")).toBe(false);
+    expect(roleCan("viewer", "manage_prices")).toBe(false);
+  });
+});
+
+describe("retention checkpoints", () => {
+  it("count a sign-in in the 30 days up to the checkpoint, not vault actions", () => {
+    const joined = { registered_at: "2026-09-20T10:00:00Z", onboarded_at: null };
+    const h = HistorySnapshot.parse({
+      ...history,
+      people: [
+        { ...person, ...joined, person_id: "signed-in" },
+        { ...person, ...joined, person_id: "vault-only" },
+      ],
+      records: [
+        { id: "s", kind: "sign_in", at: "2026-10-10T10:00:00Z", person_id: "signed-in" },
+        { id: "d", kind: "document", at: "2026-10-10T10:00:00Z", person_id: "vault-only" },
+      ],
+    });
+    const cohort = analyseHistory(h, "2026-07-13", "2026-11-26", null, "2026-07-13").cohorts.find(
+      (c) => c.month === "2026-09",
+    );
+    expect(cohort?.cells[0]).toMatchObject({ status: "known", n: 1, m: 2, people: ["signed-in"] });
+    // 20 Oct – 19 Nov overlaps the unrecorded days, so day 60 is never reported as zero.
+    expect(cohort?.cells[1]?.status).toBe("Not recorded");
+    expect(cohort?.cells[2]?.status).toBe("Not yet due");
   });
 });

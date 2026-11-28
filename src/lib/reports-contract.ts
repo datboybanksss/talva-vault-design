@@ -34,6 +34,7 @@ export const REPORT_PERMISSIONS = [
   "send_messages",
   "approve_large_sends",
   "manage_spend",
+  "manage_prices",
   "manage_access",
 ] as const;
 export type ReportPermission = (typeof REPORT_PERMISSIONS)[number];

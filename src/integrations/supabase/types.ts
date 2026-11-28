@@ -2675,6 +2675,30 @@ export type Database = {
         }
         Relationships: []
       }
+      reports_plan_prices: {
+        Row: {
+          currency: string
+          monthly_cents: number
+          plan: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          currency?: string
+          monthly_cents: number
+          plan: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          currency?: string
+          monthly_cents?: number
+          plan?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       reports_saved_views: {
         Row: {
           created_at: string
@@ -4139,6 +4163,10 @@ export type Database = {
       }
       reports_set_channel_spend: {
         Args: { _amount_cents?: number; _channel: string; _month: string }
+        Returns: undefined
+      }
+      reports_set_plan_price: {
+        Args: { _monthly_cents?: number; _plan: string }
         Returns: undefined
       }
       reports_sign_in_summary: {

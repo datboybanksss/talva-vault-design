@@ -21,6 +21,7 @@ import {
   LAUNCH_SETTING_KEYS,
   type LaunchSettings,
 } from "@/lib/launch-reporting-core";
+import { getReportPlanPrices, setReportPlanPrices } from "@/lib/reports-analytics.functions";
 import { statusLabel, statusPillClass } from "@/lib/status-labels";
 import { friendlyError } from "@/lib/friendly-error";
 import { PAGE_SIZE } from "@/lib/pagination";
@@ -634,7 +635,7 @@ export function LaunchReports({
         </>
       )}
 
-      {editing && <SettingsDialog onClose={() => setEditing(false)} />}
+      {editing && <SettingsDialog onClose={() => setEditing(false)} {...(role ? { role } : {})} />}
       {viewing && d && (
         <RecordsDialog
           title={
@@ -784,7 +785,74 @@ function RecordsDialog({
   );
 }
 
-function SettingsDialog({ onClose }: { onClose: () => void }) {
+/** Monthly plan prices in rand. Reports Owners only; shown inside Reports. */
+function PlanPrices({ role }: { role: ReportRole }) {
+  const qc = useQueryClient();
+  const getFn = useServerFn(getReportPlanPrices);
+  const saveFn = useServerFn(setReportPlanPrices);
+  const canSet = roleCan(role, "manage_prices");
+  const q = useQuery({ queryKey: ["admin", "report-plan-prices"], queryFn: () => getFn() });
+  const [form, setForm] = useState<{ talent: string; agency: string } | null>(null);
+  useEffect(() => {
+    if (q.data && !form) {
+      const text = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
+      setForm({ talent: text(q.data.talent), agency: text(q.data.agency) });
+    }
+  }, [q.data, form]);
+  const amount = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+  const ok = (v: string) => {
+    const n = amount(v);
+    return n === null || (Number.isFinite(n) && n >= 0 && n <= 1_000_000);
+  };
+  const save = useMutation({
+    mutationFn: (v: { talent: string; agency: string }) =>
+      saveFn({ data: { talent: amount(v.talent), agency: amount(v.agency) } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      toast.success("Plan prices saved.");
+    },
+    onError: (e) => toast.error(friendlyError(e, "We couldn't save the plan prices.")),
+  });
+  return (
+    <fieldset className="report-plan-prices" disabled={!canSet}>
+      <legend>Plan prices</legend>
+      <p className="tvp-muted">
+        {canSet
+          ? "Monthly price in rand for each plan. Leave empty until decided. Every change is recorded in the audit log."
+          : "Only a Reports Owner can set plan prices."}
+      </p>
+      {q.isError && <p className="tvp-muted">Plan prices could not be loaded.</p>}
+      {form &&
+        (["talent", "agency"] as const).map((k) => (
+          <div key={k} className="tvp-form-group">
+            <label htmlFor={`pp-${k}`}>
+              {k === "talent" ? "Talent plan" : "Agency plan"} (R per month)
+            </label>
+            <input
+              id={`pp-${k}`}
+              inputMode="decimal"
+              placeholder="Not set"
+              value={form[k]}
+              aria-invalid={!ok(form[k])}
+              onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+            />
+          </div>
+        ))}
+      {canSet && (
+        <button
+          type="button"
+          className="tvp-secondary"
+          disabled={!form || !ok(form.talent) || !ok(form.agency) || save.isPending}
+          onClick={() => form && save.mutate(form)}
+        >
+          {save.isPending ? "Saving…" : "Save plan prices"}
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
+function SettingsDialog({ onClose, role }: { onClose: () => void; role?: ReportRole }) {
   const qc = useQueryClient();
   const getFn = useServerFn(getLaunchSettings);
   const saveFn = useServerFn(updateLaunchSettings);
@@ -813,7 +881,10 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
       className="tvp-modal-backdrop"
       onClick={onClose}
     >
-      <div className="tvp-card tvp-panel tvp-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="tvp-card tvp-panel tvp-modal report-settings-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="tvp-panel-head">
           <h2 className="tvp-h2">Launch settings</h2>
         </div>
@@ -836,6 +907,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
               />
             </div>
           ))}
+        {role && <PlanPrices role={role} />}
         <div className="tvp-footer-actions">
           <button className="tvp-secondary" onClick={onClose}>
             Cancel

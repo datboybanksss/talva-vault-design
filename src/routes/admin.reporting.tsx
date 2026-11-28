@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Download, Printer, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportsFilterBar } from "@/components/admin/reports-filter-bar";
@@ -106,6 +106,7 @@ function ReportsPage() {
     sectionFn = useServerFn(exportReportSection),
     evidenceFn = useServerFn(exportReportsEvidence),
     investorFn = useServerFn(exportInvestorPack);
+  const [printing, setPrinting] = useState(false);
   const [busy, setBusy] = useState(false),
     [fullHistory, setFullHistory] = useState(false);
   const options = useQuery({
@@ -152,9 +153,22 @@ function ReportsPage() {
     },
     retry: false,
   });
+  const fetching = useIsFetching();
+  // Printing lays out every tab in order; the print dialog opens once their figures have loaded.
+  useEffect(() => {
+    if (!printing) return;
+    const done = () => setPrinting(false);
+    window.addEventListener("afterprint", done);
+    return () => window.removeEventListener("afterprint", done);
+  }, [printing]);
+  useEffect(() => {
+    if (!printing || fetching > 0) return;
+    const timer = window.setTimeout(() => window.print(), 600);
+    return () => window.clearTimeout(timer);
+  }, [printing, fetching]);
   const north = useQuery({
     queryKey: ["admin", "reports-north-star", sectionFilters, period, o?.as_of],
-    enabled: sessionReady && !!period && !!o && tab === "overview",
+    enabled: sessionReady && !!period && !!o && (tab === "overview" || printing),
     queryFn: () => {
       if (!period || !o) throw new Error("Choose valid reporting dates.");
       return northFn({
@@ -164,7 +178,7 @@ function ReportsPage() {
   });
   const previousNorth = useQuery({
     queryKey: ["admin", "reports-north-star-prior", sectionFilters, period?.prior, o?.as_of],
-    enabled: sessionReady && !!period?.prior && !!o && tab === "overview",
+    enabled: sessionReady && !!period?.prior && !!o && (tab === "overview" || printing),
     queryFn: () => {
       if (!period?.prior || !o) throw new Error("Choose a comparison period.");
       return northFn({ data: { filters: sectionFilters, ...period.prior, asOf: o.as_of } });
@@ -282,6 +296,67 @@ function ReportsPage() {
     canDownload,
     canManageSpend: !!o && roleCan(o.role, "manage_spend"),
   };
+  function renderTab(t: (typeof REPORT_TABS)[number]): ReactNode {
+    if (!period || !o) return null;
+    switch (t) {
+      case "overview":
+        return (
+          panel && (
+            <OverviewPanels
+              {...panel}
+              {...(north.data ? { north: north.data } : {})}
+              {...(previousNorth.data ? { previousNorth: previousNorth.data } : {})}
+            />
+          )
+        );
+      case "growth":
+        return panel && <GrowthPanels {...panel} />;
+      case "engagement":
+        return panel && <EngagementPanels {...panel} />;
+      case "agencies":
+        return panel && <AgencyPanels {...panel} />;
+      case "people":
+        return (
+          <ReportsPeople
+            key={JSON.stringify({ filters, period })}
+            filters={filters}
+            from={period.from}
+            to={period.to}
+            asOf={o.as_of}
+            role={o.role}
+            onChange={change}
+            drill={search.drill}
+            onClearDrill={() =>
+              void navigate({ search: (prev) => ({ ...prev, people: [], drill: "" }) })
+            }
+          />
+        );
+      case "business":
+        return panel && <BusinessPanels {...panel} />;
+      case "exports":
+        return (
+          data && (
+            <ReportsDataExports
+              role={o.role}
+              counts={data.dataset_counts}
+              busy={busy}
+              onFullHistory={setFullHistory}
+              onDownload={download}
+            />
+          )
+        );
+      case "launch":
+        return (
+          <LaunchReports
+            from={period.from}
+            to={period.to}
+            filters={filters}
+            role={o.role}
+            asOf={o.as_of}
+          />
+        );
+    }
+  }
   const panel = data ? { data } : null;
   return (
     <div className="reports-foundation">
@@ -304,7 +379,7 @@ function ReportsPage() {
               <Download />
               Download raw data
             </Button>
-            <Button onClick={() => window.print()}>
+            <Button disabled={printing} onClick={() => setPrinting(true)}>
               <Printer />
               Print or save PDF
             </Button>
@@ -341,6 +416,30 @@ function ReportsPage() {
               </>
             }
           />
+          <div className="report-print-summary">
+            <p>
+              <strong>Filters for this report.</strong>{" "}
+              {period
+                ? `Period ${fmtDate(period.from)} – ${fmtDate(period.to)}${period.prior ? `, compared with ${fmtDate(period.prior.from)} – ${fmtDate(period.prior.to)}` : ", no comparison"}`
+                : "No valid period"}{" "}
+              · {scope.charAt(0).toUpperCase() + scope.slice(1)} · Account type:{" "}
+              {filters.account_type === "all" ? "all" : filters.account_type.replaceAll("_", " ")} ·
+              Agencies:{" "}
+              {filters.agencies.length
+                ? o.agencies
+                    .filter((a) => filters.agencies.includes(a.id))
+                    .map((a) => a.name.trim())
+                    .join(", ") || `${filters.agencies.length} selected`
+                : "all"}{" "}
+              · Talent: {filters.talent.replaceAll("_", " ")} · Invitation source:{" "}
+              {filters.source.replaceAll("_", " ")} · Joined: {filters.joined || "any month"} ·
+              Account status: {filters.status} · South African time
+            </p>
+            <p>
+              Business always uses real accounts. Definitions {REPORTS_DEFINITIONS_VERSION}. Printed{" "}
+              {fmtDate(o.as_of)}.
+            </p>
+          </div>
           <nav className="report-tabs" aria-label="Reports tabs">
             {REPORT_TABS.map((t) => (
               <Button
@@ -357,12 +456,12 @@ function ReportsPage() {
             <p>Choose valid reporting dates.</p>
           ) : (
             <ReportActionsProvider value={actions}>
-              {analytics.isPending && tab !== "people" && tab !== "launch" && (
+              {analytics.isPending && (printing || (tab !== "people" && tab !== "launch")) && (
                 <p role="status" className="report-meta py-8">
                   Loading historical figures…
                 </p>
               )}
-              {analytics.isError && tab !== "people" && tab !== "launch" && (
+              {analytics.isError && (printing || (tab !== "people" && tab !== "launch")) && (
                 <div className="flex flex-wrap gap-3 py-6">
                   <p>Historical figures could not be loaded.</p>
                   <Button variant="outline" onClick={() => void analytics.refetch()}>
@@ -371,50 +470,12 @@ function ReportsPage() {
                   </Button>
                 </div>
               )}
-              {panel && tab === "overview" && (
-                <OverviewPanels
-                  {...panel}
-                  {...(north.data ? { north: north.data } : {})}
-                  {...(previousNorth.data ? { previousNorth: previousNorth.data } : {})}
-                />
-              )}
-              {panel && tab === "growth" && <GrowthPanels {...panel} />}
-              {panel && tab === "engagement" && <EngagementPanels {...panel} />}
-              {panel && tab === "agencies" && <AgencyPanels {...panel} />}
-              {tab === "people" && (
-                <ReportsPeople
-                  key={JSON.stringify({ filters, period })}
-                  filters={filters}
-                  from={period.from}
-                  to={period.to}
-                  asOf={o.as_of}
-                  role={o.role}
-                  onChange={change}
-                  drill={search.drill}
-                  onClearDrill={() =>
-                    void navigate({ search: (prev) => ({ ...prev, people: [], drill: "" }) })
-                  }
-                />
-              )}
-              {panel && tab === "business" && <BusinessPanels {...panel} />}
-              {data && tab === "exports" && (
-                <ReportsDataExports
-                  role={o.role}
-                  counts={data.dataset_counts}
-                  busy={busy}
-                  onFullHistory={setFullHistory}
-                  onDownload={download}
-                />
-              )}
-              {tab === "launch" && (
-                <LaunchReports
-                  from={period.from}
-                  to={period.to}
-                  filters={filters}
-                  role={o.role}
-                  asOf={o.as_of}
-                />
-              )}
+              {(printing ? REPORT_TABS : [tab]).map((t) => (
+                <section key={t} className="report-print-section" data-report-tab={t}>
+                  {printing && <h2 className="report-print-title">{REPORT_TAB_LABELS[t]}</h2>}
+                  {renderTab(t)}
+                </section>
+              ))}
             </ReportActionsProvider>
           )}
           <section className="report-definitions" id="report-definitions">
