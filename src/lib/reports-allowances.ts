@@ -81,6 +81,8 @@ export function allowanceSummary(input: {
     near = talent.filter((p) => (p.allowance_near ?? []).length > 0),
     at = talent.filter((p) => (p.allowance_at ?? []).length > 0),
     flagged = talent.filter(fairUseFlag),
+    paused = talent.filter((p) => p.uploads_paused === true),
+    left = talent.filter((p) => !!p.left_agency_on),
     shared = talent.filter((p) => (p.shares_used ?? 0) > 0),
     usedAi = talent.filter((p) => (p.ai_cycle_used ?? 0) > 0),
     sum = (rows: ReportsPerson[], key: "shares_used" | "ai_cycle_used") =>
@@ -113,6 +115,19 @@ export function allowanceSummary(input: {
       value: sum(usedAi, "ai_cycle_used"),
       people: ids(usedAi),
       helper: "One per document; retries count once",
+    },
+    {
+      label: "Uploads paused",
+      value: paused.length,
+      total: talent.length,
+      people: ids(paused),
+      helper: "Over the storage allowance; nothing is removed, new uploads wait",
+    },
+    {
+      label: "Left their agency",
+      value: left.length,
+      people: ids(left),
+      helper: "No longer linked; on Free unless on Plus",
     },
     {
       label: "Fair-use flags",
@@ -205,6 +220,7 @@ export function allowanceSummary(input: {
   );
   return {
     talent: talent.length,
+    paused: ids(paused),
     metrics,
     plans,
     limits,
@@ -221,7 +237,11 @@ export function allowanceSummary(input: {
 }
 export type AllowanceSummary = ReturnType<typeof allowanceSummary>;
 /** One cycle as download columns, in plain words. */
-export function cycleRow(c: AllowanceHistoryType["cycles"][number], name: string) {
+export function cycleRow(
+  c: AllowanceHistoryType["cycles"][number],
+  name: string,
+  person?: ReportsPerson,
+) {
   const state = (key: AllowanceKey) =>
     c.at_limit.includes(key)
       ? "At limit"
@@ -247,5 +267,8 @@ export function cycleRow(c: AllowanceHistoryType["cycles"][number], name: string
     "AI documents allowance": `${limitText(c.ai_limit)}${c.ai_fair_use ? " (fair use)" : ""}`,
     "AI documents status":
       c.ai_fair_use && c.at_limit.includes("ai") ? "Fair-use flag" : state("ai"),
+    "Uploads paused at cycle end": c.at_limit.includes("storage") ? "Yes" : "No",
+    "Left agency on": person?.left_agency_on ?? "",
+    "Moved to Free on": person?.moved_to_free_on ?? "",
   };
 }

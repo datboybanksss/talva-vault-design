@@ -30,6 +30,7 @@ import { downloadCsv } from "@/lib/billing-reports";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/friendly-error";
 import { ReportDefinition } from "./report-definition";
+import { MessageComposer } from "./message-composer";
 import { ENDING_SOON_DAYS, OFFER_GROUPS, OFFER_GROUP_LABEL } from "@/lib/reports-offers-ai";
 type Props = {
   filters: ReportsFilters;
@@ -126,6 +127,29 @@ export function ReportsPeople({
       }
     },
   });
+  const [recipients, setRecipients] = useState<string[] | null>(null),
+    [gathering, setGathering] = useState(false);
+  /** Opens the composer for the ticked people; "select all" gathers every matching row first. */
+  async function compose() {
+    if (!selection.all) return setRecipients([...selection.ids]);
+    setGathering(true);
+    try {
+      const ids: string[] = [];
+      for (let at = 0; ; at += 200) {
+        const page = await load({ data: { ...input, offset: at, limit: 200 } });
+        ids.push(...page.rows.map((p) => p.person_id));
+        if (ids.length >= page.total || page.rows.length === 0) break;
+      }
+      const chosen = ids.filter((id) => !selection.ids.has(id));
+      if (chosen.length > 1000)
+        toast.error("A message can go to 1,000 people at most. Narrow the filters and try again.");
+      else setRecipients(chosen);
+    } catch (e) {
+      toast.error(friendlyError(e, "The selected people could not be gathered."));
+    } finally {
+      setGathering(false);
+    }
+  }
   const shown = printing && everyone.data ? everyone.data : (q.data?.rows ?? []);
   const total = q.data?.total ?? 0,
     count = selection.all ? Math.max(0, total - selection.ids.size) : selection.ids.size;
@@ -168,7 +192,7 @@ export function ReportsPeople({
       activity: ["all", "active", "returning", "dormant", "never"],
       offer: ["all", ...OFFER_GROUPS],
       ending: ["all", "soon"],
-      allowance: ["all", "near", "at"],
+      allowance: ["all", "near", "at", "paused", "left"],
     }[key];
     if (choices.includes(value)) {
       onChange({ ...f, [key]: value });
@@ -198,7 +222,13 @@ export function ReportsPeople({
       ? [
           {
             key: "allowance" as const,
-            text: f.allowance === "near" ? "Near a plan limit" : "At a plan limit",
+            text: {
+              near: "Near a plan limit",
+              at: "At a plan limit",
+              paused: "Uploads paused",
+              left: "Left their agency",
+              all: "",
+            }[f.allowance],
           },
         ]
       : []),
@@ -281,6 +311,8 @@ export function ReportsPeople({
             <option value="all">Any allowance use</option>
             <option value="near">Near limit</option>
             <option value="at">At limit</option>
+            <option value="paused">Uploads paused</option>
+            <option value="left">Left their agency</option>
           </select>
         </label>
         <Button variant="outline" onClick={() => setChooser(true)}>
@@ -446,15 +478,18 @@ export function ReportsPeople({
                   Include email addresses
                 </label>
               )}
-              <Button
-                variant="outline"
-                disabled
-                title="Available when messaging launches"
-                aria-label={`Message ${count} people — available when messaging launches`}
-              >
-                <Mail />
-                Message {count} selected
-              </Button>
+              {roleCan(role, "send_messages") && (
+                <Button
+                  variant="outline"
+                  disabled={count === 0 || gathering}
+                  onClick={() => void compose()}
+                >
+                  <Mail />
+                  {gathering
+                    ? "Gathering people…"
+                    : `Message ${count} ${count === 1 ? "person" : "people"}`}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 disabled={!canDownload}
@@ -475,6 +510,7 @@ export function ReportsPeople({
           </footer>
         </>
       )}
+      {recipients && <MessageComposer people={recipients} onClose={() => setRecipients(null)} />}
       <Dialog open={chooser} onOpenChange={setChooser}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogTitle>People columns</DialogTitle>

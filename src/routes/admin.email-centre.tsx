@@ -27,6 +27,8 @@ import { roleCan } from "@/lib/reports-contract";
 import { fmtDate } from "@/lib/display-dates";
 import { friendlyError } from "@/lib/friendly-error";
 import { useSessionReady } from "@/hooks/use-session-ready";
+import { MergeEditor, type MergeEditorHandle } from "@/components/admin/merge-editor";
+import { MessageLog } from "@/components/admin/message-log";
 
 export const Route = createFileRoute("/admin/email-centre")({
   head: () => ({
@@ -94,7 +96,8 @@ function EmailCentrePage() {
     [draft, setDraft] = useState<EmailContentType | null>(null),
     [personId, setPersonId] = useState(""),
     [phone, setPhone] = useState(false),
-    focused = useRef<keyof EmailContentType>("body");
+    focused = useRef<keyof EmailContentType>("body"),
+    editors = useRef<Partial<Record<keyof EmailContentType, MergeEditorHandle | null>>>({});
   const d = q.data,
     template = d?.templates.find((t) => t.key === chosen) ?? null,
     versions = d?.versions.filter((v) => v.template_key === chosen) ?? [],
@@ -157,10 +160,7 @@ function EmailCentrePage() {
   const valid = draft ? EmailContent.safeParse(draft) : null;
   function insert(key: MergeKey) {
     if (!content) return;
-    const field = focused.current,
-      current = content[field];
-    if (typeof current !== "string") return;
-    setDraft({ ...content, [field]: `${current}{{${key}}}` });
+    editors.current[focused.current]?.insert(key);
   }
   return (
     <div className="reports-foundation">
@@ -330,26 +330,20 @@ function EmailCentrePage() {
                   {FIELDS.map((f) => {
                     const value = content[f.key];
                     return (
-                      <label key={f.key} className="grid gap-1 text-sm mt-3">
-                        {f.label}
-                        {f.long ? (
-                          <textarea
-                            className="min-h-40 rounded-md border border-input bg-background p-3"
-                            value={typeof value === "string" ? value : ""}
-                            disabled={!canEdit}
-                            onFocus={() => (focused.current = f.key)}
-                            onChange={(e) => setDraft({ ...content, [f.key]: e.target.value })}
-                          />
-                        ) : (
-                          <input
-                            className="min-h-11 rounded-md border border-input bg-background px-3"
-                            value={typeof value === "string" ? value : ""}
-                            disabled={!canEdit}
-                            onFocus={() => (focused.current = f.key)}
-                            onChange={(e) => setDraft({ ...content, [f.key]: e.target.value })}
-                          />
-                        )}
-                      </label>
+                      <div key={f.key} className="grid gap-1 text-sm mt-3">
+                        <span>{f.label}</span>
+                        <MergeEditor
+                          ref={(h) => {
+                            editors.current[f.key] = h;
+                          }}
+                          label={f.label}
+                          multiline={!!f.long}
+                          value={typeof value === "string" ? value : ""}
+                          disabled={!canEdit}
+                          onFocus={() => (focused.current = f.key)}
+                          onChange={(v) => setDraft({ ...content, [f.key]: v })}
+                        />
+                      </div>
                     );
                   })}
                   {canEdit && (
@@ -365,7 +359,12 @@ function EmailCentrePage() {
                             "keep_by_date",
                           ] as const
                         ).map((key) => (
-                          <Button key={key} variant="outline" onClick={() => insert(key)}>
+                          <Button
+                            key={key}
+                            variant="outline"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => insert(key)}
+                          >
                             {MERGE_FIELDS[key].label}
                           </Button>
                         ))}
@@ -516,17 +515,7 @@ function EmailCentrePage() {
               </p>
             </section>
           )}
-          <section className="report-card" aria-label="Sent log">
-            <header className="report-section-head">
-              <div>
-                <h2>Sent log</h2>
-                <p className="report-meta">
-                  One row per email per person appears here once sending starts. Nothing has been
-                  sent from the Email centre yet.
-                </p>
-              </div>
-            </header>
-          </section>
+          <MessageLog canSend={canEdit} canApprove={canApprove} />
         </>
       )}
     </div>

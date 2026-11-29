@@ -1,16 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { getMyPlan } from "@/lib/plan-allowances.functions";
-import { allowanceMeters, planSummary, sizeLabel, UPGRADE_NOTE } from "@/lib/plan-allowances";
+import { useMyPlan } from "@/hooks/use-my-plan";
+import {
+  allowanceMeters,
+  pausedNotice,
+  planSummary,
+  sizeLabel,
+  UPGRADE_NOTE,
+} from "@/lib/plan-allowances";
 import { fmtDate } from "@/lib/display-dates";
 import { Gauge } from "lucide-react";
 import { SectionHeader } from "@/components/account/section-header";
 
-export const MY_PLAN_KEY = ["talent", "my-plan"];
-export function useMyPlan() {
-  const load = useServerFn(getMyPlan);
-  return useQuery({ queryKey: MY_PLAN_KEY, queryFn: () => load(), staleTime: 30_000 });
-}
 /** Talent Settings: the plan, the 30-day cycle and how much of each allowance is used. */
 export function PlanAllowanceCard() {
   const q = useMyPlan(),
@@ -43,6 +42,21 @@ export function PlanAllowanceCard() {
             {fmtDate(row.cycle_start)} and everything resets together on {fmtDate(row.cycle_end)}.
             The largest single document is {sizeLabel(row.max_file ?? 0)}.
           </p>
+          {row.left_agency_on && (
+            <p className="tvp-muted">
+              Your link with your agency ended on {fmtDate(row.left_agency_on)}.
+              {row.moved_to_free_on
+                ? ` Your account moved to the Free plan on ${fmtDate(row.moved_to_free_on)}.`
+                : ""}{" "}
+              You keep everything in your Private Vault, and can still view what that agency shared
+              with you.
+            </p>
+          )}
+          {row.uploads_paused && (
+            <p className="tvp-plan-paused" role="status">
+              {pausedNotice(row)}
+            </p>
+          )}
           <ul className="tvp-plan-meters">
             {allowanceMeters(row).map((m) => (
               <li key={m.key} data-state={m.state}>

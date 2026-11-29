@@ -977,6 +977,7 @@ const AGENCY_COLUMNS = [
   "Last AI use",
   "Talent near a limit",
   "Talent at a limit",
+  "Left in period",
   "Becomes view-only on",
 ];
 export function AgencyPanels({ data: d }: PanelProps) {
@@ -1066,6 +1067,11 @@ export function AgencyPanels({ data: d }: PanelProps) {
                     a.people_by.at_limit,
                     "talent at a plan limit",
                     a.people_by.at_limit.length,
+                  ),
+                  "Left in period": drill(
+                    a.people_by.left,
+                    "talent who left in the period",
+                    a.people_by.left.length,
                   ),
                   "Becomes view-only on": a.view_only_on
                     ? fmtDate(a.view_only_on)

@@ -88,6 +88,7 @@ function bellTarget(n: { kind: string; target_type?: string | null; target_id?: 
       : { to: "/talent/vault", search: { tab: "private", doc: n.target_id } };
   }
   if (n.kind === "share_expiring") return { to: "/talent/sharing" };
+  if (n.kind === "uploads_paused") return { to: "/talent/settings", search: { tab: "account" } };
   if (n.kind === "new_device_signin") return { to: "/talent/settings", search: { tab: "account" } };
   return { to: "/talent/notifications" };
 }

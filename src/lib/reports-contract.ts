@@ -74,7 +74,7 @@ export const ReportFilters = z.object({
   people: z.array(z.string().max(100)).max(1000).default([]),
   offer: z.enum(["all", "founding", "launch_event", "none"]).default("all"),
   ending: z.enum(["all", "soon"]).default("all"),
-  allowance: z.enum(["all", "near", "at"]).default("all"),
+  allowance: z.enum(["all", "near", "at", "paused", "left"]).default("all"),
 });
 export type ReportsFilters = z.infer<typeof ReportFilters>;
 export const reportDefaults = ReportFilters.parse({});
@@ -184,6 +184,9 @@ export const ReportPerson = z.object({
   ai_fair_use: z.boolean().nullish(),
   allowance_near: z.array(z.string()).nullish(),
   allowance_at: z.array(z.string()).nullish(),
+  left_agency_on: z.string().nullish(),
+  moved_to_free_on: z.string().nullish(),
+  uploads_paused: z.boolean().nullish(),
 });
 export type ReportsPerson = z.infer<typeof ReportPerson>;
 export const ReportPage = z.object({

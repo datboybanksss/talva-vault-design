@@ -35,6 +35,9 @@ export const PEOPLE_COLUMNS = [
   "Personal shares used / allowance",
   "AI documents used / allowance",
   "Allowance status",
+  "Left agency on",
+  "Moved to Free on",
+  "Uploads paused",
 ];
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 export function peopleCells(p: ReportsPerson, emails = false): (string | number)[] {
@@ -82,6 +85,9 @@ export function peopleCells(p: ReportsPerson, emails = false): (string | number)
           : (p.allowance_near ?? []).length
             ? "Near limit"
             : "Within allowance",
+    fmtDate(p.left_agency_on, "Not applicable"),
+    fmtDate(p.moved_to_free_on, "Not applicable"),
+    p.account_type !== "talent" || !p.plan ? "Not applicable" : p.uploads_paused ? "Yes" : "No",
   ];
   return emails
     ? [...cells, p.email ?? "Not recorded"]

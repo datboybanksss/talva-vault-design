@@ -17,6 +17,8 @@ export const EmailContent = z.object({
     .default([]),
 });
 export type EmailContentType = z.infer<typeof EmailContent>;
+/** Query key of the message queue shown in the Sent log. */
+export const MESSAGES_KEY = ["admin", "email-messages"];
 export const EmailRules = z.object({
   who: z.string(),
   when: z.string(),

@@ -9295,3 +9295,115 @@ a.tvp-entity-card:focus-visible {
 .tvp-plan-meters li[data-state="at"] .tvp-plan-meter span {
   background: var(--st-declined-fg);
 }
+
+/* Plans: paused uploads note, Plan settings, merge chips and the message composer */
+.tvp-plan-paused {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--st-warning-fg);
+  background: var(--muted);
+  color: var(--foreground);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.plan-settings-input {
+  width: 100%;
+  min-width: 84px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.plan-settings-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  max-width: 560px;
+}
+.plan-settings-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.plan-settings-form input,
+.plan-settings-form select {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  min-width: 0;
+}
+.plan-settings-list {
+  margin: 8px 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 14px;
+}
+.merge-editor {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.merge-editor:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.merge-editor[aria-disabled="true"] {
+  opacity: 0.7;
+}
+.merge-editor-long {
+  min-height: 160px;
+}
+.merge-chip {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.6;
+  user-select: all;
+}
+.message-composer {
+  width: min(1120px, calc(100vw - 24px));
+  max-width: none;
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.message-composer-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.message-composer-columns > * {
+  min-width: 0;
+}
+.message-composer-columns iframe {
+  max-width: 100%;
+}
+.message-composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+@media (max-width: 860px) {
+  .message-composer-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

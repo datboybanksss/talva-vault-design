@@ -35,7 +35,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { quarantineReason } from "@/lib/document-quarantine";
 import { usePagedList } from "@/lib/pagination";
 import { MAX_PLAN_DOCUMENT_BYTES, preflightUpload } from "@/lib/file-validation";
-import { MY_PLAN_KEY, useMyPlan } from "@/components/talent/plan-allowance-card";
+import { MY_PLAN_KEY, useMyPlan } from "@/hooks/use-my-plan";
 import { friendlyError } from "@/lib/friendly-error";
 import { fmtDate } from "@/lib/display-dates";
 import { formatBytes } from "@/lib/file-validation";

@@ -169,8 +169,10 @@ Still open (waits on the product owner / email setup):
 - [ ] Real 18 Nov sign-up sheet import — waits on the sheet
 
 ## Plan allowances, launch plans and messaging composer (29 Nov, 19:04)
-- [ ] A/B: plan settings record (Owner-only, audited, effective dates), plan resolution, server-side enforcement (size, storage, personal shares, AI), 80% and limit notices
-- [ ] C: rename launch groups everywhere (First group member / Founding Member / Founding Member discount)
-- [ ] D: Reports allowance tracking (Engagement, People, Agencies, Business, Data exports)
-- [ ] E: Messages from People composer, held queue in Sent log, >25 approval, merge-field chips
-- [ ] F: verify as Owner with Test accounts, clean up, type-check/lint/tests/build
+- [x] A/B: plan settings record (Owner-only, audited, effective dates), plan resolution, server-side enforcement (size, storage, personal shares, AI), 80% and limit notices
+- [x] C: rename launch groups everywhere (First group member / Founding Member / Founding Member discount)
+- [x] D: Reports allowance tracking (Engagement, People, Agencies, Business, Data exports)
+- [x] E: Messages from People composer, held queue in Sent log, >25 approval, merge-field chips
+- [x] F: verify as Owner with Test accounts, clean up, type-check/lint/tests/build
+- [x] G: leaving an agency — moves to Free that day, uploads paused over storage (any plan), notice + held email, "Left agency on / Moved to Free on / Uploads paused" in People, Overview, Agencies, Allowance use dataset
+- [ ] To check after email setup / as a talent: the plan card and paused-uploads notice on screen as a Test talent (rules verified in the database); live sending of held messages

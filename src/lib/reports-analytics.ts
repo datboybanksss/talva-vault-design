@@ -668,6 +668,19 @@ export function analyseHistory(
           documents: ids(agencyDocs),
           invoiced: unique([...ids(billing), ...(billing.length ? staff : [])]),
           ai: aiUse?.people ?? [],
+          left: unique(
+            ids(
+              h.records.filter(
+                (r) =>
+                  r.kind === "agency_link" &&
+                  r.agency_id === a.id &&
+                  !!r.ended_at &&
+                  sastDay(r.ended_at) >= from &&
+                  sastDay(r.ended_at) <= to &&
+                  talentIds.has(r.person_id ?? ""),
+              ),
+            ),
+          ),
           near_limit: allowances.agencies.get(a.id)?.near ?? [],
           at_limit: allowances.agencies.get(a.id)?.at ?? [],
         },
@@ -789,6 +802,11 @@ export function analyseHistory(
           },
         ]
       : []),
+    {
+      label: "Uploads paused",
+      people: allowances.paused,
+      helper: "over their storage allowance; nothing is removed, new uploads wait",
+    },
     {
       label: `Free periods ending within ${ENDING_SOON_DAYS} days`,
       people: offers.ending.people,
@@ -1375,13 +1393,14 @@ export function datasetRows(
   if (dataset === "ai_usage" || dataset === "ai_usage_monthly")
     return aiDatasetRows(h, dataset, from, to, includeEmails);
   if (dataset === "allowance_use") {
-    const names = new Map(h.people.map((p) => [p.person_id, p.name]));
+    const names = new Map(h.people.map((p) => [p.person_id, p.name])),
+      byPerson = new Map(h.people.map((p) => [p.person_id, p]));
     return (h.allowance?.cycles ?? [])
       .filter(
         (c) =>
           names.has(c.person_id) && sastDay(c.cycle_start) <= to && sastDay(c.cycle_end) >= from,
       )
-      .map((c) => cycleRow(c, names.get(c.person_id) ?? ""));
+      .map((c) => cycleRow(c, names.get(c.person_id) ?? "", byPerson.get(c.person_id)));
   }
   const definition = DATASETS.find((d) => d.id === dataset),
     kinds: readonly string[] = definition?.kinds ?? [];
@@ -1610,6 +1629,7 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
         health: r.health,
         ai_analyses_in_period: r.ai_total,
         last_ai_use: r.ai_last_use ?? "",
+        talent_who_left_in_period: r.people_by.left.length,
         talent_near_a_limit: r.people_by.near_limit.length,
         talent_at_a_limit: r.people_by.at_limit.length,
         becomes_view_only_on: r.view_only_on ?? "",

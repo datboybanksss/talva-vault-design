@@ -69,6 +69,9 @@ export const PlanRow = z.object({
   ai_fair_use: z.boolean(),
   near: z.array(z.string()),
   at_limit: z.array(z.string()),
+  left_agency_on: z.string().nullish(),
+  moved_to_free_on: z.string().nullish(),
+  uploads_paused: z.boolean().nullish(),
 });
 export type PlanRowType = z.infer<typeof PlanRow>;
 
@@ -147,8 +150,7 @@ export function limitMessage(code: LimitCode, row: PlanRowType): string {
   const plan = planLabel(row.plan);
   if (code === "size")
     return `That file is larger than the ${sizeLabel(row.max_file ?? 0)} allowed for one document on the ${plan} plan.${upgrade(row.plan)}`;
-  if (code === "storage")
-    return `Your vault has used its ${sizeLabel(row.storage_limit ?? 0)} of storage on the ${plan} plan. Your documents are safe and still work. To add more, remove a document you no longer need.${upgrade(row.plan)}`;
+  if (code === "storage") return `${pausedNotice(row)} This upload was not added.`;
   if (code === "personal_shares")
     return `You have used all ${row.shares_limit} of your personal shares for this cycle. Your existing shares keep working. You can share again from ${resets(row)}.${upgrade(row.plan)}`;
   if (code === "no_ai")
@@ -169,6 +171,13 @@ export function allowanceNotice(row: PlanRowType, key: AllowanceKey): string | n
   return `You have used ${used}.${next}${upgrade(row.plan)}`;
 }
 /** The plan line a talent sees, including a launch free period. */
+/** Storage used against the allowance, with both ways to upload again. Nothing is ever removed. */
+export function pausedNotice(
+  row: Pick<PlanRowType, "storage_used" | "storage_limit" | "plan">,
+): string {
+  const full = row.storage_limit !== null && row.storage_used >= row.storage_limit;
+  return `${full ? "New uploads are paused: your" : "That file would not fit: your"} vault holds ${sizeLabel(row.storage_used)} and the ${planLabel(row.plan)} plan allows ${sizeLabel(row.storage_limit ?? 0)}. Nothing has been removed, and every document can still be viewed and downloaded. To upload again, remove documents you no longer need${row.plan === "plus" ? "." : ` or move to Plus. ${UPGRADE_NOTE}`}`;
+}
 export function planSummary(row: PlanRowType): string {
   if (row.plus_source === "launch" && row.free_end)
     return `Plus at no charge until ${fmtDate(row.free_end)}, then ${planLabel(row.next_plan)}`;

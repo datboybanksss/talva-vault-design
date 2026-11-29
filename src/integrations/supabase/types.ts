@@ -1715,6 +1715,7 @@ export type Database = {
           message_type: string
           recipients: Json
           scheduled_for: string | null
+          source: string
           status: string
           template_key: string | null
         }
@@ -1731,6 +1732,7 @@ export type Database = {
           message_type: string
           recipients: Json
           scheduled_for?: string | null
+          source?: string
           status: string
           template_key?: string | null
         }
@@ -1747,6 +1749,7 @@ export type Database = {
           message_type?: string
           recipients?: Json
           scheduled_for?: string | null
+          source?: string
           status?: string
           template_key?: string | null
         }
@@ -4522,6 +4525,14 @@ export type Database = {
         Returns: string
       }
       plan_check: { Args: { _action: string; _bytes?: number }; Returns: Json }
+      plan_leaving_rows: {
+        Args: { _as_of?: string; _only?: string }
+        Returns: {
+          left_agency_on: string
+          moved_to_free_on: string
+          user_id: string
+        }[]
+      }
       plan_note_limit: {
         Args: { _kind: string; _user: string }
         Returns: undefined
