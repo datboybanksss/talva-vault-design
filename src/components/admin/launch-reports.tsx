@@ -6,7 +6,7 @@ import { allReportRows } from "@/lib/report-download";
 import { matchesSearch } from "@/lib/search";
 import { proofDocumentId } from "@/lib/proof-display";
 import { FilterBar } from "@/components/shared/filter-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -21,7 +21,12 @@ import {
   LAUNCH_SETTING_KEYS,
   type LaunchSettings,
 } from "@/lib/launch-reporting-core";
-import { getReportPlanPrices, setReportPlanPrices } from "@/lib/reports-analytics.functions";
+import {
+  getReportPlanPrices,
+  setReportPlanPrices,
+  getReportOfferSettings,
+  setReportFoundingFrom,
+} from "@/lib/reports-analytics.functions";
 import { statusLabel, statusPillClass } from "@/lib/status-labels";
 import { friendlyError } from "@/lib/friendly-error";
 import { PAGE_SIZE } from "@/lib/pagination";
@@ -80,7 +85,10 @@ export function LaunchReports({
   role,
   asOf,
   legacy,
+  places,
 }: {
+  /** The launch offer places list, shown inside Reports. */
+  places?: ReactNode;
   from: string;
   to: string;
   filters?: ReportsFilters;
@@ -402,60 +410,17 @@ export function LaunchReports({
             </div>
           </div>
 
-          <div className="report-card report-launch-card">
-            <div className="tvp-panel-head">
-              <h2 className="tvp-h2">Launch offer · {d.settings.offer_free_months} months free</h2>
-              <Csv kind="offer" />
+          {places ?? (
+            <div className="report-card report-launch-card">
+              <div className="tvp-panel-head">
+                <h2 className="tvp-h2">Launch offer places</h2>
+              </div>
+              <p className="tvp-muted">
+                Founding and launch-event places are now given in order of registration. The full
+                list, with free-period dates, is in Reports › Launch admin.
+              </p>
             </div>
-            <p className="tvp-muted">
-              Places go to the first invitations sent on or after launch, in send order. A place is
-              used once accepted; the free period runs from acceptance. Talent:{" "}
-              {d.offer.talent.used} of {d.offer.talent.places} used ({d.offer.talent.allocated}{" "}
-              allocated). Agencies: {d.offer.agency.used} of {d.offer.agency.places} used (
-              {d.offer.agency.allocated} allocated).
-            </p>
-            <div className="tvp-table-wrap">
-              <table className="tvp-table">
-                <thead>
-                  <tr>
-                    <th>Place</th>
-                    <th>Name</th>
-                    <th>Type</th>
-                    <th>First sent</th>
-                    <th>Accepted</th>
-                    <th>Free until</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.offer.rows.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="tvp-muted">
-                        No invitations have been sent since the launch date yet.
-                      </td>
-                    </tr>
-                  )}
-                  {d.offer.rows.map((r) => (
-                    <tr key={r.id}>
-                      <td>{r.place}</td>
-                      <td>
-                        <strong>{r.name}</strong>
-                        <div className="tvp-muted">{r.email}</div>
-                      </td>
-                      <td>
-                        <span className="tvp-status st-neutral">
-                          {r.type === "agency" ? "Agency" : "Talent"}
-                        </span>
-                      </td>
-                      <td>{fmtDate(r.first_sent_at)}</td>
-                      <td>{fmtDate(r.accepted_at)}</td>
-                      <td>{fmtDate(r.freeUntil)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pager offset={offerOffset} total={d.offer.total} set={setOfferOffset} />
-          </div>
+          )}
 
           <div className="report-card report-launch-card">
             <div className="tvp-panel-head">
@@ -785,6 +750,70 @@ function RecordsDialog({
   );
 }
 
+/** The date founding places count from. Reports Owners only; shown inside Reports. */
+function FoundingFrom({ role }: { role: ReportRole }) {
+  const qc = useQueryClient();
+  const getFn = useServerFn(getReportOfferSettings);
+  const saveFn = useServerFn(setReportFoundingFrom);
+  const canSet = roleCan(role, "manage_offers");
+  const q = useQuery({ queryKey: ["admin", "report-offer-settings"], queryFn: () => getFn() });
+  const [date, setDate] = useState<string | null>(null);
+  useEffect(() => {
+    if (q.data && date === null) setDate(q.data.founding_from);
+  }, [q.data, date]);
+  const save = useMutation({
+    mutationFn: (v: string | null) => saveFn({ data: { date: v } }),
+    onSuccess: (_result, v) => {
+      if (v === null) setDate(null);
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      toast.success("Founding places date saved.");
+    },
+    onError: (e) => toast.error(friendlyError(e, "We couldn't save the founding places date.")),
+  });
+  return (
+    <fieldset className="report-plan-prices" disabled={!canSet}>
+      <legend>Founding places</legend>
+      <p className="tvp-muted">
+        {canSet
+          ? "Accounts registered before this date do not take a founding place. It starts as launch day. Every change is recorded in the audit log."
+          : "Only a Reports Owner can change the date founding places count from."}
+      </p>
+      {q.isError && <p className="tvp-muted">The founding places date could not be loaded.</p>}
+      <div className="tvp-form-group">
+        <label htmlFor="founding-from">Founding places count from</label>
+        <input
+          id="founding-from"
+          type="date"
+          value={date ?? ""}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </div>
+      {canSet && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="tvp-secondary"
+            disabled={!date || save.isPending || date === q.data?.founding_from}
+            onClick={() => date && save.mutate(date)}
+          >
+            {save.isPending ? "Saving…" : "Save date"}
+          </button>
+          {q.data?.custom && (
+            <button
+              type="button"
+              className="tvp-secondary"
+              disabled={save.isPending}
+              onClick={() => save.mutate(null)}
+            >
+              Reset to launch day
+            </button>
+          )}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
 /** Monthly plan prices in rand. Reports Owners only; shown inside Reports. */
 function PlanPrices({ role }: { role: ReportRole }) {
   const qc = useQueryClient();
@@ -907,6 +936,7 @@ function SettingsDialog({ onClose, role }: { onClose: () => void; role?: ReportR
               />
             </div>
           ))}
+        {role && <FoundingFrom role={role} />}
         {role && <PlanPrices role={role} />}
         <div className="tvp-footer-actions">
           <button className="tvp-secondary" onClick={onClose}>

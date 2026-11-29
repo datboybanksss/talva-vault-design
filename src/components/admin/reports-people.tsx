@@ -30,6 +30,7 @@ import { downloadCsv } from "@/lib/billing-reports";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/friendly-error";
 import { ReportDefinition } from "./report-definition";
+import { ENDING_SOON_DAYS, OFFER_GROUPS, OFFER_GROUP_LABEL } from "@/lib/reports-offers-ai";
 type Props = {
   filters: ReportsFilters;
   from: string;
@@ -145,11 +146,13 @@ export function ReportsPeople({
       setBusy(false);
     }
   }
-  function change(key: "stage" | "activity", value: string) {
-    const choices =
-      key === "stage"
-        ? ["all", "invited", "registered", "onboarded", "returned"]
-        : ["all", "active", "returning", "dormant", "never"];
+  function change(key: "stage" | "activity" | "offer" | "ending", value: string) {
+    const choices = {
+      stage: ["all", "invited", "registered", "onboarded", "returned"],
+      activity: ["all", "active", "returning", "dormant", "never"],
+      offer: ["all", ...OFFER_GROUPS],
+      ending: ["all", "soon"],
+    }[key];
     if (choices.includes(value)) {
       onChange({ ...f, [key]: value });
       setOffset(0);
@@ -168,6 +171,12 @@ export function ReportsPeople({
           },
         ]
       : []),
+    ...(f.offer !== "all"
+      ? [{ key: "offer" as const, text: `Offer group: ${OFFER_GROUP_LABEL[f.offer]}` }]
+      : []),
+    ...(f.ending !== "all"
+      ? [{ key: "ending" as const, text: `Free period ending within ${ENDING_SOON_DAYS} days` }]
+      : []),
     ...(f.search ? [{ key: "search" as const, text: `Name contains “${f.search}”` }] : []),
   ];
   return (
@@ -183,6 +192,8 @@ export function ReportsPeople({
         <div className="report-head-actions">
           <ReportDefinition definition="registered" />
           <ReportDefinition definition="onboarded" />
+          <ReportDefinition definition="launch_offers" />
+          <ReportDefinition definition="ai_usage" />
         </div>
       </header>
       <div className="report-people-controls">
@@ -218,6 +229,24 @@ export function ReportsPeople({
             <option value="returning">Returning</option>
             <option value="dormant">Dormant</option>
             <option value="never">Never signed in</option>
+          </select>
+        </label>
+        <label>
+          <span>Offer group</span>
+          <select value={f.offer} onChange={(e) => change("offer", e.target.value)}>
+            <option value="all">All offer groups</option>
+            {OFFER_GROUPS.map((g) => (
+              <option key={g} value={g}>
+                {OFFER_GROUP_LABEL[g]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Free period</span>
+          <select value={f.ending} onChange={(e) => change("ending", e.target.value)}>
+            <option value="all">Any end date</option>
+            <option value="soon">Ending within {ENDING_SOON_DAYS} days</option>
           </select>
         </label>
         <Button variant="outline" onClick={() => setChooser(true)}>

@@ -2675,6 +2675,27 @@ export type Database = {
         }
         Relationships: []
       }
+      reports_launch_offer_settings: {
+        Row: {
+          founding_from: string
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          founding_from: string
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          founding_from?: string
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       reports_plan_prices: {
         Row: {
           currency: string
@@ -4089,6 +4110,7 @@ export type Database = {
         Args: { _invitation_id: string }
         Returns: string
       }
+      reports_ai_usage: { Args: { _as_of?: string }; Returns: Json }
       reports_can: { Args: { _permission: string }; Returns: boolean }
       reports_evidence_page: {
         Args: {
@@ -4106,6 +4128,23 @@ export type Database = {
       reports_history_snapshot: {
         Args: { _as_of?: string; _filters: Json; _from: string; _to: string }
         Returns: Json
+      }
+      reports_launch_offer_config: { Args: never; Returns: Json }
+      reports_launch_offers: {
+        Args: { _as_of?: string }
+        Returns: {
+          account_id: string
+          account_kind: string
+          account_name: string
+          account_registered_at: string
+          discount_status: string
+          free_end: string
+          free_start: string
+          keep_by: string
+          offer_group: string
+          offer_place: number
+          person_id: string
+        }[]
       }
       reports_login_history: {
         Args: never
@@ -4163,6 +4202,10 @@ export type Database = {
       }
       reports_set_channel_spend: {
         Args: { _amount_cents?: number; _channel: string; _month: string }
+        Returns: undefined
+      }
+      reports_set_founding_from: {
+        Args: { _date?: string }
         Returns: undefined
       }
       reports_set_plan_price: {

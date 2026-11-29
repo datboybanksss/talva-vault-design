@@ -33,6 +33,12 @@ import { setReportChannelSpend } from "@/lib/reports-analytics.functions";
 import type { ReportDefinitionKey } from "@/lib/reports-definitions";
 import { fmtDate } from "@/lib/display-dates";
 import { friendlyError } from "@/lib/friendly-error";
+import {
+  AiAdoptionPanel,
+  AiUsagePanel,
+  BusinessOffersPanel,
+  FreePeriodMonths,
+} from "./reports-offer-ai-panels";
 
 export type ReportActions = {
   /** Opens People filtered to exactly these people. */
@@ -575,7 +581,9 @@ export function OverviewPanels({
             </Button>
           ))}
           <p className="report-meta mt-3">
-            Launch-discount members at risk: awaiting the verified launch sign-up sheet.
+            {d.offers.discount.sheet_imported
+              ? `Launch-discount members at risk: ${d.offers.discount.figures[2]?.value ?? 0}.`
+              : "Launch-discount members at risk: awaiting the verified launch sign-up sheet."}
           </p>
         </ReportPanel>
       </div>
@@ -949,6 +957,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
           Visits are recorded from {fmtDate(d.contacts_started_at)}.
         </p>
       </ReportPanel>
+      <AiUsagePanel data={d} />
     </>
   );
 }
@@ -962,6 +971,8 @@ const AGENCY_COLUMNS = [
   "Invoiced (R)",
   "Last activity",
   "Health",
+  "AI analyses",
+  "Last AI use",
 ];
 export function AgencyPanels({ data: d }: PanelProps) {
   const [search, setSearch] = useState(""),
@@ -1039,6 +1050,8 @@ export function AgencyPanels({ data: d }: PanelProps) {
                     a.invoiced.toLocaleString("en-ZA", { minimumFractionDigits: 2 }),
                   ),
                   "Last activity": fmtDate(a.last_activity),
+                  "AI analyses": drill(a.people_by.ai, "AI analyses", a.ai_total),
+                  "Last AI use": a.ai_last_use ? fmtDate(a.ai_last_use) : "Never",
                   Health: (
                     <span
                       className={`report-health report-health-${a.health.toLowerCase().replaceAll(" ", "-")}`}
@@ -1275,18 +1288,23 @@ export function BusinessPanels({ data: d }: PanelProps) {
           comparison={false}
           metrics={[
             { label: "Paying accounts", value: 0, people: [], helper: "Paid plans start in 2027" },
-            {
-              label: "Accounts in free period",
-              value: "Not set",
-              people: [],
-              helper: "Free-period dates have not been recorded",
-            },
-            {
-              label: "Hold the 20% launch discount",
-              value: "Awaiting sheet",
-              people: [],
-              helper: "Awaiting the verified launch sign-up sheet",
-            },
+            ...d.offers.free.slice(0, 1),
+            d.offers.discount.sheet_imported
+              ? {
+                  label: "Hold the 20% launch discount",
+                  value: d.revenue.rows.reduce((n, r) => n + r.discounted, 0),
+                  people: [
+                    ...(d.offers.discount.figures[1]?.people ?? []),
+                    ...(d.offers.discount.figures[2]?.people ?? []),
+                  ],
+                  helper: "Launch-event members who have kept their discount",
+                }
+              : {
+                  label: "Hold the 20% launch discount",
+                  value: "Awaiting sheet",
+                  people: [],
+                  helper: "Awaiting the verified launch sign-up sheet",
+                },
             d.revenue.average_cents === null
               ? {
                   label: "Average revenue per account",
@@ -1325,7 +1343,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
                     </Drill>
                   </td>
                   <td>{r.price_cents === null ? "Not set" : rand(r.price_cents / 100)}</td>
-                  <td>Awaiting sheet</td>
+                  <td>{d.offers.discount.sheet_imported ? r.discounted : "Awaiting sheet"}</td>
                   <td>
                     {!d.revenue.set || r.monthly_cents === null
                       ? "Calculates once plan prices are set"
@@ -1337,36 +1355,43 @@ export function BusinessPanels({ data: d }: PanelProps) {
           </table>
         </div>
         <p className="report-meta mt-2">
-          The 20% launch discount is applied once the verified launch sign-up sheet is imported.
+          The 20% launch discount applies to launch-event members once the verified launch sign-up
+          sheet is imported.
         </p>
-        <div className="report-table-scroll mt-4">
-          <table>
-            <thead>
-              <tr>
-                <th>Free-period end month</th>
-                <th>Accounts</th>
-                <th>Monthly revenue from then</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={3}>Free-period end dates have not been recorded.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <h3 className="mt-5">Committed revenue by free-period end month</h3>
+        <FreePeriodMonths data={d} />
       </ReportPanel>
+      <BusinessOffersPanel data={d} />
       <ReportPanel
         title="Launch discount"
-        description="Keep-by dates and eligibility require the verified sign-up sheet."
-        definition="accounts"
+        description="20% off for life for launch-event members, kept by signing in at least once every 6 months."
+        definition="launch_offers"
         section="business_discount"
       >
-        <p>Awaiting the verified launch sign-up sheet</p>
-        <p className="report-meta">
-          Members, kept, at risk, lost and the earliest keep-by date appear here once the sheet is
-          imported.
-        </p>
+        {d.offers.discount.sheet_imported ? (
+          <>
+            <MetricCards
+              metrics={d.offers.discount.figures}
+              group="Launch discount"
+              comparison={false}
+            />
+            <p className="report-meta mt-3">
+              Earliest keep-by date:{" "}
+              {d.offers.discount.earliest_keep_by
+                ? fmtDate(d.offers.discount.earliest_keep_by)
+                : "none yet"}
+              .
+            </p>
+          </>
+        ) : (
+          <>
+            <p>Awaiting the verified launch sign-up sheet</p>
+            <p className="report-meta">
+              Members, kept, at risk, lost and the earliest keep-by date appear here once the sheet
+              is imported.
+            </p>
+          </>
+        )}
       </ReportPanel>
       <ReportPanel
         title="Growth by month"
@@ -1491,6 +1516,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
       >
         <Bars rows={d.figures.adoption} group="Feature adoption" />
       </ReportPanel>
+      <AiAdoptionPanel data={d} />
       <ReportPanel
         title="Trust and security"
         description="Terms acceptances and document validation, without private contents."
@@ -1520,12 +1546,11 @@ export function BusinessPanels({ data: d }: PanelProps) {
               {f.label.startsWith("People") && " — no date is invented."}
             </li>
           ))}
-          <li>Launch-discount eligibility awaits the verified sign-up sheet.</li>
-          <li>
-            {d.revenue.set
-              ? "Free-period dates have not been supplied."
-              : "Plan prices and free-period dates have not been supplied."}
-          </li>
+          {!d.offers.discount.sheet_imported && (
+            <li>Launch-event membership awaits the verified sign-up sheet.</li>
+          )}
+          <li>Free periods run from each account’s registration date; test accounts never take a place.</li>
+          {!d.revenue.set && <li>Plan prices have not been supplied.</li>}
         </ul>
       </ReportPanel>
     </>

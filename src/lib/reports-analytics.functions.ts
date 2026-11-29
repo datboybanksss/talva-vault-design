@@ -8,6 +8,8 @@ import { assertReportPermission } from "./reports-access";
 import { databaseError } from "./security-errors";
 import {
   HistorySnapshot,
+  HistoryRecord,
+  OfferConfigSchema,
   analyseHistory,
   DATASETS,
   datasetRows,
@@ -33,6 +35,8 @@ const sectionFilters = (f: ReportsFilters): ReportsFilters => ({
   search: "",
   stage: "all",
   activity: "all",
+  offer: "all",
+  ending: "all",
 });
 async function loadHistory(from: string, to: string, filters: ReportsFilters, asOf: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -44,7 +48,22 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
   });
   if (result.error)
     throw databaseError(result.error, "Historical reports could not be loaded. Please try again.");
-  return HistorySnapshot.parse(result.data);
+  // Launch offer settings and AI filing usage (usage only, never contents) join the same history.
+  const [offer, ai] = await Promise.all([
+    supabaseAdmin.rpc("reports_launch_offer_config"),
+    supabaseAdmin.rpc("reports_ai_usage", { _as_of: asOf }),
+  ]);
+  if (offer.error || ai.error)
+    throw databaseError(
+      offer.error ?? ai.error,
+      "Launch offers and AI usage could not be loaded. Please try again.",
+    );
+  const history = HistorySnapshot.parse(result.data);
+  return {
+    ...history,
+    offer: OfferConfigSchema.parse(offer.data),
+    records: [...history.records, ...z.array(HistoryRecord).parse(ai.data)],
+  };
 }
 async function loadSpend(client: SupabaseClient<Database>): Promise<Spend[]> {
   const result = await client
@@ -300,6 +319,43 @@ export const setReportPlanPrices = createServerFn({ method: "POST" })
       if (result.error)
         throw databaseError(result.error, "The plan prices could not be saved. Please try again.");
     }
+    return { ok: true };
+  });
+/** The "Founding places count from" date for the Launch admin settings form. */
+export const getReportOfferSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertReportPermission(context.supabase, "view_reports");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const result = await supabaseAdmin.rpc("reports_launch_offer_config");
+    if (result.error)
+      throw databaseError(result.error, "Launch offer settings could not be loaded.");
+    return OfferConfigSchema.parse(result.data);
+  });
+/** Reports Owners only; the database checks again and records every change. */
+export const setReportFoundingFrom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.")
+          .nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_set_founding_from", {
+      // The database goes back to launch day when no date is given.
+      ...(data.date === null ? {} : { _date: data.date }),
+    });
+    if (result.error)
+      throw databaseError(
+        result.error,
+        "The founding places date could not be saved. Please try again.",
+      );
     return { ok: true };
   });
 export const listReportDownloads = createServerFn({ method: "GET" })

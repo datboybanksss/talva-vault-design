@@ -35,6 +35,7 @@ export const REPORT_PERMISSIONS = [
   "approve_large_sends",
   "manage_spend",
   "manage_prices",
+  "manage_offers",
   "manage_access",
 ] as const;
 export type ReportPermission = (typeof REPORT_PERMISSIONS)[number];
@@ -71,6 +72,8 @@ export const ReportFilters = z.object({
   stage: z.enum(["all", "invited", "registered", "onboarded", "returned"]).default("all"),
   activity: z.enum(["all", "active", "returning", "dormant", "never"]).default("all"),
   people: z.array(z.string().max(100)).max(1000).default([]),
+  offer: z.enum(["all", "founding", "launch_event", "none"]).default("all"),
+  ending: z.enum(["all", "soon"]).default("all"),
 });
 export type ReportsFilters = z.infer<typeof ReportFilters>;
 export const reportDefaults = ReportFilters.parse({});
@@ -151,6 +154,18 @@ export const ReportPerson = z.object({
   capture_complete: z.boolean(),
   launch_discount_status: z.string().nullable(),
   keep_by: z.string().nullable(),
+  offer_group: z.string().nullish(),
+  offer_place: z.number().nullish(),
+  offer_account_kind: z.string().nullish(),
+  offer_account_id: z.string().nullish(),
+  offer_account_name: z.string().nullish(),
+  offer_registered_at: z.string().nullish(),
+  free_start: z.string().nullish(),
+  free_end: z.string().nullish(),
+  free_days_left: z.number().nullish(),
+  ai_enabled: z.boolean().nullish(),
+  ai_analyses: z.number().nullish(),
+  last_ai_use: z.string().nullish(),
 });
 export type ReportsPerson = z.infer<typeof ReportPerson>;
 export const ReportPage = z.object({

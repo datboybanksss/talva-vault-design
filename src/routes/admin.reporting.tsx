@@ -40,6 +40,7 @@ import {
   exportInvestorPack,
 } from "@/lib/reports-analytics.functions";
 import { DATASETS, type SectionId } from "@/lib/reports-analytics";
+import { LaunchPlacesPanel } from "@/components/admin/reports-offer-ai-panels";
 import { downloadReportTables } from "@/lib/reports-export-browser";
 import {
   REPORTS_DEFINITIONS,
@@ -68,6 +69,8 @@ const searchSchema = z.object({
   search: text(""),
   stage: text("all"),
   activity: text("all"),
+  offer: text("all"),
+  ending: text("all"),
   type: text(""),
   drill: text(""),
 });
@@ -125,6 +128,8 @@ function ReportsPage() {
     search: "",
     stage: "all" as const,
     activity: "all" as const,
+    offer: "all" as const,
+    ending: "all" as const,
   };
   const analyticsFilters =
     tab === "business"
@@ -209,6 +214,8 @@ function ReportsPage() {
         accounts: tab === "business" ? "real" : prev.accounts,
         stage: "all",
         activity: "all",
+        offer: "all",
+        ending: "all",
         search: "",
       }),
     });
@@ -348,6 +355,15 @@ function ReportsPage() {
       case "launch":
         return (
           <LaunchReports
+            places={
+              panel ? (
+                <LaunchPlacesPanel {...panel} />
+              ) : (
+                <p role="status" className="report-meta py-4">
+                  Loading launch offer places…
+                </p>
+              )
+            }
             from={period.from}
             to={period.to}
             filters={filters}

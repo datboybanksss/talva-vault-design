@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { ReportPerson, type ReportsPerson } from "./reports-contract";
 import { sastDay } from "./sign-in-metering";
+import {
+  AWAITING_SHEET,
+  ENDING_SOON_DAYS,
+  aiOutcomeLabel,
+  aiRecords,
+  aiResultLabel,
+  aiSummary,
+  offerAccounts,
+  offerRow,
+  offerSummary,
+} from "./reports-offers-ai";
 
 export const SIGN_IN_HISTORY_NOTE =
   "Sign-ins are recorded from 14 September 2026. Sign-ins between 15 and 24 November 2026 were not recorded.";
@@ -31,6 +42,16 @@ export const HistoryRecord = z.object({
   target_type: z.string().nullable().optional(),
   target_id: z.string().nullable().optional(),
 });
+export const OfferConfigSchema = z.object({
+  founding_from: z.string(),
+  default_from: z.string(),
+  custom: z.boolean(),
+  talent_places: z.number(),
+  agency_places: z.number(),
+  free_months: z.number(),
+  event_date: z.string(),
+  sheet_imported: z.boolean(),
+});
 export const HistorySnapshot = z.object({
   people: z.array(ReportPerson),
   records: z.array(HistoryRecord),
@@ -54,6 +75,8 @@ export const HistorySnapshot = z.object({
     .nullable(),
   contact_started_at: z.string(),
   as_of: z.string(),
+  /** Launch offer settings, attached by the Reports loader. */
+  offer: OfferConfigSchema.nullish(),
 });
 export type History = z.infer<typeof HistorySnapshot>;
 export type RecordRow = z.infer<typeof HistoryRecord>;
@@ -417,6 +440,17 @@ export function analyseHistory(
     ),
     uploads = current.events.filter((r) => r.kind === "document"),
     expiring = docs.filter((r) => inRange(r.expires_at, moveDay(to, 1), moveDay(to, 60)));
+  const ai = aiSummary({
+    records: h.records,
+    users: current.users,
+    agencies: h.agencies,
+    from,
+    to,
+    prior,
+    weeks: trendRows(h, from, to, "week"),
+    uploads: uploads.length,
+  });
+  const offers = offerSummary(h.people, h.offer ?? null, prices, LAUNCH_DISCOUNT_RATE);
   const documentTypes = unique(uploads.map((r) => r.type ?? "Unspecified")).map((type) => {
     const rows = uploads.filter((r) => (r.type ?? "Unspecified") === type);
     return {
@@ -555,8 +589,11 @@ export function analyseHistory(
                 ? "Dormant"
                 : "Not recorded";
       const staffActive = staff.filter((id) => current.active.includes(id));
+      const aiUse = ai.agencies.find((x) => x.id === a.id);
       return {
         ...a,
+        ai_total: aiUse?.total ?? 0,
+        ai_last_use: aiUse?.last_use ?? null,
         staff: staff.length,
         staff_active: staffActive.length,
         invited: ids(invs).length,
@@ -581,6 +618,7 @@ export function analyseHistory(
           active,
           documents: ids(agencyDocs),
           invoiced: unique([...ids(billing), ...(billing.length ? staff : [])]),
+          ai: aiUse?.people ?? [],
         },
       };
     })
@@ -690,6 +728,11 @@ export function analyseHistory(
       label: "Agencies yet to invite a talent",
       people: unique(notOnboarded.flatMap((a) => a.people)),
       helper: `in ${notOnboarded.length} agencies that have not invited talent`,
+    },
+    {
+      label: `Free periods ending within ${ENDING_SOON_DAYS} days`,
+      people: offers.ending.people,
+      helper: `on ${offers.ending.accounts.length} ${offers.ending.accounts.length === 1 ? "account" : "accounts"} with a launch offer`,
     },
   ];
   const joinedAgencies = agencyRows.filter(
@@ -998,11 +1041,17 @@ export function analyseHistory(
     acquisition,
     spend,
     revenue: {
-      ...planRevenue(prices, { talent: talentPeople.length, agency: joinedAgencies.length }),
+      ...planRevenue(
+        prices,
+        { talent: talentPeople.length, agency: joinedAgencies.length },
+        offers.discounted,
+      ),
       people: unique([...talentPeople, ...agencyStaff]),
       plan_people: { talent: talentPeople, agency: agencyStaff },
     },
     figures,
+    offers,
+    ai,
     launch: {
       settings: h.launch,
       end: launchEnd,
@@ -1091,7 +1140,75 @@ export const DATASETS = [
     includes: "Action category and date",
     kinds: ["vault_activity", "agency_activity"],
   },
+  {
+    id: "launch_offers",
+    label: "Launch offers",
+    unit: "Account",
+    includes: "Offer group, place, free period dates, discount status",
+    kinds: [],
+  },
+  {
+    id: "ai_usage",
+    label: "AI usage",
+    unit: "Analysed document",
+    includes: "When, who, result, attempts, how it was filed; no contents",
+    kinds: ["ai_analysis"],
+  },
+  {
+    id: "ai_usage_monthly",
+    label: "AI usage by profile and month",
+    unit: "Profile and month",
+    includes: "Analyses, results and skipped per month",
+    kinds: [],
+  },
 ] as const;
+/** AI analyses as download rows, in plain words; emails only when explicitly included. */
+function aiDatasetRows(
+  h: History,
+  dataset: "ai_usage" | "ai_usage_monthly",
+  from: string,
+  to: string,
+  includeEmails: boolean,
+) {
+  const byId = new Map(h.people.map((p) => [p.person_id, p])),
+    agencyName = new Map(h.agencies.map((a) => [a.id, a.name.trim()])),
+    rows = aiRecords(h.records).filter((r) => byId.has(r.person_id ?? "") && inRange(r.at, from, to)),
+    who = (id: string | null | undefined) => {
+      const p = byId.get(id ?? "");
+      return {
+        "Person ID": p?.person_id ?? "",
+        Person: p?.name ?? "",
+        "Account type": p ? ACCOUNT_LABEL[p.account_type] : "",
+        ...(includeEmails ? { Email: p?.email ?? "" } : {}),
+      };
+    };
+  if (dataset === "ai_usage")
+    return rows.map((r) => ({
+      When: r.at,
+      ...who(r.person_id),
+      Agency: r.agency_id ? (agencyName.get(r.agency_id) ?? "") : "",
+      Scope: r.type === "agency" ? "Agency document" : "Private vault document",
+      Result: aiResultLabel(r.status),
+      Attempts: r.value ?? 0,
+      "Suggestion use": aiOutcomeLabel(r.source),
+    }));
+  const keys = unique(rows.map((r) => `${r.person_id}|${sastDay(r.at).slice(0, 7)}`)).sort();
+  return keys.map((key) => {
+    const [id = "", month = ""] = key.split("|"),
+      mine = rows.filter((r) => r.person_id === id && sastDay(r.at).slice(0, 7) === month),
+      by = (status: string) => mine.filter((r) => r.status === status).length;
+    return {
+      Month: month,
+      ...who(id),
+      "AI filing switched on": byId.get(id)?.ai_enabled ? "Yes" : "No",
+      "Documents analysed": mine.length - by("skipped_opted_out"),
+      Completed: by("completed"),
+      Failed: by("failed"),
+      Unavailable: by("unavailable"),
+      "Skipped (AI switched off)": by("skipped_opted_out"),
+    };
+  });
+}
 export function datasetRows(
   h: History,
   dataset: string,
@@ -1104,6 +1221,9 @@ export function datasetRows(
       const { email, ...rest } = p;
       return includeEmails ? { ...rest, email } : rest;
     });
+  if (dataset === "launch_offers") return offerAccounts(h.people).map(offerRow);
+  if (dataset === "ai_usage" || dataset === "ai_usage_monthly")
+    return aiDatasetRows(h, dataset, from, to, includeEmails);
   const definition = DATASETS.find((d) => d.id === dataset),
     kinds: readonly string[] = definition?.kinds ?? [];
   return h.records
@@ -1130,6 +1250,11 @@ const HEADINGS: Record<string, string> = {
   received_zar: "Received (R)",
   spend_zar: "Spend (R)",
   cost_per_registration_zar: "Cost per registration (R)",
+  ai_filing_switched_on: "AI filing switched on",
+  ai_analyses_in_period: "AI analyses in period",
+  last_ai_use: "Last AI use",
+  skipped_ai_switched_off: "Skipped (AI switched off)",
+  accepted_as_is: "Accepted as-is",
 };
 /** Column headings for downloads, in plain words. */
 export const columnHeading = (key: string) =>
@@ -1151,7 +1276,11 @@ export const SECTIONS = {
   engagement_contacts: "Trusted contacts",
   agencies_performance: "Agency performance",
   business_revenue: "Revenue",
+  business_offers: "Launch offers",
   business_discount: "Launch discount",
+  business_ai: "AI adoption",
+  engagement_ai: "AI usage",
+  launch_places: "Launch offer places",
   business_months: "Growth by month",
   business_network: "Network effect",
   business_acquisition: "Acquisition cost by channel",
@@ -1318,6 +1447,8 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
         received_zar: r.received,
         last_activity: r.last_activity ?? "",
         health: r.health,
+        ai_analyses_in_period: r.ai_total,
+        last_ai_use: r.ai_last_use ?? "",
       }));
     case "business_revenue":
       return [
@@ -1337,6 +1468,14 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
               ? "Price not set"
               : `${r.accounts} accounts at R ${(r.price_cents / 100).toFixed(2)} a month; ${r.discounted} hold the launch discount`,
         })),
+        ...a.offers.months.map((m) => ({
+          figure: `Free periods ending ${m.month}`,
+          value: m.revenue_cents === null ? "" : m.revenue_cents / 100,
+          note:
+            m.revenue_cents === null
+              ? `${m.accounts} accounts; calculates once plan prices are set`
+              : `${m.accounts} accounts; monthly revenue (R) from then`,
+        })),
         ...periodRecords(["quote", "invoice", "payment"]).map((r) => ({
           figure: "Agency billing record",
           value: "",
@@ -1344,13 +1483,32 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
           ...r,
         })),
       ];
+    case "business_offers":
+      return a.offers.accounts.map(offerRow);
+    case "launch_places":
+      return a.offers.list.map(offerRow);
     case "business_discount":
-      return [
-        {
-          figure: "Launch discount",
-          value: "Awaiting the verified launch sign-up sheet",
-        },
-      ];
+      return a.offers.discount.sheet_imported
+        ? a.offers.accounts.filter((x) => x.group === "launch_event").map(offerRow)
+        : [{ figure: "Launch discount", value: AWAITING_SHEET }];
+    case "business_ai":
+      return figureRows(a.ai.adoption);
+    case "engagement_ai":
+      return a.ai.profiles.map((r) => ({
+        ...person(r.person_id),
+        ai_filing_switched_on: r.enabled === null ? "" : r.enabled ? "Yes" : "No",
+        analyses_in_period: r.total,
+        previous_period: r.previous ?? "No comparison",
+        change: r.change ?? "",
+        completed: r.completed,
+        failed: r.failed,
+        unavailable: r.unavailable,
+        skipped_ai_switched_off: r.skipped,
+        accepted_as_is: r.accepted,
+        changed: r.changed,
+        not_used: r.not_used,
+        last_ai_use: r.last_use ?? "",
+      }));
     case "business_months":
       return a.months.map((m) => ({
         month: m.month,

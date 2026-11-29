@@ -316,6 +316,13 @@
       "when": 1795894807571,
       "tag": "0044_reports_plan_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795960153824,
+      "tag": "0045_reports_launch_offers_ai_usage",
+      "breakpoints": true
     }
   ]
 }

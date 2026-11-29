@@ -2,6 +2,7 @@ import { fmtDateTime } from "./display-dates";
 import { SIGN_IN_TYPE_LABEL } from "./sign-in-metering";
 import { withoutEmails } from "./report-download";
 import type { ReportsPerson } from "./reports-contract";
+import { daysLeftLabel, discountLabel, offerGroupLabel } from "./reports-offers-ai";
 export const PEOPLE_COLUMNS = [
   "Name",
   "Account type",
@@ -15,8 +16,14 @@ export const PEOPLE_COLUMNS = [
   "Sign-ins / visits",
   "Average per week",
   "Documents",
-  "Launch-discount status",
+  "Offer group",
+  "Free period start",
+  "Free period end",
+  "Days left",
+  "Discount status",
   "Keep-by date",
+  "AI use in period",
+  "Last AI use",
 ];
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 export function peopleCells(p: ReportsPerson, emails = false): (string | number)[] {
@@ -35,8 +42,14 @@ export function peopleCells(p: ReportsPerson, emails = false): (string | number)
     p.capture_complete || p.sign_ins > 0 ? p.sign_ins : "Not tracked",
     p.capture_complete ? p.average_per_week : "Not tracked",
     p.documents,
-    p.launch_discount_status ?? "Not tracked",
-    fmtDateTime(p.keep_by, "Not tracked"),
+    offerGroupLabel(p.offer_group),
+    fmtDateTime(p.free_start, "Not applicable"),
+    fmtDateTime(p.free_end, "Not applicable"),
+    p.free_end ? daysLeftLabel(p.free_days_left) : "Not applicable",
+    discountLabel(p.launch_discount_status),
+    fmtDateTime(p.keep_by, "Not applicable"),
+    p.ai_analyses ?? "Not applicable",
+    fmtDateTime(p.last_ai_use, p.registered ? "Never" : "Not applicable"),
   ];
   return emails
     ? [...cells, p.email ?? "Not recorded"]
