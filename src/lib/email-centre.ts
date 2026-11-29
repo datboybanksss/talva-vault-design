@@ -110,7 +110,7 @@ export function renderCentreEmail(
 <body style="margin:0;padding:0;background-color:#ffffff;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escape(c.preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;"><tr><td align="center" style="padding:0;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 <tr><td style="padding:20px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td align="left">${links.logo ? `<img src="${escape(links.logo)}" alt="TalVault" height="32" style="display:block;height:32px;border:0;">` : `<span style="font-family:${FONT};font-size:22px;font-weight:bold;color:${TEAL};">TalVault</span>`}</td>
 <td align="right" style="font-family:${FONT};font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#4b5563;">${AUDIENCE[meta.audience]}</td></tr></table></td></tr>

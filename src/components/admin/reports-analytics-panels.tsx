@@ -1549,7 +1549,10 @@ export function BusinessPanels({ data: d }: PanelProps) {
           {!d.offers.discount.sheet_imported && (
             <li>Launch-event membership awaits the verified sign-up sheet.</li>
           )}
-          <li>Free periods run from each account’s registration date; test accounts never take a place.</li>
+          <li>
+            Free periods run from each account’s registration date; test accounts never take a
+            place.
+          </li>
           {!d.revenue.set && <li>Plan prices have not been supplied.</li>}
         </ul>
       </ReportPanel>

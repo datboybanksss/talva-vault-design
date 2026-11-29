@@ -75,7 +75,7 @@ const people = [
       offer_group: "founding",
       offer_place: 1,
       free_start: "2026-11-21T08:00:00Z",
-    offer_registered_at: "2026-11-21T08:00:00Z",
+      offer_registered_at: "2026-11-21T08:00:00Z",
       free_end: "2027-05-21T08:00:00Z",
       free_days_left: 173,
     }),

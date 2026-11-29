@@ -324,7 +324,7 @@ function EmailCentrePage() {
                   )}
                 </div>
               </header>
-              <div className="report-two-columns">
+              <div className="email-centre-columns">
                 <div>
                   <h3>Wording</h3>
                   {FIELDS.map((f) => {

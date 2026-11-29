@@ -170,7 +170,7 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
                 ref={file}
                 type="file"
                 accept=".csv,.xlsx,.txt"
-                className="sr-only"
+                className="hidden"
                 aria-label="Choose the launch sign-up sheet"
                 onChange={(e) => {
                   const chosen = e.target.files?.[0];

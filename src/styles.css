@@ -9237,3 +9237,19 @@ a.tvp-entity-card:focus-visible {
   border: 1px solid var(--report-border);
   border-radius: 10px;
 }
+.email-centre-columns {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.email-centre-columns > * {
+  min-width: 0;
+}
+@media (min-width: 1500px) {
+  .email-centre-columns {
+    grid-template-columns: minmax(0, 1fr) 660px;
+  }
+}
+.reports-foundation button[role="switch"] {
+  min-height: 0;
+}

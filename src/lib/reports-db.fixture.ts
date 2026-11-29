@@ -12,6 +12,7 @@ CREATE TEMP TABLE loved_one_share_access_events(share_id uuid,event text,created
 ALTER TABLE talent_profiles ADD email text;
 ALTER TABLE agencies ADD paused_at timestamptz, ADD status text DEFAULT 'accepted';
 ALTER TABLE profiles ADD created_at timestamptz DEFAULT '2026-08-01';
+ALTER TABLE profiles ADD ai_filing_enabled boolean DEFAULT false;
 ALTER TABLE agency_members ADD suspended boolean DEFAULT false;
 ALTER TABLE agency_invitations ADD id uuid DEFAULT gen_random_uuid(), ADD contact_person text, ADD first_sent_at timestamptz, ADD source text, ADD created_at timestamptz DEFAULT '2026-08-01';
 CREATE TEMP TABLE independent_talent_invitations(id uuid DEFAULT gen_random_uuid(),email text,talent_name text,accepted_at timestamptz,first_sent_at timestamptz,source text,created_at timestamptz DEFAULT '2026-08-01');
@@ -26,6 +27,7 @@ ALTER TABLE independent_talent_invitations ADD email_sent_at timestamptz, ADD la
 ALTER TABLE talent_invitations ADD email_sent_at timestamptz, ADD last_sent_at timestamptz;
 CREATE FUNCTION pg_temp.reports_can(text) RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce(current_setting('metering.admin',true),'yes') <> 'no' $$;
 CREATE FUNCTION pg_temp.invitation_counts_as_test(text,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce((SELECT is_test FROM pg_temp.agencies WHERE id=$2),false) $$;
+CREATE FUNCTION pg_temp.reports_launch_offers(timestamptz) RETURNS TABLE(person_id text, account_kind text, account_id text, account_name text, account_registered_at timestamptz, offer_group text, offer_place integer, free_start timestamptz, free_end timestamptz, keep_by timestamptz, discount_status text) LANGUAGE sql AS $$ SELECT NULL::text,NULL::text,NULL::text,NULL::text,NULL::timestamptz,NULL::text,NULL::integer,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::text WHERE false $$;
 CREATE FUNCTION pg_temp.jwt() RETURNS jsonb LANGUAGE sql AS $$ SELECT current_setting('request.jwt.claims',true)::jsonb $$;
 CREATE FUNCTION pg_temp.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT (pg_temp.jwt()->>'sub')::uuid $$;
 CREATE FUNCTION pg_temp.mfa_ok() RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce(current_setting('metering.mfa',true),'off') <> 'blocked' $$;
@@ -40,6 +42,7 @@ DO $$ DECLARE n text; d text; t text; BEGIN
     d:=replace(d,'public.account_read_allowed','pg_temp.account_ok');
     d:=replace(d,'public.has_role','pg_temp.is_admin');
     d:=replace(d,'public.reports_can','pg_temp.reports_can');
+    d:=replace(d,'public.reports_launch_offers','pg_temp.reports_launch_offers');
     d:=replace(d,'public.invitation_counts_as_test','pg_temp.invitation_counts_as_test');
     FOREACH t IN ARRAY ARRAY['reports_people_rows','reports_sign_in_summary','reports_talent_milestones','independent_talent_invitations','talent_invitations','talent_invite_private','talent_private_documents','talent_shared_documents'] LOOP d:=replace(d,'public.'||t,'pg_temp.'||t); END LOOP;
     FOREACH t IN ARRAY ARRAY['reports_login_range_complete','reports_login_history','sign_in_capture_started_at','admin_sign_in_people','admin_sign_in_summary','admin_sign_in_page','record_completed_sign_in','profiles','agencies','agency_members','agency_invitations','user_roles','talent_profiles','agency_talent_links','loved_one_shares','talent_audit_log','loved_one_share_access_events'] LOOP

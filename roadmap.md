@@ -155,3 +155,15 @@
 - Lint checked separately: src 0 errors / 43 warnings; e2e, drizzle, root TS/JS 0 errors / 0 warnings. Warnings: react-refresh/only-export-components 39; react-hooks/exhaustive-deps 4 (left unchanged). Authored project explicit-any stays 0; generated/managed output remains excluded by existing policy.
 - All remaining “Found during type clean-up” bug entries are Fixed. No new bugs found. Behaviour changes are limited to the approved missing-date/search/status/error/singleton/null-proof fixes; dismissal and query scopes stay unchanged. Authenticated on-screen checks were not performed, as requested no sessions were minted; prior unrelated roadmap blockers remain open.
 - [x] POPIA SARS number removal (27 Oct): talent tax number no longer collected (invite acceptance form + activation validator/write removed); no other collection/display sites existed. DB guard talent_registration_privacy_guard now blocks tax_number and is_provisional_taxpayer writes on talent_profiles (migration 0022_block_talent_tax_number_writes; columns retained, marked DEPRECATED). Existing values NOT erased: 3 of 13 talent profiles hold a tax number — erasure awaits separate approval. Agency-side VAT/tax untouched. Verified: typecheck clean, 317 tests passed / 5 skipped, lint 0 errors.
+
+## Continue and report (29 Nov, 18:36)
+- [x] Confirm test sign-up sheet removed, no imported members remain (audited)
+- [x] Owner on-screen checks 1280/390 light/dark: Email centre, Messages from People, sheet import, Business offers/discount, Engagement AI, People offer/AI columns
+- [x] Drill count = People rows on every tab
+- [x] Nine emails render desktop/phone, plain text, merge fallbacks; send-test = to check after email setup
+- [x] Type-check, lint, full tests, build; concise report
+
+Still open (waits on the product owner / email setup):
+- [ ] Messages from People (compose, large-send approval) — not built; button stays switched off
+- [ ] Email sending: dispatch, sent log rows, test send, tracked links, preferences/stop-reminders pages, deep links — waits on the email service and a verified sending domain
+- [ ] Real 18 Nov sign-up sheet import — waits on the sheet
