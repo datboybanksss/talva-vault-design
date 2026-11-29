@@ -40,6 +40,10 @@ const sectionFilters = (f: ReportsFilters): ReportsFilters => ({
 });
 async function loadHistory(from: string, to: string, filters: ReportsFilters, asOf: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // A lost launch discount is recorded once, permanently, before anything is reported.
+  const recorded = await supabaseAdmin.rpc("reports_record_discount_losses");
+  if (recorded.error)
+    throw databaseError(recorded.error, "Launch discounts could not be checked. Please try again.");
   const result = await supabaseAdmin.rpc("reports_history_snapshot", {
     _from: from,
     _to: to,
@@ -49,19 +53,31 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
   if (result.error)
     throw databaseError(result.error, "Historical reports could not be loaded. Please try again.");
   // Launch offer settings and AI filing usage (usage only, never contents) join the same history.
-  const [offer, ai] = await Promise.all([
+  const [offer, ai, members, events] = await Promise.all([
     supabaseAdmin.rpc("reports_launch_offer_config"),
     supabaseAdmin.rpc("reports_ai_usage", { _as_of: asOf }),
+    supabaseAdmin
+      .from("reports_launch_members")
+      .select(
+        "account_kind,account_id,account_name,source,reason,added_at,removed_at,removed_reason",
+      )
+      .order("added_at"),
+    supabaseAdmin
+      .from("reports_launch_discount_events")
+      .select("account_kind,account_id,status,at,keep_by,reason")
+      .order("at"),
   ]);
-  if (offer.error || ai.error)
+  const failed = offer.error ?? ai.error ?? members.error ?? events.error;
+  if (failed)
     throw databaseError(
-      offer.error ?? ai.error,
+      failed,
       "Launch offers and AI usage could not be loaded. Please try again.",
     );
   const history = HistorySnapshot.parse(result.data);
   return {
     ...history,
     offer: OfferConfigSchema.parse(offer.data),
+    discount_log: { members: members.data ?? [], events: events.data ?? [] },
     records: [...history.records, ...z.array(HistoryRecord).parse(ai.data)],
   };
 }
@@ -356,6 +372,147 @@ export const setReportFoundingFrom = createServerFn({ method: "POST" })
         result.error,
         "The founding places date could not be saved. Please try again.",
       );
+    return { ok: true };
+  });
+const SheetRows = z
+  .array(z.object({ name: z.string().max(200), email: z.string().max(320) }))
+  .min(1, "The sheet has no rows.")
+  .max(2000, "The sheet has more than 2,000 rows.");
+const SheetMatch = z.array(
+  z.object({
+    row: z.number(),
+    name: z.string(),
+    email: z.string(),
+    account_kind: z.string().nullable(),
+    account_name: z.string().nullable(),
+    result: z.enum(["matched", "not_eligible", "not_found"]),
+    reason: z.string(),
+  }),
+);
+const Reason = z.string().trim().min(3, "Give a short written reason.").max(500);
+const Account = z.object({ kind: z.enum(["talent", "agency"]), accountId: z.string().max(100) });
+/** Launch admin › Launch sign-up sheet: members, imports and the accounts that can be added. */
+export const getLaunchSheet = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertReportPermission(context.supabase, "view_reports");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [members, imports, offers] = await Promise.all([
+      context.supabase
+        .from("reports_launch_members")
+        .select("id,account_kind,account_id,account_name,source,reason,added_at")
+        .is("removed_at", null)
+        .order("added_at"),
+      context.supabase
+        .from("reports_launch_sheet_imports")
+        .select("id,file_name,counts,imported_at,cleared_at")
+        .order("imported_at", { ascending: false })
+        .limit(5),
+      supabaseAdmin.rpc("reports_launch_offers"),
+    ]);
+    const failed = members.error ?? imports.error ?? offers.error;
+    if (failed) throw databaseError(failed, "The launch sign-up sheet could not be loaded.");
+    const accounts = new Map<
+      string,
+      { kind: string; id: string; name: string; status: string; keep_by: string | null }
+    >();
+    for (const o of offers.data ?? [])
+      accounts.set(`${o.account_kind}:${o.account_id}`, {
+        kind: o.account_kind,
+        id: o.account_id,
+        name: o.account_name,
+        status: o.discount_status,
+        keep_by: o.keep_by,
+      });
+    return {
+      members: (members.data ?? []).map((m) => {
+        const a = accounts.get(`${m.account_kind}:${m.account_id}`);
+        return { ...m, status: a?.status ?? "not_member", keep_by: a?.keep_by ?? null };
+      }),
+      imports: imports.data ?? [],
+      /** Real registered accounts that are not members yet, for adding one by hand. */
+      candidates: [...accounts.values()]
+        .filter((a) => !(members.data ?? []).some((m) => m.account_id === a.id))
+        .map((a) => ({ kind: a.kind, id: a.id, name: a.name }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    };
+  });
+export const previewLaunchSheet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ rows: SheetRows }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_sheet_preview", { _rows: data.rows });
+    if (result.error)
+      throw databaseError(result.error, "The sheet could not be checked. Please try again.");
+    return SheetMatch.parse(result.data);
+  });
+export const importLaunchSheet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        fileName: z.string().trim().min(1).max(200),
+        rows: SheetRows,
+        replace: z.boolean(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_sheet_import", {
+      _file: data.fileName,
+      _rows: data.rows,
+      _replace: data.replace,
+    });
+    if (result.error)
+      throw databaseError(result.error, "The sheet could not be imported. Please try again.");
+    return z
+      .object({
+        rows: z.number(),
+        matched: z.number(),
+        not_eligible: z.number(),
+        not_found: z.number(),
+      })
+      .parse(result.data);
+  });
+export const clearLaunchSheet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ reason: Reason }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_sheet_clear", { _reason: data.reason });
+    if (result.error)
+      throw databaseError(result.error, "The sheet could not be removed. Please try again.");
+    return { removed: result.data };
+  });
+export const setLaunchMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => Account.extend({ add: z.boolean(), reason: Reason }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_member_set", {
+      _kind: data.kind,
+      _account_id: data.accountId,
+      _add: data.add,
+      _reason: data.reason,
+    });
+    if (result.error)
+      throw databaseError(result.error, "The member could not be changed. Please try again.");
+    return { ok: true };
+  });
+export const reinstateLaunchDiscount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => Account.extend({ reason: Reason }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_discount_reinstate", {
+      _kind: data.kind,
+      _account_id: data.accountId,
+      _reason: data.reason,
+    });
+    if (result.error)
+      throw databaseError(result.error, "The discount could not be reinstated. Please try again.");
     return { ok: true };
   });
 export const listReportDownloads = createServerFn({ method: "GET" })

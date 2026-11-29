@@ -41,6 +41,7 @@ import {
 } from "@/lib/reports-analytics.functions";
 import { DATASETS, type SectionId } from "@/lib/reports-analytics";
 import { LaunchPlacesPanel } from "@/components/admin/reports-offer-ai-panels";
+import { LaunchSheetPanel } from "@/components/admin/reports-launch-sheet";
 import { downloadReportTables } from "@/lib/reports-export-browser";
 import {
   REPORTS_DEFINITIONS,
@@ -332,6 +333,7 @@ function ReportsPage() {
             asOf={o.as_of}
             role={o.role}
             onChange={change}
+            printing={printing}
             drill={search.drill}
             onClearDrill={() =>
               void navigate({ search: (prev) => ({ ...prev, people: [], drill: "" }) })
@@ -357,7 +359,10 @@ function ReportsPage() {
           <LaunchReports
             places={
               panel ? (
-                <LaunchPlacesPanel {...panel} />
+                <>
+                  <LaunchPlacesPanel {...panel} />
+                  <LaunchSheetPanel role={o.role} />
+                </>
               ) : (
                 <p role="status" className="report-meta py-4">
                   Loading launch offer places…

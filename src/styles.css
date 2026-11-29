@@ -9125,8 +9125,21 @@ a.tvp-entity-card:focus-visible {
   .report-print-title,
   .reports-foundation h2,
   .reports-foundation h3,
-  .reports-foundation thead {
+  .reports-foundation thead,
+  .reports-foundation .report-section-head {
     break-after: avoid;
+  }
+  /* A section heading never sits alone at the foot of a page. */
+  .reports-foundation .report-section-head + * {
+    break-before: avoid;
+  }
+  .reports-foundation .report-section-head {
+    break-inside: avoid;
+  }
+  .reports-foundation .report-people-paging button,
+  .reports-foundation .report-people-downloads,
+  .reports-foundation .report-chips {
+    display: none !important;
   }
   .reports-foundation .report-card:has(table),
   .reports-foundation .tvp-card:has(table),
@@ -9202,4 +9215,25 @@ a.tvp-entity-card:focus-visible {
   display: block;
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
+}
+
+/* Email centre: preview frame and plain-text version */
+.email-centre-preview {
+  display: block;
+  max-width: 100%;
+  height: 760px;
+  margin-top: 8px;
+  border: 1px solid var(--report-border);
+  border-radius: 10px;
+  background: var(--report-surface);
+}
+.email-centre-text {
+  margin-top: 8px;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid var(--report-border);
+  border-radius: 10px;
 }

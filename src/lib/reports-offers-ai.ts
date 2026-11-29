@@ -17,6 +17,8 @@ const DISCOUNT_LABEL: Record<string, string> = {
   kept: "Kept",
   at_risk: "At risk",
   lost: "Lost",
+  reinstated: "Reinstated",
+  for_review: "For review",
   not_member: "Not a launch-event member",
 };
 export const offerGroupLabel = (group: string | null | undefined) => {
@@ -149,7 +151,12 @@ export function offerSummary(
       metric("Founding members", inGroup("founding"), "First to register, 6 months free"),
       sheet
         ? metric("Launch-event members", members, "6 months free and 20% off for life")
-        : { label: "Launch-event members", value: "Awaiting sheet", people: [], helper: AWAITING_SHEET },
+        : {
+            label: "Launch-event members",
+            value: "Awaiting sheet",
+            people: [],
+            helper: AWAITING_SHEET,
+          },
       metric("No launch offer", inGroup("none"), "Registered without a launch offer"),
     ] satisfies Metric[],
     free: [
@@ -180,8 +187,16 @@ export function offerSummary(
         metric("Launch-event members", members, "Hold 20% off for life while kept"),
         metric("Kept", status("kept"), "Signed in within the last 6 months"),
         metric("At risk", status("at_risk"), "Keep-by date within 30 days"),
-        metric("Lost", status("lost"), "No sign-in for 6 months"),
+        metric("Lost", status("lost"), "No sign-in by the keep-by date"),
+        metric("Reinstated", status("reinstated"), "Given back by a Reports Owner"),
+        metric(
+          "For review",
+          status("for_review"),
+          "Sign-ins were not being recorded during the window",
+        ),
       ] satisfies Metric[],
+      at_risk: peopleOf(status("at_risk")),
+      holding: peopleOf(members.filter((a) => a.discount_status !== "lost")),
       earliest_keep_by: keepBys[0] ?? null,
     },
     /** Accounts paying the discounted price, for the revenue figures. */

@@ -1701,6 +1701,116 @@ export type Database = {
         }
         Relationships: []
       }
+      email_centre_settings: {
+        Row: {
+          domain_verified: boolean
+          id: boolean
+          paused_all: boolean
+          sending_domain: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          domain_verified?: boolean
+          id?: boolean
+          paused_all?: boolean
+          sending_domain: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          domain_verified?: boolean
+          id?: boolean
+          paused_all?: boolean
+          sending_domain?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      email_centre_templates: {
+        Row: {
+          audience: string
+          key: string
+          kind: string
+          live_version_id: string | null
+          locked_reason: string | null
+          message_type: string
+          name: string
+          rules: Json
+          sort: number
+          state: string
+        }
+        Insert: {
+          audience: string
+          key: string
+          kind: string
+          live_version_id?: string | null
+          locked_reason?: string | null
+          message_type: string
+          name: string
+          rules: Json
+          sort: number
+          state: string
+        }
+        Update: {
+          audience?: string
+          key?: string
+          kind?: string
+          live_version_id?: string | null
+          locked_reason?: string | null
+          message_type?: string
+          name?: string
+          rules?: Json
+          sort?: number
+          state?: string
+        }
+        Relationships: []
+      }
+      email_centre_versions: {
+        Row: {
+          content: Json
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          status: string
+          template_key: string
+          version: number
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          status: string
+          template_key: string
+          version: number
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          status?: string
+          template_key?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_centre_versions_template_key_fkey"
+            columns: ["template_key"]
+            isOneToOne: false
+            referencedRelation: "email_centre_templates"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -2675,6 +2785,92 @@ export type Database = {
         }
         Relationships: []
       }
+      reports_launch_discount_events: {
+        Row: {
+          account_id: string
+          account_kind: string
+          actor_id: string | null
+          at: string
+          id: string
+          keep_by: string | null
+          reason: string | null
+          status: string
+        }
+        Insert: {
+          account_id: string
+          account_kind: string
+          actor_id?: string | null
+          at?: string
+          id?: string
+          keep_by?: string | null
+          reason?: string | null
+          status: string
+        }
+        Update: {
+          account_id?: string
+          account_kind?: string
+          actor_id?: string | null
+          at?: string
+          id?: string
+          keep_by?: string | null
+          reason?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      reports_launch_members: {
+        Row: {
+          account_id: string
+          account_kind: string
+          account_name: string
+          added_at: string
+          added_by: string | null
+          id: string
+          import_id: string | null
+          reason: string | null
+          removed_at: string | null
+          removed_by: string | null
+          removed_reason: string | null
+          source: string
+        }
+        Insert: {
+          account_id: string
+          account_kind: string
+          account_name: string
+          added_at?: string
+          added_by?: string | null
+          id?: string
+          import_id?: string | null
+          reason?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+          removed_reason?: string | null
+          source: string
+        }
+        Update: {
+          account_id?: string
+          account_kind?: string
+          account_name?: string
+          added_at?: string
+          added_by?: string | null
+          id?: string
+          import_id?: string | null
+          reason?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+          removed_reason?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_launch_members_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "reports_launch_sheet_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports_launch_offer_settings: {
         Row: {
           founding_from: string
@@ -2693,6 +2889,36 @@ export type Database = {
           id?: boolean
           updated_at?: string
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      reports_launch_sheet_imports: {
+        Row: {
+          cleared_at: string | null
+          cleared_by: string | null
+          counts: Json
+          file_name: string
+          id: string
+          imported_at: string
+          imported_by: string | null
+        }
+        Insert: {
+          cleared_at?: string | null
+          cleared_by?: string | null
+          counts?: Json
+          file_name: string
+          id?: string
+          imported_at?: string
+          imported_by?: string | null
+        }
+        Update: {
+          cleared_at?: string | null
+          cleared_by?: string | null
+          counts?: Json
+          file_name?: string
+          id?: string
+          imported_at?: string
+          imported_by?: string | null
         }
         Relationships: []
       }
@@ -3975,6 +4201,22 @@ export type Database = {
         Returns: boolean
       }
       document_setting: { Args: { _name: string }; Returns: number }
+      email_centre_decide: {
+        Args: { _approve: boolean; _version: string }
+        Returns: undefined
+      }
+      email_centre_save_version: {
+        Args: { _content: Json; _key: string }
+        Returns: string
+      }
+      email_centre_set_paused: {
+        Args: { _paused: boolean }
+        Returns: undefined
+      }
+      email_centre_set_state: {
+        Args: { _key: string; _state: string }
+        Returns: undefined
+      }
       email_queue_dispatch: { Args: never; Returns: undefined }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
@@ -4112,6 +4354,10 @@ export type Database = {
       }
       reports_ai_usage: { Args: { _as_of?: string }; Returns: Json }
       reports_can: { Args: { _permission: string }; Returns: boolean }
+      reports_discount_reinstate: {
+        Args: { _account_id: string; _kind: string; _reason: string }
+        Returns: undefined
+      }
       reports_evidence_page: {
         Args: {
           _as_of?: string
@@ -4161,6 +4407,15 @@ export type Database = {
         Args: { _from: string; _to: string }
         Returns: boolean
       }
+      reports_member_set: {
+        Args: {
+          _account_id: string
+          _add: boolean
+          _kind: string
+          _reason: string
+        }
+        Returns: undefined
+      }
       reports_north_star: {
         Args: { _as_of?: string; _filters: Json; _from: string; _to: string }
         Returns: Json
@@ -4196,6 +4451,7 @@ export type Database = {
         }
         Returns: Json
       }
+      reports_record_discount_losses: { Args: never; Returns: number }
       reports_set_access: {
         Args: { _role: string; _user_id: string }
         Returns: undefined
@@ -4212,6 +4468,13 @@ export type Database = {
         Args: { _monthly_cents?: number; _plan: string }
         Returns: undefined
       }
+      reports_sheet_clear: { Args: { _reason: string }; Returns: number }
+      reports_sheet_import: {
+        Args: { _file: string; _replace?: boolean; _rows: Json }
+        Returns: Json
+      }
+      reports_sheet_match: { Args: { _rows: Json }; Returns: Json }
+      reports_sheet_preview: { Args: { _rows: Json }; Returns: Json }
       reports_sign_in_summary: {
         Args: {
           _as_of?: string

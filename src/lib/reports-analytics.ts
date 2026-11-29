@@ -8,6 +8,7 @@ import {
   aiRecords,
   aiResultLabel,
   aiSummary,
+  discountLabel,
   offerAccounts,
   offerRow,
   offerSummary,
@@ -77,6 +78,33 @@ export const HistorySnapshot = z.object({
   as_of: z.string(),
   /** Launch offer settings, attached by the Reports loader. */
   offer: OfferConfigSchema.nullish(),
+  /** Launch-event members and every dated discount status change, attached by the loader. */
+  discount_log: z
+    .object({
+      members: z.array(
+        z.object({
+          account_kind: z.string(),
+          account_id: z.string(),
+          account_name: z.string(),
+          source: z.string(),
+          reason: z.string().nullable(),
+          added_at: z.string(),
+          removed_at: z.string().nullable(),
+          removed_reason: z.string().nullable(),
+        }),
+      ),
+      events: z.array(
+        z.object({
+          account_kind: z.string(),
+          account_id: z.string(),
+          status: z.string(),
+          at: z.string(),
+          keep_by: z.string().nullable(),
+          reason: z.string().nullable(),
+        }),
+      ),
+    })
+    .nullish(),
 });
 export type History = z.infer<typeof HistorySnapshot>;
 export type RecordRow = z.infer<typeof HistoryRecord>;
@@ -729,6 +757,15 @@ export function analyseHistory(
       people: unique(notOnboarded.flatMap((a) => a.people)),
       helper: `in ${notOnboarded.length} agencies that have not invited talent`,
     },
+    ...(offers.discount.sheet_imported
+      ? [
+          {
+            label: "Launch discounts at risk",
+            people: offers.discount.at_risk,
+            helper: "keep-by date within 30 days; a sign-in keeps the discount",
+          },
+        ]
+      : []),
     {
       label: `Free periods ending within ${ENDING_SOON_DAYS} days`,
       people: offers.ending.people,
@@ -1148,6 +1185,13 @@ export const DATASETS = [
     kinds: [],
   },
   {
+    id: "launch_discount",
+    label: "Launch discount",
+    unit: "Member or status change",
+    includes: "Members, current status, keep-by date, every dated change",
+    kinds: [],
+  },
+  {
     id: "ai_usage",
     label: "AI usage",
     unit: "Analysed document",
@@ -1162,6 +1206,77 @@ export const DATASETS = [
     kinds: [],
   },
 ] as const;
+/** One row per launch-event member, then every dated change: added, removed, lost, reinstated. */
+export function discountRows(h: History) {
+  const log = h.discount_log ?? { members: [], events: [] },
+    accounts = new Map(offerAccounts(h.people).map((a) => [a.id, a])),
+    kind = (k: string) => (k === "agency" ? "Agency" : "Talent"),
+    name = (k: string, id: string) =>
+      log.members.find((m) => m.account_kind === k && m.account_id === id)?.account_name ?? "",
+    visible = (k: string, id: string) => accounts.has(`${k}:${id}`),
+    row = (record: string, k: string, id: string, date: string, status: string, note: string) => ({
+      Record: record,
+      Account: name(k, id),
+      "Account type": kind(k),
+      Date: date,
+      Status: status,
+      "Keep-by date": "",
+      Note: note,
+    });
+  const changes = [
+    ...log.members.flatMap((m) => [
+      row(
+        "Status change",
+        m.account_kind,
+        m.account_id,
+        m.added_at,
+        "Added as a launch-event member",
+        m.source === "sheet" ? "From the launch sign-up sheet" : (m.reason ?? ""),
+      ),
+      ...(m.removed_at
+        ? [
+            row(
+              "Status change",
+              m.account_kind,
+              m.account_id,
+              m.removed_at,
+              "Removed",
+              m.removed_reason ?? "",
+            ),
+          ]
+        : []),
+    ]),
+    ...log.events.map((e) => ({
+      ...row(
+        "Status change",
+        e.account_kind,
+        e.account_id,
+        e.at,
+        discountLabel(e.status),
+        e.reason ?? "",
+      ),
+      "Keep-by date": e.keep_by ?? "",
+    })),
+  ]
+    .filter((r) => r.Account !== "")
+    .sort((a, b) => a.Date.localeCompare(b.Date));
+  return [
+    ...log.members
+      .filter((m) => !m.removed_at && visible(m.account_kind, m.account_id))
+      .map((m) => {
+        const a = accounts.get(`${m.account_kind}:${m.account_id}`);
+        return {
+          ...row("Member", m.account_kind, m.account_id, m.added_at, "", ""),
+          Status: discountLabel(a?.discount_status),
+          "Keep-by date": a?.keep_by ?? "",
+        };
+      }),
+    ...changes.filter((r) => {
+      const m = log.members.find((x) => x.account_name === r.Account);
+      return !!m && visible(m.account_kind, m.account_id);
+    }),
+  ];
+}
 /** AI analyses as download rows, in plain words; emails only when explicitly included. */
 function aiDatasetRows(
   h: History,
@@ -1172,7 +1287,9 @@ function aiDatasetRows(
 ) {
   const byId = new Map(h.people.map((p) => [p.person_id, p])),
     agencyName = new Map(h.agencies.map((a) => [a.id, a.name.trim()])),
-    rows = aiRecords(h.records).filter((r) => byId.has(r.person_id ?? "") && inRange(r.at, from, to)),
+    rows = aiRecords(h.records).filter(
+      (r) => byId.has(r.person_id ?? "") && inRange(r.at, from, to),
+    ),
     who = (id: string | null | undefined) => {
       const p = byId.get(id ?? "");
       return {
@@ -1222,6 +1339,7 @@ export function datasetRows(
       return includeEmails ? { ...rest, email } : rest;
     });
   if (dataset === "launch_offers") return offerAccounts(h.people).map(offerRow);
+  if (dataset === "launch_discount") return discountRows(h);
   if (dataset === "ai_usage" || dataset === "ai_usage_monthly")
     return aiDatasetRows(h, dataset, from, to, includeEmails);
   const definition = DATASETS.find((d) => d.id === dataset),
@@ -1489,7 +1607,7 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
       return a.offers.list.map(offerRow);
     case "business_discount":
       return a.offers.discount.sheet_imported
-        ? a.offers.accounts.filter((x) => x.group === "launch_event").map(offerRow)
+        ? discountRows(h)
         : [{ figure: "Launch discount", value: AWAITING_SHEET }];
     case "business_ai":
       return figureRows(a.ai.adoption);

@@ -38,6 +38,8 @@ type Props = {
   asOf: string;
   role: ReportRole;
   onChange: (f: ReportsFilters) => void;
+  /** The printed report lists every matching person, not only the page on screen. */
+  printing?: boolean;
   /** The figure this list was opened from, when it was opened from a figure. */
   drill?: string;
   onClearDrill?: () => void;
@@ -83,6 +85,7 @@ export function ReportsPeople({
   onChange,
   drill = "",
   onClearDrill,
+  printing = false,
 }: Props) {
   const [offset, setOffset] = useState(0),
     [sort, setSort] = useState<SortKey>("name"),
@@ -111,6 +114,19 @@ export function ReportsPeople({
     queryKey: ["admin", "reports-people", input, offset],
     queryFn: () => load({ data: { ...input, offset } }),
   });
+  const everyone = useQuery({
+    queryKey: ["admin", "reports-people-print", input],
+    enabled: printing,
+    queryFn: async () => {
+      const rows: ReportsPerson[] = [];
+      for (let at = 0; ; at += 200) {
+        const page = await load({ data: { ...input, offset: at, limit: 200 } });
+        rows.push(...page.rows);
+        if (rows.length >= page.total || page.rows.length === 0) return rows;
+      }
+    },
+  });
+  const shown = printing && everyone.data ? everyone.data : (q.data?.rows ?? []);
   const total = q.data?.total ?? 0,
     count = selection.all ? Math.max(0, total - selection.ids.size) : selection.ids.size;
   const checked = (id: string) => (selection.all ? !selection.ids.has(id) : selection.ids.has(id));
@@ -344,7 +360,7 @@ export function ReportsPeople({
                 </tr>
               </thead>
               <tbody>
-                {q.data.rows.map((p) => (
+                {shown.map((p) => (
                   <tr key={p.person_id}>
                     <td className="report-select-cell">
                       <Checkbox
@@ -382,7 +398,8 @@ export function ReportsPeople({
           <footer className="report-people-footer">
             <div className="report-people-paging">
               <p className="report-meta" data-people-total={total}>
-                Showing {total ? offset + 1 : 0}–{offset + q.data.rows.length} of {total}
+                Showing {total ? (printing ? 1 : offset + 1) : 0}–
+                {printing ? shown.length : offset + q.data.rows.length} of {total}
                 {" · "}
                 {q.data.registered} registered
                 {total > 0 && total < 5 ? " · Small sample" : ""}

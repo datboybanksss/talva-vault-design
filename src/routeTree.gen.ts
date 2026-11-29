@@ -22,6 +22,7 @@ import { Route as AdminAccountsRouteImport } from './routes/admin.accounts'
 import { Route as AdminAdministratorsRouteImport } from './routes/admin.administrators'
 import { Route as AdminAgenciesRouteImport } from './routes/admin.agencies'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
+import { Route as AdminEmailCentreRouteImport } from './routes/admin.email-centre'
 import { Route as AdminEnroll2faRouteImport } from './routes/admin.enroll-2fa'
 import { Route as AdminInvitationsRouteImport } from './routes/admin.invitations'
 import { Route as AdminLaunchReportsRouteImport } from './routes/admin.launch-reports'
@@ -139,6 +140,11 @@ const AdminAgenciesRoute = AdminAgenciesRouteImport.update({
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEmailCentreRoute = AdminEmailCentreRouteImport.update({
+  id: '/email-centre',
+  path: '/email-centre',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminEnroll2faRoute = AdminEnroll2faRouteImport.update({
@@ -428,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/admin/administrators': typeof AdminAdministratorsRouteWithChildren
   '/admin/agencies': typeof AdminAgenciesRouteWithChildren
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/email-centre': typeof AdminEmailCentreRoute
   '/admin/enroll-2fa': typeof AdminEnroll2faRoute
   '/admin/invitations': typeof AdminInvitationsRouteWithChildren
   '/admin/launch-reports': typeof AdminLaunchReportsRoute
@@ -492,6 +499,7 @@ export interface FileRoutesByTo {
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/administrators': typeof AdminAdministratorsRouteWithChildren
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/email-centre': typeof AdminEmailCentreRoute
   '/admin/enroll-2fa': typeof AdminEnroll2faRoute
   '/admin/launch-reports': typeof AdminLaunchReportsRoute
   '/admin/my-account': typeof AdminMyAccountRoute
@@ -559,6 +567,7 @@ export interface FileRoutesById {
   '/admin/administrators': typeof AdminAdministratorsRouteWithChildren
   '/admin/agencies': typeof AdminAgenciesRouteWithChildren
   '/admin/audit': typeof AdminAuditRoute
+  '/admin/email-centre': typeof AdminEmailCentreRoute
   '/admin/enroll-2fa': typeof AdminEnroll2faRoute
   '/admin/invitations': typeof AdminInvitationsRouteWithChildren
   '/admin/launch-reports': typeof AdminLaunchReportsRoute
@@ -629,6 +638,7 @@ export interface FileRouteTypes {
     | '/admin/administrators'
     | '/admin/agencies'
     | '/admin/audit'
+    | '/admin/email-centre'
     | '/admin/enroll-2fa'
     | '/admin/invitations'
     | '/admin/launch-reports'
@@ -693,6 +703,7 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/administrators'
     | '/admin/audit'
+    | '/admin/email-centre'
     | '/admin/enroll-2fa'
     | '/admin/launch-reports'
     | '/admin/my-account'
@@ -759,6 +770,7 @@ export interface FileRouteTypes {
     | '/admin/administrators'
     | '/admin/agencies'
     | '/admin/audit'
+    | '/admin/email-centre'
     | '/admin/enroll-2fa'
     | '/admin/invitations'
     | '/admin/launch-reports'
@@ -928,6 +940,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/admin/audit'
       preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/email-centre': {
+      id: '/admin/email-centre'
+      path: '/email-centre'
+      fullPath: '/admin/email-centre'
+      preLoaderRoute: typeof AdminEmailCentreRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/enroll-2fa': {
@@ -1354,6 +1373,7 @@ interface AdminRouteChildren {
   AdminAdministratorsRoute: typeof AdminAdministratorsRouteWithChildren
   AdminAgenciesRoute: typeof AdminAgenciesRouteWithChildren
   AdminAuditRoute: typeof AdminAuditRoute
+  AdminEmailCentreRoute: typeof AdminEmailCentreRoute
   AdminEnroll2faRoute: typeof AdminEnroll2faRoute
   AdminInvitationsRoute: typeof AdminInvitationsRouteWithChildren
   AdminLaunchReportsRoute: typeof AdminLaunchReportsRoute
@@ -1371,6 +1391,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAdministratorsRoute: AdminAdministratorsRouteWithChildren,
   AdminAgenciesRoute: AdminAgenciesRouteWithChildren,
   AdminAuditRoute: AdminAuditRoute,
+  AdminEmailCentreRoute: AdminEmailCentreRoute,
   AdminEnroll2faRoute: AdminEnroll2faRoute,
   AdminInvitationsRoute: AdminInvitationsRouteWithChildren,
   AdminLaunchReportsRoute: AdminLaunchReportsRoute,

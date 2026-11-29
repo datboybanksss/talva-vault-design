@@ -17,6 +17,7 @@ import {
   ScrollText,
   FileText,
   ShieldCheck,
+  Mail,
   Bell,
   LogOut,
   AlertTriangle,
@@ -80,6 +81,7 @@ const manage: NavItem[] = [
 
 const settings: NavItem[] = [
   { to: "/admin/reports-access", label: "Reports access", icon: <ShieldCheck /> },
+  { to: "/admin/email-centre", label: "Email centre", icon: <Mail /> },
   { to: "/admin/administrators", label: "Administrators", icon: <ShieldCheck /> },
 ];
 
