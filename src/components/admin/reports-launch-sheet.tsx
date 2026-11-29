@@ -33,7 +33,7 @@ type Ask =
   | { action: "clear" };
 const kindOf = (kind: string) => (kind === "agency" ? ("agency" as const) : ("talent" as const));
 
-/** Launch admin: import the verified launch sign-up sheet and manage launch-event members. */
+/** Launch admin: import the verified launch sign-up sheet and manage Founding Members. */
 export function LaunchSheetPanel({ role }: { role: ReportRole }) {
   const qc = useQueryClient(),
     owner = roleCan(role, "manage_offers"),
@@ -80,7 +80,7 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
     onSuccess: (counts) => {
       setSheet(null);
       done(
-        `Sheet imported: ${counts.matched} launch-event ${counts.matched === 1 ? "member" : "members"}.`,
+        `Sheet imported: ${counts.matched} Founding ${counts.matched === 1 ? "Member" : "Members"}.`,
       );
     },
     onError: (e) => toast.error(friendlyError(e, "The sheet could not be imported.")),
@@ -98,15 +98,15 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
         await memberFn({
           data: { kind: kindOf(chosen.kind), accountId: chosen.id, add: true, reason },
         });
-        return "Launch-event member added.";
+        return "Founding Member added.";
       }
       const target = { kind: kindOf(ask.kind), accountId: ask.id, reason };
       if (ask.action === "reinstate") {
         await reinstateFn({ data: target });
-        return "Launch discount reinstated.";
+        return "Founding Member discount reinstated.";
       }
       await memberFn({ data: { ...target, add: false } });
-      return "Launch-event member removed.";
+      return "Founding Member removed.";
     },
     onSuccess: done,
     onError: (e) => toast.error(friendlyError(e, "The change could not be saved.")),
@@ -137,7 +137,7 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
     }
     const ok = await confirm({
       title: "Import this sign-up sheet?",
-      body: `${count("matched")} eligible ${count("matched") === 1 ? "match becomes a launch-event member" : "matches become launch-event members"}. Rows that are not eligible or not found are left out.`,
+      body: `${count("matched")} eligible ${count("matched") === 1 ? "match becomes a Founding Member" : "matches become Founding Members"}. Rows that are not eligible or not found are left out.`,
       confirmLabel: "Import sheet",
     });
     if (ok) save.mutate(false);
@@ -146,11 +146,11 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
     ask?.action === "clear"
       ? "Remove the imported sign-up sheet"
       : ask?.action === "add"
-        ? "Add a launch-event member"
+        ? "Add a Founding Member"
         : ask?.action === "reinstate"
-          ? `Reinstate the launch discount for ${ask.name}`
+          ? `Reinstate the Founding Member discount for ${ask.name}`
           : ask
-            ? `Remove ${ask.name} as a launch-event member`
+            ? `Remove ${ask.name} as a Founding Member`
             : "";
   return (
     <section className="report-card" aria-label="Launch sign-up sheet">
@@ -158,8 +158,8 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
         <div>
           <h2>Launch sign-up sheet</h2>
           <p className="report-meta">
-            The verified sheet decides who is a launch-event member: invited on the day after launch
-            and registered within 48 hours. Every import and change is recorded in the audit log.
+            The verified sheet decides who is a Founding Member: invited on the day after launch and
+            registered within 48 hours. Every import and change is recorded in the audit log.
           </p>
         </div>
         <div className="report-head-actions">
@@ -249,7 +249,7 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
           </div>
         </div>
       )}
-      <h3 className="mt-5">Launch-event members</h3>
+      <h3 className="mt-5">Founding Members</h3>
       <div className="report-table-scroll">
         <table>
           <thead>
@@ -317,7 +317,7 @@ export function LaunchSheetPanel({ role }: { role: ReportRole }) {
                     ? "Loading members…"
                     : q.isError
                       ? "Members could not be loaded."
-                      : "There are no launch-event members yet."}
+                      : "There are no Founding Members yet."}
                 </td>
               </tr>
             )}

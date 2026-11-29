@@ -60,6 +60,8 @@ type AnalysisView = {
   status: AnalysisStatus | null;
   suggestion: FilingSuggestion | null;
   error_code: string | null;
+  /** Why the person's plan skipped AI for this document, in plain words. */
+  plan_note?: string | null;
 };
 
 type FilingMode = "analysing" | "ai" | "filename" | "manual" | "failed";
@@ -281,13 +283,15 @@ export function AiFilingReviewModal({
         ? (analysis?.suggestion ?? null)
         : null;
 
-  /** The filename guess is only a fallback when AI is on but Parserly is unavailable. */
+  /** The person's plan has no AI, or this cycle's AI documents are used up. */
+  const planSkipped = status === "skipped_opted_out" && !!analysis?.error_code?.startsWith("plan_");
+  /** The filename guess is the fallback when AI is on but unavailable, or skipped for the plan. */
   const heuristic = useMemo(
     () =>
-      aiEnabled && !suggestionProp && status === "unavailable" && data
+      aiEnabled && !suggestionProp && (status === "unavailable" || planSkipped) && data
         ? suggestFromFileName(documentName, catalog)
         : null,
-    [aiEnabled, suggestionProp, status, data, catalog, documentName],
+    [aiEnabled, suggestionProp, status, planSkipped, data, catalog, documentName],
   );
 
   const analysing =
@@ -599,6 +603,12 @@ export function AiFilingReviewModal({
               <RotateCcw className="h-3.5 w-3.5" /> {retry.isPending ? "Retrying…" : "Retry"}
             </Button>
           )}
+        </p>
+      )}
+
+      {!isLoading && planSkipped && analysis?.plan_note && (
+        <p className="tvp-muted tvp-filing-note" data-testid="filing-plan-note">
+          {analysis.plan_note}
         </p>
       )}
 

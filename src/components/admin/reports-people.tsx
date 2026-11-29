@@ -162,12 +162,13 @@ export function ReportsPeople({
       setBusy(false);
     }
   }
-  function change(key: "stage" | "activity" | "offer" | "ending", value: string) {
+  function change(key: "stage" | "activity" | "offer" | "ending" | "allowance", value: string) {
     const choices = {
       stage: ["all", "invited", "registered", "onboarded", "returned"],
       activity: ["all", "active", "returning", "dormant", "never"],
       offer: ["all", ...OFFER_GROUPS],
       ending: ["all", "soon"],
+      allowance: ["all", "near", "at"],
     }[key];
     if (choices.includes(value)) {
       onChange({ ...f, [key]: value });
@@ -193,6 +194,14 @@ export function ReportsPeople({
     ...(f.ending !== "all"
       ? [{ key: "ending" as const, text: `Free period ending within ${ENDING_SOON_DAYS} days` }]
       : []),
+    ...(f.allowance !== "all"
+      ? [
+          {
+            key: "allowance" as const,
+            text: f.allowance === "near" ? "Near a plan limit" : "At a plan limit",
+          },
+        ]
+      : []),
     ...(f.search ? [{ key: "search" as const, text: `Name contains “${f.search}”` }] : []),
   ];
   return (
@@ -210,6 +219,7 @@ export function ReportsPeople({
           <ReportDefinition definition="onboarded" />
           <ReportDefinition definition="launch_offers" />
           <ReportDefinition definition="ai_usage" />
+          <ReportDefinition definition="plan_allowances" />
         </div>
       </header>
       <div className="report-people-controls">
@@ -263,6 +273,14 @@ export function ReportsPeople({
           <select value={f.ending} onChange={(e) => change("ending", e.target.value)}>
             <option value="all">Any end date</option>
             <option value="soon">Ending within {ENDING_SOON_DAYS} days</option>
+          </select>
+        </label>
+        <label>
+          <span>Plan allowances</span>
+          <select value={f.allowance} onChange={(e) => change("allowance", e.target.value)}>
+            <option value="all">Any allowance use</option>
+            <option value="near">Near limit</option>
+            <option value="at">At limit</option>
           </select>
         </label>
         <Button variant="outline" onClick={() => setChooser(true)}>

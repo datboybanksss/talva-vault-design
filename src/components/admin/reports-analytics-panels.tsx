@@ -39,6 +39,7 @@ import {
   BusinessOffersPanel,
   FreePeriodMonths,
 } from "./reports-offer-ai-panels";
+import { PlanAllowancesPanel, UpgradeSignalsPanel } from "./reports-allowance-panels";
 
 export type ReportActions = {
   /** Opens People filtered to exactly these people. */
@@ -958,6 +959,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
         </p>
       </ReportPanel>
       <AiUsagePanel data={d} />
+      <PlanAllowancesPanel data={d} />
     </>
   );
 }
@@ -973,6 +975,9 @@ const AGENCY_COLUMNS = [
   "Health",
   "AI analyses",
   "Last AI use",
+  "Talent near a limit",
+  "Talent at a limit",
+  "Becomes view-only on",
 ];
 export function AgencyPanels({ data: d }: PanelProps) {
   const [search, setSearch] = useState(""),
@@ -1052,6 +1057,19 @@ export function AgencyPanels({ data: d }: PanelProps) {
                   "Last activity": fmtDate(a.last_activity),
                   "AI analyses": drill(a.people_by.ai, "AI analyses", a.ai_total),
                   "Last AI use": a.ai_last_use ? fmtDate(a.ai_last_use) : "Never",
+                  "Talent near a limit": drill(
+                    a.people_by.near_limit,
+                    "talent near a plan limit",
+                    a.people_by.near_limit.length,
+                  ),
+                  "Talent at a limit": drill(
+                    a.people_by.at_limit,
+                    "talent at a plan limit",
+                    a.people_by.at_limit.length,
+                  ),
+                  "Becomes view-only on": a.view_only_on
+                    ? fmtDate(a.view_only_on)
+                    : "Not applicable",
                   Health: (
                     <span
                       className={`report-health report-health-${a.health.toLowerCase().replaceAll(" ", "-")}`}
@@ -1291,16 +1309,16 @@ export function BusinessPanels({ data: d }: PanelProps) {
             ...d.offers.free.slice(0, 1),
             d.offers.discount.sheet_imported
               ? {
-                  label: "Hold the 20% launch discount",
+                  label: "Hold the 20% Founding Member discount",
                   value: d.revenue.rows.reduce((n, r) => n + r.discounted, 0),
                   people: [
                     ...(d.offers.discount.figures[1]?.people ?? []),
                     ...(d.offers.discount.figures[2]?.people ?? []),
                   ],
-                  helper: "Launch-event members who have kept their discount",
+                  helper: "Founding Members who have kept their discount",
                 }
               : {
-                  label: "Hold the 20% launch discount",
+                  label: "Hold the 20% Founding Member discount",
                   value: "Awaiting sheet",
                   people: [],
                   helper: "Awaiting the verified launch sign-up sheet",
@@ -1329,7 +1347,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
                 <th>Plan</th>
                 <th>Registered accounts</th>
                 <th>Monthly price</th>
-                <th>Hold the 20% launch discount</th>
+                <th>Hold the 20% Founding Member discount</th>
                 <th>Monthly revenue</th>
               </tr>
             </thead>
@@ -1355,16 +1373,16 @@ export function BusinessPanels({ data: d }: PanelProps) {
           </table>
         </div>
         <p className="report-meta mt-2">
-          The 20% launch discount applies to launch-event members once the verified launch sign-up
-          sheet is imported.
+          The 20% Founding Member discount applies to Founding Members once the verified launch
+          sign-up sheet is imported.
         </p>
         <h3 className="mt-5">Committed revenue by free-period end month</h3>
         <FreePeriodMonths data={d} />
       </ReportPanel>
       <BusinessOffersPanel data={d} />
       <ReportPanel
-        title="Launch discount"
-        description="20% off for life for launch-event members, kept by signing in at least once every 6 months."
+        title="Founding Member discount"
+        description="After 6 months at no charge, 20% off whatever paid plan a Founding Member chooses. It ends after 6 consecutive months without a successful sign-in."
         definition="launch_offers"
         section="business_discount"
       >
@@ -1372,7 +1390,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
           <>
             <MetricCards
               metrics={d.offers.discount.figures}
-              group="Launch discount"
+              group="Founding Member discount"
               comparison={false}
             />
             <p className="report-meta mt-3">
@@ -1517,6 +1535,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
         <Bars rows={d.figures.adoption} group="Feature adoption" />
       </ReportPanel>
       <AiAdoptionPanel data={d} />
+      <UpgradeSignalsPanel data={d} />
       <ReportPanel
         title="Trust and security"
         description="Terms acceptances and document validation, without private contents."
@@ -1547,7 +1566,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
             </li>
           ))}
           {!d.offers.discount.sheet_imported && (
-            <li>Launch-event membership awaits the verified sign-up sheet.</li>
+            <li>Founding Member status awaits the verified sign-up sheet.</li>
           )}
           <li>
             Free periods run from each account’s registration date; test accounts never take a

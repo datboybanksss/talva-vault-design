@@ -1,4 +1,6 @@
-import { fmtDateTime } from "./display-dates";
+import { fmtDate, fmtDateTime } from "./display-dates";
+import { planLabel } from "./plan-allowances";
+import { fairUseFlag, storageCell, usedOf } from "./reports-allowances";
 import { SIGN_IN_TYPE_LABEL } from "./sign-in-metering";
 import { withoutEmails } from "./report-download";
 import type { ReportsPerson } from "./reports-contract";
@@ -24,6 +26,15 @@ export const PEOPLE_COLUMNS = [
   "Keep-by date",
   "AI use in period",
   "Last AI use",
+  "Plan",
+  "Plan during free period",
+  "Moves to Free on / Becomes view-only on",
+  "Cycle start",
+  "Cycle end",
+  "Storage used / allowance",
+  "Personal shares used / allowance",
+  "AI documents used / allowance",
+  "Allowance status",
 ];
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 export function peopleCells(p: ReportsPerson, emails = false): (string | number)[] {
@@ -50,6 +61,27 @@ export function peopleCells(p: ReportsPerson, emails = false): (string | number)
     fmtDateTime(p.keep_by, "Not applicable"),
     p.ai_analyses ?? "Not applicable",
     fmtDateTime(p.last_ai_use, p.registered ? "Never" : "Not applicable"),
+    planLabel(p.plan),
+    p.plan_free_period ? planLabel(p.plan_free_period) : "Not applicable",
+    p.plan_changes_on
+      ? `${p.account_type === "agency_staff" ? "Becomes view-only" : `Moves to ${planLabel(p.plan_next)}`} on ${fmtDate(p.plan_changes_on)}`
+      : "Not applicable",
+    fmtDate(p.cycle_start, "Not applicable"),
+    fmtDate(p.cycle_end, "Not applicable"),
+    p.account_type === "talent" && p.plan ? storageCell(p) : "Not applicable",
+    p.account_type === "talent" && p.plan
+      ? usedOf(p.shares_used, p.shares_limit)
+      : "Not applicable",
+    p.account_type === "talent" && p.plan ? usedOf(p.ai_cycle_used, p.ai_limit) : "Not applicable",
+    p.account_type !== "talent" || !p.plan
+      ? "Not applicable"
+      : fairUseFlag(p)
+        ? "Fair-use flag"
+        : (p.allowance_at ?? []).length
+          ? "At limit"
+          : (p.allowance_near ?? []).length
+            ? "Near limit"
+            : "Within allowance",
   ];
   return emails
     ? [...cells, p.email ?? "Not recorded"]

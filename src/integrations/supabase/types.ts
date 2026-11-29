@@ -1701,6 +1701,78 @@ export type Database = {
         }
         Relationships: []
       }
+      email_centre_messages: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_by: string | null
+          content: Json
+          counts: Json
+          created_at: string
+          created_by: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          message_type: string
+          recipients: Json
+          scheduled_for: string | null
+          status: string
+          template_key: string | null
+        }
+        Insert: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          content: Json
+          counts: Json
+          created_at?: string
+          created_by: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          message_type: string
+          recipients: Json
+          scheduled_for?: string | null
+          status: string
+          template_key?: string | null
+        }
+        Update: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          content?: Json
+          counts?: Json
+          created_at?: string
+          created_by?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          message_type?: string
+          recipients?: Json
+          scheduled_for?: string | null
+          status?: string
+          template_key?: string | null
+        }
+        Relationships: []
+      }
+      email_centre_preferences: {
+        Row: {
+          marketing_opt_in_at: string | null
+          reminders_stopped_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          marketing_opt_in_at?: string | null
+          reminders_stopped_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          marketing_opt_in_at?: string | null
+          reminders_stopped_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_centre_settings: {
         Row: {
           domain_verified: boolean
@@ -2605,6 +2677,66 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_allowance_versions: {
+        Row: {
+          allowances: Json
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          id: string
+          note: string | null
+        }
+        Insert: {
+          allowances: Json
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          id?: string
+          note?: string | null
+        }
+        Update: {
+          allowances?: Json
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
+      plan_usage_events: {
+        Row: {
+          id: string
+          kind: string
+          occurred_at: string
+          plan: string | null
+          ref: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          kind: string
+          occurred_at?: string
+          plan?: string | null
+          ref: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          occurred_at?: string
+          plan?: string | null
+          ref?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       platform_settings: {
         Row: {
           key: string
@@ -3390,6 +3522,39 @@ export type Database = {
           title?: string
           tone?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      talent_plus_grants: {
+        Row: {
+          ended_by: string | null
+          ended_reason: string | null
+          ends_at: string | null
+          id: string
+          reason: string
+          set_by: string | null
+          starts_at: string
+          user_id: string
+        }
+        Insert: {
+          ended_by?: string | null
+          ended_reason?: string | null
+          ends_at?: string | null
+          id?: string
+          reason: string
+          set_by?: string | null
+          starts_at?: string
+          user_id: string
+        }
+        Update: {
+          ended_by?: string | null
+          ended_reason?: string | null
+          ends_at?: string | null
+          id?: string
+          reason?: string
+          set_by?: string | null
+          starts_at?: string
           user_id?: string
         }
         Relationships: []
@@ -4201,8 +4366,31 @@ export type Database = {
         Returns: boolean
       }
       document_setting: { Args: { _name: string }; Returns: number }
+      email_centre_audience: {
+        Args: { _people: Json; _type: string }
+        Returns: Json
+      }
       email_centre_decide: {
         Args: { _approve: boolean; _version: string }
+        Returns: undefined
+      }
+      email_centre_message_audience: {
+        Args: { _people: Json; _type: string }
+        Returns: Json
+      }
+      email_centre_message_cancel: { Args: { _id: string }; Returns: undefined }
+      email_centre_message_create: {
+        Args: {
+          _content: Json
+          _people: Json
+          _scheduled?: string
+          _template: string
+          _type: string
+        }
+        Returns: Json
+      }
+      email_centre_message_decide: {
+        Args: { _approve: boolean; _id: string }
         Returns: undefined
       }
       email_centre_save_version: {
@@ -4299,7 +4487,49 @@ export type Database = {
           requested_at: string
         }[]
       }
+      my_plan: { Args: never; Returns: Json }
       my_portal_access: { Args: never; Returns: Json }
+      plan_allowance_rows: {
+        Args: { _as_of?: string; _only?: string }
+        Returns: {
+          ai_fair_use: boolean
+          ai_limit: number
+          ai_used: number
+          at_limit: string[]
+          base_plan: string
+          cycle_end: string
+          cycle_no: number
+          cycle_start: string
+          free_end: string
+          max_file: number
+          near: string[]
+          next_plan: string
+          plan: string
+          plus_source: string
+          registered_at: string
+          shares_limit: number
+          shares_used: number
+          storage_flagged: boolean
+          storage_limit: number
+          storage_used: number
+          user_id: string
+        }[]
+      }
+      plan_allowances_at: { Args: { _at?: string }; Returns: Json }
+      plan_allowances_cancel: { Args: { _id: string }; Returns: undefined }
+      plan_allowances_schedule: {
+        Args: { _allowances: Json; _effective_from: string; _note?: string }
+        Returns: string
+      }
+      plan_check: { Args: { _action: string; _bytes?: number }; Returns: Json }
+      plan_note_limit: {
+        Args: { _kind: string; _user: string }
+        Returns: undefined
+      }
+      plan_plus_set: {
+        Args: { _on: boolean; _reason: string; _user: string }
+        Returns: undefined
+      }
       post_end_read_only_years: { Args: never; Returns: number }
       provision_talent_folders: {
         Args: {
@@ -4353,6 +4583,7 @@ export type Database = {
         Returns: string
       }
       reports_ai_usage: { Args: { _as_of?: string }; Returns: Json }
+      reports_allowance_history: { Args: { _as_of?: string }; Returns: Json }
       reports_can: { Args: { _permission: string }; Returns: boolean }
       reports_discount_reinstate: {
         Args: { _account_id: string; _kind: string; _reason: string }

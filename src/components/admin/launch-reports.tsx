@@ -416,8 +416,8 @@ export function LaunchReports({
                 <h2 className="tvp-h2">Launch offer places</h2>
               </div>
               <p className="tvp-muted">
-                Founding and launch-event places are now given in order of registration. The full
-                list, with free-period dates, is in Reports › Launch admin.
+                First group and Founding Member places are now given in order of registration. The
+                full list, with free-period dates, is in Reports › Launch admin.
               </p>
             </div>
           )}
@@ -750,7 +750,7 @@ function RecordsDialog({
   );
 }
 
-/** The date founding places count from. Reports Owners only; shown inside Reports. */
+/** The date first group places count from. Reports Owners only; shown inside Reports. */
 function FoundingFrom({ role }: { role: ReportRole }) {
   const qc = useQueryClient();
   const getFn = useServerFn(getReportOfferSettings);
@@ -766,21 +766,21 @@ function FoundingFrom({ role }: { role: ReportRole }) {
     onSuccess: (_result, v) => {
       if (v === null) setDate(null);
       qc.invalidateQueries({ queryKey: ["admin"] });
-      toast.success("Founding places date saved.");
+      toast.success("First group places date saved.");
     },
-    onError: (e) => toast.error(friendlyError(e, "We couldn't save the founding places date.")),
+    onError: (e) => toast.error(friendlyError(e, "We couldn't save the first group places date.")),
   });
   return (
     <fieldset className="report-plan-prices" disabled={!canSet}>
-      <legend>Founding places</legend>
+      <legend>First group places</legend>
       <p className="tvp-muted">
         {canSet
-          ? "Accounts registered before this date do not take a founding place. It starts as launch day. Every change is recorded in the audit log."
-          : "Only a Reports Owner can change the date founding places count from."}
+          ? "Accounts registered before this date do not take a first group place. It starts as launch day. Every change is recorded in the audit log."
+          : "Only a Reports Owner can change the date first group places count from."}
       </p>
-      {q.isError && <p className="tvp-muted">The founding places date could not be loaded.</p>}
+      {q.isError && <p className="tvp-muted">The first group places date could not be loaded.</p>}
       <div className="tvp-form-group">
-        <label htmlFor="founding-from">Founding places count from</label>
+        <label htmlFor="founding-from">First group places count from</label>
         <input
           id="founding-from"
           type="date"

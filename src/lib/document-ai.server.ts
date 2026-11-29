@@ -51,7 +51,18 @@ export async function recordUploadAnalysis(input: {
     },
     { onConflict: "scope,document_id" },
   );
-  return status;
+  // The database may skip the request for the uploader's plan (Free has no AI; Linked has a
+  // set number per cycle), so the stored row is the answer, not the status asked for.
+  const { data: stored } = await db
+    .from("document_ai_analyses")
+    .select("status, error_code")
+    .eq("scope", input.scope)
+    .eq("document_id", input.documentId)
+    .maybeSingle();
+  return {
+    status: (stored?.status ?? status) as AnalysisStatus,
+    error_code: stored?.error_code ?? null,
+  };
 }
 
 /**
@@ -89,6 +100,8 @@ export type AnalysisView = {
   status: AnalysisStatus | null;
   suggestion: AnalysisRow["suggestion"];
   error_code: string | null;
+  /** Why the person's plan skipped AI for this document, in plain words. */
+  plan_note?: string | null;
 };
 
 /** Move the analysis one step forward and return what the popup should show. */
@@ -105,6 +118,15 @@ export async function advanceDocumentAnalysis(input: {
     .eq("document_id", input.documentId)
     .maybeSingle();
   if (!row) return { status: null, suggestion: null, error_code: null };
+  if (row.status === "skipped_opted_out" && row.error_code?.startsWith("plan_")) {
+    const { aiPlanNote } = await import("@/lib/plan-allowances.server");
+    return {
+      status: row.status,
+      suggestion: null,
+      error_code: row.error_code,
+      plan_note: await aiPlanNote(row.requested_by, row.error_code),
+    };
+  }
 
   const where = <Q extends { eq: (column: string, value: string) => Q }>(q: Q): Q =>
     q.eq("scope", input.scope).eq("document_id", input.documentId);

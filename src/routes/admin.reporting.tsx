@@ -72,6 +72,7 @@ const searchSchema = z.object({
   activity: text("all"),
   offer: text("all"),
   ending: text("all"),
+  allowance: text("all"),
   type: text(""),
   drill: text(""),
 });
@@ -131,6 +132,7 @@ function ReportsPage() {
     activity: "all" as const,
     offer: "all" as const,
     ending: "all" as const,
+    allowance: "all" as const,
   };
   const analyticsFilters =
     tab === "business"
@@ -217,6 +219,7 @@ function ReportsPage() {
         activity: "all",
         offer: "all",
         ending: "all",
+        allowance: "all",
         search: "",
       }),
     });

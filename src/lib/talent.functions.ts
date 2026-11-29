@@ -636,10 +636,15 @@ export const submitTalentDocumentRequest = createServerFn({ method: "POST" })
     if (!data.storage_path.startsWith(expectedPrefix) || data.storage_path.includes(".."))
       throw new Error("That file does not belong to this request.");
     const { validateStoredUpload } = await import("@/lib/file-validation.server");
+    // Answers to agency requests never count towards storage or shares; only the plan's
+    // largest-document size applies.
+    const { myPlanRow } = await import("@/lib/plan-allowances.server");
+    const plan = await myPlanRow(supabase);
     const checkedUpload = await validateStoredUpload({
       bucket: "talent-documents",
       path: data.storage_path,
       claimedMime: data.mime_type,
+      ...(plan?.max_file ? { maxBytes: plan.max_file } : {}),
     });
     const { data: doc, error: dErr } = await supabaseAdmin
       .from("talent_shared_documents")

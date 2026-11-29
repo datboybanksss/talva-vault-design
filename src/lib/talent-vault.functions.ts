@@ -7,6 +7,7 @@ import "@/integrations/supabase/auth-middleware";
 import { requireTalentTermsAccepted, requireTalentWritable } from "@/lib/terms-guard";
 import { z } from "zod";
 import { allowedMimeClaim, documentIsValidated } from "./file-security";
+import { MAX_PLAN_DOCUMENT_BYTES } from "./file-validation";
 import { privateStoragePathOwned, privateFolderOwned } from "./share-security";
 
 const BUCKET = "talent-private-documents";
@@ -161,13 +162,7 @@ const CreateUploadUrlInput = z.object({
   file_name: z.string().trim().min(1).max(240),
   folder_id: z.string().uuid().nullable().optional(),
   mime_type: z.string().trim().max(160).nullable().optional(),
-  size_bytes: z
-    .number()
-    .int()
-    .nonnegative()
-    .max(50 * 1024 * 1024)
-    .nullable()
-    .optional(),
+  size_bytes: z.number().int().nonnegative().max(MAX_PLAN_DOCUMENT_BYTES).nullable().optional(),
 });
 
 /**
@@ -184,6 +179,9 @@ export const createPrivateUploadUrl = createServerFn({ method: "POST" })
       throw new Error(
         "That file type is not supported. Upload a PDF, image, Office document or plain text file.",
       );
+    // Plan allowances: size and storage are checked before anything is stored.
+    const { assertPlanAllows } = await import("@/lib/plan-allowances.server");
+    await assertPlanAllows(supabase, "upload", data.size_bytes);
     const safeName = data.file_name.replace(/[^\w.-]+/g, "_");
     const path = `${userId}/${crypto.randomUUID()}-${safeName}`;
 
@@ -235,17 +233,30 @@ export const finalisePrivateUpload = createServerFn({ method: "POST" })
     if (!doc.storage_path) throw new Error("No file attached.");
     if (!privateStoragePathOwned(doc.storage_path, userId))
       throw new Error("That file is not in your private vault.");
-    if (doc.validated_at) return { ok: true as const, size_bytes: null };
+    if (doc.validated_at)
+      return { ok: true as const, size_bytes: null, allowance_notice: null, ai_note: null };
 
     const { validateStoredUpload, UploadRejected } = await import("@/lib/file-validation.server");
+    const { assertPlanAllows, myPlanRow, noticeAfter, aiPlanNote } =
+      await import("@/lib/plan-allowances.server");
     try {
+      const plan = await myPlanRow(supabase);
       const result = await validateStoredUpload({
         bucket: BUCKET,
         path: doc.storage_path,
         claimedMime: doc.mime_type,
+        ...(plan?.max_file ? { maxBytes: plan.max_file } : {}),
       });
       // Trust the size we measured, not the one the browser reported.
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      try {
+        await assertPlanAllows(supabase, "upload", result.sizeBytes);
+      } catch (limit) {
+        // Over the plan's storage once measured: the new file goes, nothing else does.
+        await supabaseAdmin.storage.from(BUCKET).remove([doc.storage_path]);
+        await supabase.from("talent_private_documents").delete().eq("id", doc.id);
+        throw limit;
+      }
       const { error: stampError } = await supabaseAdmin
         .from("talent_private_documents")
         .update({
@@ -265,13 +276,24 @@ export const finalisePrivateUpload = createServerFn({ method: "POST" })
       });
       // Document AI: the uploader's switch is read here, on the server. Off →
       // recorded as skipped and the file is never sent for analysis.
+      let aiNote: string | null = null;
       try {
         const { recordUploadAnalysis } = await import("@/lib/document-ai.server");
-        await recordUploadAnalysis({ scope: "talent", documentId: doc.id, uploaderId: userId });
+        const recorded = await recordUploadAnalysis({
+          scope: "talent",
+          documentId: doc.id,
+          uploaderId: userId,
+        });
+        aiNote = await aiPlanNote(userId, recorded.error_code);
       } catch (e) {
         console.error("[document-ai] could not record analysis", e);
       }
-      return { ok: true as const, size_bytes: result.sizeBytes };
+      return {
+        ok: true as const,
+        size_bytes: result.sizeBytes,
+        allowance_notice: await noticeAfter(supabase, "storage"),
+        ai_note: aiNote,
+      };
     } catch (e) {
       // The object is already removed by validateStoredUpload; drop the row too
       // so the vault never shows a phantom document.

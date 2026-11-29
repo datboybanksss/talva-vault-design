@@ -9253,3 +9253,45 @@ a.tvp-entity-card:focus-visible {
 .reports-foundation button[role="switch"] {
   min-height: 0;
 }
+
+/* Talent plan card: allowance meters */
+.tvp-plan-line {
+  margin: 4px 0 6px;
+  font-size: 15px;
+}
+.tvp-plan-meters {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.tvp-plan-meter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.tvp-plan-meter-head span:last-child {
+  color: var(--muted-foreground);
+}
+.tvp-plan-meter {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.tvp-plan-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+.tvp-plan-meters li[data-state="near"] .tvp-plan-meter span {
+  background: var(--st-expired-fg);
+}
+.tvp-plan-meters li[data-state="at"] .tvp-plan-meter span {
+  background: var(--st-declined-fg);
+}

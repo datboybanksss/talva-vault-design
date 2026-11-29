@@ -638,6 +638,7 @@ function NewShareModal({
           note: note.trim() || undefined,
         },
       });
+      if (res.allowance_notice) toast.info(res.allowance_notice, { duration: 10_000 });
       onCreated({
         link: `${window.location.origin}/loved-one/${res.token}`,
         code: res.access_code,

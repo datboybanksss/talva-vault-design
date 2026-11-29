@@ -231,7 +231,7 @@ describe("plan prices and committed revenue", () => {
     expect(r.committed_cents).toBe(3 * 9900 + 2 * 49900);
     expect(r.average_cents).toBe(Math.round((3 * 9900 + 2 * 49900) / 5));
   });
-  it("takes 20% off for accounts that hold the launch discount", () => {
+  it("takes 20% off for accounts that hold the Founding Member discount", () => {
     const r = planRevenue(
       { talent: 10000, agency: 50000 },
       { talent: 3, agency: 2 },

@@ -244,7 +244,7 @@ export async function buildInvestorPack(pack: InvestorPack, reference: PackRefer
           )
           .join(
             " and ",
-          )}, once free periods end. The 20% launch discount is applied once the verified launch sign-up sheet is imported.`
+          )}, once free periods end. The 20% Founding Member discount is applied once the verified launch sign-up sheet is imported.`
       : "Paid plans start in 2027 and plan prices have not been set, so there are no paying accounts and no committed revenue yet. Launch-discount membership awaits the verified launch sign-up sheet.",
   );
 

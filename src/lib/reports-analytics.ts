@@ -1,3 +1,12 @@
+import {
+  AllowanceHistory,
+  allowanceSummary,
+  cycleRow,
+  fairUseFlag,
+  storageCell,
+  usedOf,
+} from "./reports-allowances";
+import { ALLOWANCE_KEYS, ALLOWANCE_LABEL, planLabel } from "./plan-allowances";
 import { z } from "zod";
 import { ReportPerson, type ReportsPerson } from "./reports-contract";
 import { sastDay } from "./sign-in-metering";
@@ -78,7 +87,9 @@ export const HistorySnapshot = z.object({
   as_of: z.string(),
   /** Launch offer settings, attached by the Reports loader. */
   offer: OfferConfigSchema.nullish(),
-  /** Launch-event members and every dated discount status change, attached by the loader. */
+  /** Plan allowance use per person and cycle, and limits reached, attached by the loader. */
+  allowance: AllowanceHistory.nullish(),
+  /** Founding Members and every dated discount status change, attached by the loader. */
   discount_log: z
     .object({
       members: z.array(
@@ -107,6 +118,8 @@ export const HistorySnapshot = z.object({
     .nullish(),
 });
 export type History = z.infer<typeof HistorySnapshot>;
+const allowanceName = (key: string) =>
+  ALLOWANCE_LABEL[ALLOWANCE_KEYS.find((k) => k === key) ?? "storage"];
 export type RecordRow = z.infer<typeof HistoryRecord>;
 /** One reported number and exactly the People-list rows behind it. */
 export type Metric = {
@@ -124,7 +137,7 @@ export type PlanPrices = { talent: number | null; agency: number | null };
 /** Launch-discount holders pay this share less each month. */
 export const LAUNCH_DISCOUNT_RATE = 0.2;
 /**
- * Monthly revenue from registered accounts at the set plan prices, after the launch discount
+ * Monthly revenue from registered accounts at the set plan prices, after the Founding Member discount
  * where it is held. Nothing is calculated until both prices are set.
  */
 export function planRevenue(
@@ -479,6 +492,13 @@ export function analyseHistory(
     uploads: uploads.length,
   });
   const offers = offerSummary(h.people, h.offer ?? null, prices, LAUNCH_DISCOUNT_RATE);
+  const allowances = allowanceSummary({
+    users: current.users,
+    agencies: h.agencies,
+    history: h.allowance ?? { cycles: [], events: [] },
+    from,
+    to,
+  });
   const documentTypes = unique(uploads.map((r) => r.type ?? "Unspecified")).map((type) => {
     const rows = uploads.filter((r) => (r.type ?? "Unspecified") === type);
     return {
@@ -622,6 +642,7 @@ export function analyseHistory(
         ...a,
         ai_total: aiUse?.total ?? 0,
         ai_last_use: aiUse?.last_use ?? null,
+        view_only_on: allowances.agencies.get(a.id)?.view_only_on ?? null,
         staff: staff.length,
         staff_active: staffActive.length,
         invited: ids(invs).length,
@@ -647,6 +668,8 @@ export function analyseHistory(
           documents: ids(agencyDocs),
           invoiced: unique([...ids(billing), ...(billing.length ? staff : [])]),
           ai: aiUse?.people ?? [],
+          near_limit: allowances.agencies.get(a.id)?.near ?? [],
+          at_limit: allowances.agencies.get(a.id)?.at ?? [],
         },
       };
     })
@@ -760,7 +783,7 @@ export function analyseHistory(
     ...(offers.discount.sheet_imported
       ? [
           {
-            label: "Launch discounts at risk",
+            label: "Founding Member discounts at risk",
             people: offers.discount.at_risk,
             helper: "keep-by date within 30 days; a sign-in keeps the discount",
           },
@@ -1089,6 +1112,7 @@ export function analyseHistory(
     figures,
     offers,
     ai,
+    allowances,
     launch: {
       settings: h.launch,
       end: launchEnd,
@@ -1186,7 +1210,7 @@ export const DATASETS = [
   },
   {
     id: "launch_discount",
-    label: "Launch discount",
+    label: "Founding Member discount",
     unit: "Member or status change",
     includes: "Members, current status, keep-by date, every dated change",
     kinds: [],
@@ -1205,8 +1229,16 @@ export const DATASETS = [
     includes: "Analyses, results and skipped per month",
     kinds: [],
   },
+  {
+    id: "allowance_use",
+    label: "Allowance use",
+    unit: "Person and cycle",
+    includes:
+      "Plan, cycle dates, storage, personal shares and AI documents used against the allowance",
+    kinds: [],
+  },
 ] as const;
-/** One row per launch-event member, then every dated change: added, removed, lost, reinstated. */
+/** One row per Founding Member, then every dated change: added, removed, lost, reinstated. */
 export function discountRows(h: History) {
   const log = h.discount_log ?? { members: [], events: [] },
     accounts = new Map(offerAccounts(h.people).map((a) => [a.id, a])),
@@ -1230,7 +1262,7 @@ export function discountRows(h: History) {
         m.account_kind,
         m.account_id,
         m.added_at,
-        "Added as a launch-event member",
+        "Added as a Founding Member",
         m.source === "sheet" ? "From the launch sign-up sheet" : (m.reason ?? ""),
       ),
       ...(m.removed_at
@@ -1342,6 +1374,15 @@ export function datasetRows(
   if (dataset === "launch_discount") return discountRows(h);
   if (dataset === "ai_usage" || dataset === "ai_usage_monthly")
     return aiDatasetRows(h, dataset, from, to, includeEmails);
+  if (dataset === "allowance_use") {
+    const names = new Map(h.people.map((p) => [p.person_id, p.name]));
+    return (h.allowance?.cycles ?? [])
+      .filter(
+        (c) =>
+          names.has(c.person_id) && sastDay(c.cycle_start) <= to && sastDay(c.cycle_end) >= from,
+      )
+      .map((c) => cycleRow(c, names.get(c.person_id) ?? ""));
+  }
   const definition = DATASETS.find((d) => d.id === dataset),
     kinds: readonly string[] = definition?.kinds ?? [];
   return h.records
@@ -1395,9 +1436,11 @@ export const SECTIONS = {
   agencies_performance: "Agency performance",
   business_revenue: "Revenue",
   business_offers: "Launch offers",
-  business_discount: "Launch discount",
+  business_discount: "Founding Member discount",
   business_ai: "AI adoption",
   engagement_ai: "AI usage",
+  engagement_allowances: "Plan allowances",
+  business_upgrade: "Upgrade signals",
   launch_places: "Launch offer places",
   business_months: "Growth by month",
   business_network: "Network effect",
@@ -1567,6 +1610,9 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
         health: r.health,
         ai_analyses_in_period: r.ai_total,
         last_ai_use: r.ai_last_use ?? "",
+        talent_near_a_limit: r.people_by.near_limit.length,
+        talent_at_a_limit: r.people_by.at_limit.length,
+        becomes_view_only_on: r.view_only_on ?? "",
       }));
     case "business_revenue":
       return [
@@ -1584,7 +1630,7 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
           note:
             r.price_cents === null
               ? "Price not set"
-              : `${r.accounts} accounts at R ${(r.price_cents / 100).toFixed(2)} a month; ${r.discounted} hold the launch discount`,
+              : `${r.accounts} accounts at R ${(r.price_cents / 100).toFixed(2)} a month; ${r.discounted} hold the Founding Member discount`,
         })),
         ...a.offers.months.map((m) => ({
           figure: `Free periods ending ${m.month}`,
@@ -1608,9 +1654,33 @@ function sectionRecords(raw: History, a: Analytics, section: SectionId): object[
     case "business_discount":
       return a.offers.discount.sheet_imported
         ? discountRows(h)
-        : [{ figure: "Launch discount", value: AWAITING_SHEET }];
+        : [{ figure: "Founding Member discount", value: AWAITING_SHEET }];
     case "business_ai":
       return figureRows(a.ai.adoption);
+    case "engagement_allowances":
+      return h.people
+        .filter((p) => p.account_type === "talent" && !!p.plan)
+        .map((p) => ({
+          ...person(p.person_id),
+          plan: planLabel(p.plan),
+          plan_during_free_period: p.plan_free_period ? planLabel(p.plan_free_period) : "",
+          moves_to_free_on: p.plan_changes_on ?? "",
+          cycle_start: p.cycle_start ?? "",
+          cycle_end: p.cycle_end ?? "",
+          storage: storageCell(p),
+          personal_shares: usedOf(p.shares_used, p.shares_limit),
+          ai_documents: usedOf(p.ai_cycle_used, p.ai_limit),
+          near_limit: (p.allowance_near ?? []).map(allowanceName).join("; "),
+          at_limit: (p.allowance_at ?? []).map(allowanceName).join("; "),
+          fair_use_flag: fairUseFlag(p) ? "Yes" : "No",
+        }));
+    case "business_upgrade":
+      return a.allowances.signals.events.map((e) => ({
+        ...person(e.person_id),
+        limit_reached: e.limit,
+        plan_at_the_time: e.plan,
+        when: e.at,
+      }));
     case "engagement_ai":
       return a.ai.profiles.map((r) => ({
         ...person(r.person_id),

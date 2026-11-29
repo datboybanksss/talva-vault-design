@@ -10,6 +10,8 @@
 
 /** Document buckets: talent-documents, talent-private-documents, agency-compliance-docs. */
 export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024; // 50 MB
+/** The largest document any plan may allow; each plan's own limit is stored in Plan settings. */
+export const MAX_PLAN_DOCUMENT_BYTES = 150 * 1024 * 1024;
 /** Image-only bucket: agency-branding (logos). */
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 

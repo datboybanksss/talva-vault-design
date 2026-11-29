@@ -167,3 +167,10 @@ Still open (waits on the product owner / email setup):
 - [ ] Messages from People (compose, large-send approval) — not built; button stays switched off
 - [ ] Email sending: dispatch, sent log rows, test send, tracked links, preferences/stop-reminders pages, deep links — waits on the email service and a verified sending domain
 - [ ] Real 18 Nov sign-up sheet import — waits on the sheet
+
+## Plan allowances, launch plans and messaging composer (29 Nov, 19:04)
+- [ ] A/B: plan settings record (Owner-only, audited, effective dates), plan resolution, server-side enforcement (size, storage, personal shares, AI), 80% and limit notices
+- [ ] C: rename launch groups everywhere (First group member / Founding Member / Founding Member discount)
+- [ ] D: Reports allowance tracking (Engagement, People, Agencies, Business, Data exports)
+- [ ] E: Messages from People composer, held queue in Sent log, >25 approval, merge-field chips
+- [ ] F: verify as Owner with Test accounts, clean up, type-check/lint/tests/build

@@ -169,6 +169,8 @@ export type ValidateOptions = {
   profile?: "document" | "image";
   /** Delete the stored object when validation fails. Default true. */
   removeOnFailure?: boolean;
+  /** The largest file this uploader's plan allows; defaults to the profile's limit. */
+  maxBytes?: number;
 };
 
 export type ValidateResult = {
@@ -183,7 +185,7 @@ export type ValidateResult = {
  */
 export async function validateStoredUpload(opts: ValidateOptions): Promise<ValidateResult> {
   const profile = opts.profile ?? "document";
-  const maxBytes = profile === "image" ? MAX_IMAGE_BYTES : MAX_DOCUMENT_BYTES;
+  const maxBytes = opts.maxBytes ?? (profile === "image" ? MAX_IMAGE_BYTES : MAX_DOCUMENT_BYTES);
   const allowed = profile === "image" ? IMAGE_KINDS : DOCUMENT_KINDS;
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

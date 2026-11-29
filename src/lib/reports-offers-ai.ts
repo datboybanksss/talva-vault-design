@@ -8,8 +8,8 @@ export const AWAITING_SHEET = "Awaiting the verified launch sign-up sheet";
 export const OFFER_GROUPS = ["founding", "launch_event", "none"] as const;
 export type OfferGroup = (typeof OFFER_GROUPS)[number];
 export const OFFER_GROUP_LABEL: Record<OfferGroup, string> = {
-  founding: "Founding member",
-  launch_event: "Launch-event member",
+  founding: "First group member",
+  launch_event: "Founding Member",
   none: "No launch offer",
 };
 const DISCOUNT_LABEL: Record<string, string> = {
@@ -19,7 +19,7 @@ const DISCOUNT_LABEL: Record<string, string> = {
   lost: "Lost",
   reinstated: "Reinstated",
   for_review: "For review",
-  not_member: "Not a launch-event member",
+  not_member: "Not a Founding Member",
 };
 export const offerGroupLabel = (group: string | null | undefined) => {
   const known = OFFER_GROUPS.find((g) => g === group);
@@ -131,7 +131,7 @@ export function offerSummary(
   return {
     config,
     accounts,
-    /** Founding and launch-event places in registration order. */
+    /** First group and Founding Member places in registration order. */
     list: accounts.filter((a) => a.group !== "none"),
     places: [
       {
@@ -148,11 +148,11 @@ export function offerSummary(
       },
     ] satisfies Metric[],
     groups: [
-      metric("Founding members", inGroup("founding"), "First to register, 6 months free"),
+      metric("First group members", inGroup("founding"), "First to register, 6 months free"),
       sheet
-        ? metric("Launch-event members", members, "6 months free and 20% off for life")
+        ? metric("Founding Members", members, "6 months at no charge, then 20% off a paid plan")
         : {
-            label: "Launch-event members",
+            label: "Founding Members",
             value: "Awaiting sheet",
             people: [],
             helper: AWAITING_SHEET,
@@ -184,7 +184,7 @@ export function offerSummary(
     discount: {
       sheet_imported: sheet,
       figures: [
-        metric("Launch-event members", members, "Hold 20% off for life while kept"),
+        metric("Founding Members", members, "Hold 20% off a paid plan while kept"),
         metric("Kept", status("kept"), "Signed in within the last 6 months"),
         metric("At risk", status("at_risk"), "Keep-by date within 30 days"),
         metric("Lost", status("lost"), "No sign-in by the keep-by date"),

@@ -18,6 +18,7 @@ import { VaultFoldersPanel } from "@/components/talent/vault-folders-panel";
 import { PasswordCard } from "@/components/account/password-card";
 import { TwoFactorCard } from "@/components/account/two-factor-card";
 import { AiFilingPreferenceCard } from "@/components/account/ai-filing-preference-card";
+import { PlanAllowanceCard } from "@/components/talent/plan-allowance-card";
 import { MyTermsAcceptances } from "@/components/shared/my-terms-acceptances";
 import { SecurityLogPanel } from "@/components/talent/security-log-panel";
 import { logTalentPasswordChange } from "@/lib/talent-audit.functions";
@@ -259,6 +260,9 @@ function TalentSettings() {
 
       {mode === "account" && (
         <div className="tvp-account-grid">
+          <div className="tvp-account-full">
+            <PlanAllowanceCard />
+          </div>
           <div className="tvp-account-full">
             <AiFilingPreferenceCard />
           </div>

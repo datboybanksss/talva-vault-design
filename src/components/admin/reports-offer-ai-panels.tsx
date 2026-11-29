@@ -33,7 +33,7 @@ export function BusinessOffersPanel({ data: d }: PanelProps) {
   return (
     <ReportPanel
       title="Launch offers"
-      description="Founding places, launch-event members and free periods, from registration dates."
+      description="First group places, Founding Members and free periods, from registration dates."
       definition="launch_offers"
       section="business_offers"
     >
@@ -47,11 +47,11 @@ export function BusinessOffersPanel({ data: d }: PanelProps) {
       <FreePeriodMonths data={d} />
       <p className="report-meta mt-3">
         {o.config
-          ? `Founding places count from ${fmtDate(`${o.config.founding_from}T12:00:00Z`)}. Accounts registered before that date do not take a place. `
+          ? `First group places count from ${fmtDate(`${o.config.founding_from}T12:00:00Z`)}. Accounts registered before that date do not take a place. `
           : ""}
         An agency is one account and opens its staff in People, so the number of people can differ
         from the number of accounts.
-        {o.config?.sheet_imported ? "" : ` Launch-event membership: ${AWAITING_SHEET}.`}
+        {o.config?.sheet_imported ? "" : ` Founding Member status: ${AWAITING_SHEET}.`}
       </p>
     </ReportPanel>
   );
@@ -98,14 +98,14 @@ export function FreePeriodMonths({ data: d }: PanelProps) {
     </div>
   );
 }
-/** Launch admin: every founding and launch-event place, in registration order. */
+/** Launch admin: every first group and Founding Member place, in registration order. */
 export function LaunchPlacesPanel({ data: d }: PanelProps) {
   const o = d.offers,
     [talent, agencies] = o.places;
   return (
     <ReportPanel
       title="Launch offer places"
-      description="Founding and launch-event places in order of registration, with free-period dates."
+      description="First group and Founding Member places in order of registration, with free-period dates."
       definition="launch_offers"
       section="launch_places"
     >
@@ -115,7 +115,7 @@ export function LaunchPlacesPanel({ data: d }: PanelProps) {
         {o.config
           ? ` Places count from ${fmtDate(`${o.config.founding_from}T12:00:00Z`)}; the free period is ${o.config.free_months} months from registration.`
           : ""}
-        {o.config?.sheet_imported ? "" : ` Launch-event membership: ${AWAITING_SHEET}.`}
+        {o.config?.sheet_imported ? "" : ` Founding Member status: ${AWAITING_SHEET}.`}
       </p>
       <div className="report-table-scroll mt-3">
         <table>

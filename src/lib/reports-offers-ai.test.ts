@@ -88,7 +88,7 @@ describe("launch offers", () => {
     expect(o.accounts).toHaveLength(4);
     expect(o.places[1]).toMatchObject({ value: 1, total: 5, people: ["owner", "staff"] });
   });
-  it("launch-event members use a place but are never also founding members", () => {
+  it("Founding Members use a place but are never also first group members", () => {
     expect(o.places[0]).toMatchObject({ value: 2, total: 100 });
     expect(o.groups.map((g) => g.value)).toEqual([2, 1, 1]);
     expect(o.groups[0]?.people).not.toContain("event");
@@ -100,7 +100,7 @@ describe("launch offers", () => {
     expect(o.ending.people).toEqual(["event"]);
     expect(daysLeftLabel(-1)).toBe("Ended");
   });
-  it("revenue by free-period end month applies the 20% discount to launch-event members", () => {
+  it("revenue by free-period end month applies the 20% discount to Founding Members", () => {
     expect(o.months).toHaveLength(1);
     expect(o.months[0]).toMatchObject({ month: "2027-05", accounts: 3 });
     expect(o.months[0]?.revenue_cents).toBe(10000 + 8000 + 50000);

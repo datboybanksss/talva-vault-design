@@ -34,7 +34,8 @@ import { useAnalyseWithAi } from "@/components/shared/use-analyse-with-ai";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { quarantineReason } from "@/lib/document-quarantine";
 import { usePagedList } from "@/lib/pagination";
-import { preflightUpload } from "@/lib/file-validation";
+import { MAX_PLAN_DOCUMENT_BYTES, preflightUpload } from "@/lib/file-validation";
+import { MY_PLAN_KEY, useMyPlan } from "@/components/talent/plan-allowance-card";
 import { friendlyError } from "@/lib/friendly-error";
 import { fmtDate } from "@/lib/display-dates";
 import { formatBytes } from "@/lib/file-validation";
@@ -109,6 +110,7 @@ export function PrivateVault({
   const download = useServerFn(getPrivateDocumentDownloadUrl);
   const deleteDoc = useServerFn(deletePrivateDocument);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const myPlan = useMyPlan();
   const [uploadFolderId, setUploadFolderId] = useState<string | null>(null);
   const [aiReviewFor, setAiReviewFor] = useState<{ id: string; name: string } | null>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
@@ -168,7 +170,7 @@ export function PrivateVault({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const problem = preflightUpload(file);
+    const problem = preflightUpload(file, myPlan.data?.plan?.max_file ?? MAX_PLAN_DOCUMENT_BYTES);
     if (problem) {
       toast.error(problem);
       return;
@@ -188,8 +190,12 @@ export function PrivateVault({
         body: file,
       });
       if (!put.ok) throw new Error(`Upload failed (${put.status})`);
-      await finalise({ data: { document_id } });
+      const done = await finalise({ data: { document_id } });
       toast.success("Document uploaded.");
+      // Plan allowances: the 80% notice, and why AI was skipped for this plan.
+      if (done.allowance_notice) toast.info(done.allowance_notice, { duration: 10_000 });
+      if (done.ai_note) toast.info(done.ai_note, { duration: 10_000 });
+      void qc.invalidateQueries({ queryKey: MY_PLAN_KEY });
       invalidate();
       if (document_id) setAiReviewFor({ id: document_id as string, name: file.name });
     } catch (err) {

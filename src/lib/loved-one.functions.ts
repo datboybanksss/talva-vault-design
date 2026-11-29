@@ -156,6 +156,10 @@ export const createLovedOneShare = createServerFn({ method: "POST" })
       }
     }
 
+    // Plan allowances: a personal share counts when it starts; stopping it does not return it.
+    const { assertPlanAllows, noticeAfter } = await import("@/lib/plan-allowances.server");
+    await assertPlanAllows(supabase, "personal_share");
+
     const { generateAccessCode, hashAccessCode } = await import("@/lib/loved-one-access.server");
 
     const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
@@ -225,7 +229,13 @@ export const createLovedOneShare = createServerFn({ method: "POST" })
     });
 
     // access_code is returned exactly once — it is never stored in plain text.
-    return { id: row.id, token: row.token, access_code: accessCode, email };
+    return {
+      id: row.id,
+      token: row.token,
+      access_code: accessCode,
+      email,
+      allowance_notice: await noticeAfter(supabase, "personal_shares"),
+    };
   });
 
 export const revokeLovedOneShare = createServerFn({ method: "POST" })

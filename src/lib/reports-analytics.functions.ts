@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { AllowanceHistory } from "./reports-allowances";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ReportsInput, reportDefaults, type ReportsFilters } from "./reports-contract";
@@ -37,13 +38,17 @@ const sectionFilters = (f: ReportsFilters): ReportsFilters => ({
   activity: "all",
   offer: "all",
   ending: "all",
+  allowance: "all",
 });
 async function loadHistory(from: string, to: string, filters: ReportsFilters, asOf: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  // A lost launch discount is recorded once, permanently, before anything is reported.
+  // A lost Founding Member discount is recorded once, permanently, before anything is reported.
   const recorded = await supabaseAdmin.rpc("reports_record_discount_losses");
   if (recorded.error)
-    throw databaseError(recorded.error, "Launch discounts could not be checked. Please try again.");
+    throw databaseError(
+      recorded.error,
+      "Founding Member discounts could not be checked. Please try again.",
+    );
   const result = await supabaseAdmin.rpc("reports_history_snapshot", {
     _from: from,
     _to: to,
@@ -53,7 +58,8 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
   if (result.error)
     throw databaseError(result.error, "Historical reports could not be loaded. Please try again.");
   // Launch offer settings and AI filing usage (usage only, never contents) join the same history.
-  const [offer, ai, members, events] = await Promise.all([
+  const [allowance, offer, ai, members, events] = await Promise.all([
+    supabaseAdmin.rpc("reports_allowance_history", { _as_of: asOf }),
     supabaseAdmin.rpc("reports_launch_offer_config"),
     supabaseAdmin.rpc("reports_ai_usage", { _as_of: asOf }),
     supabaseAdmin
@@ -67,7 +73,7 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
       .select("account_kind,account_id,status,at,keep_by,reason")
       .order("at"),
   ]);
-  const failed = offer.error ?? ai.error ?? members.error ?? events.error;
+  const failed = allowance.error ?? offer.error ?? ai.error ?? members.error ?? events.error;
   if (failed)
     throw databaseError(
       failed,
@@ -77,6 +83,7 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
   return {
     ...history,
     offer: OfferConfigSchema.parse(offer.data),
+    allowance: AllowanceHistory.parse(allowance.data),
     discount_log: { members: members.data ?? [], events: events.data ?? [] },
     records: [...history.records, ...z.array(HistoryRecord).parse(ai.data)],
   };
@@ -337,7 +344,7 @@ export const setReportPlanPrices = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
-/** The "Founding places count from" date for the Launch admin settings form. */
+/** The "First group places count from" date for the Launch admin settings form. */
 export const getReportOfferSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -370,7 +377,7 @@ export const setReportFoundingFrom = createServerFn({ method: "POST" })
     if (result.error)
       throw databaseError(
         result.error,
-        "The founding places date could not be saved. Please try again.",
+        "The first group places date could not be saved. Please try again.",
       );
     return { ok: true };
   });
