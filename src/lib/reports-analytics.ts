@@ -1145,8 +1145,19 @@ export function analyseHistory(
     period: { from, to, first: firstDate },
     total_talent: current.talent.length,
     total_users: current.users.length,
+    /** Talent who registered inside the period, for the Overview summary sentence. */
+    summary: {
+      talent_registered: joinedIn(current.talent, from, to),
+      talent_registered_previous:
+        prior && previous ? joinedIn(previous.talent, prior.from, prior.to).length : null,
+    },
   };
 }
+const joinedIn = (
+  talent: { person_id: string; registered_at?: string | null }[],
+  f: string,
+  t: string,
+) => talent.filter((p) => inRange(p.registered_at, f, t)).map((p) => p.person_id);
 export type Analytics = ReturnType<typeof analyseHistory>;
 export const DATASETS = [
   {

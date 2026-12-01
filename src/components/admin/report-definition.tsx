@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +14,14 @@ import {
   REPORTS_DEFINITIONS_VERSION,
   type ReportDefinitionKey,
 } from "@/lib/reports-definitions";
-export function ReportDefinition({ definition }: { definition: ReportDefinitionKey }) {
+export function ReportDefinition({
+  definition,
+  notes,
+}: {
+  definition: ReportDefinitionKey;
+  /** Longer notes and caveats for one section, kept off the page itself. */
+  notes?: ReactNode;
+}) {
   const [open, setOpen] = useState(false),
     d = REPORTS_DEFINITIONS[definition];
   return (
@@ -38,6 +45,12 @@ export function ReportDefinition({ definition }: { definition: ReportDefinitionK
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm leading-relaxed">{d.text}</p>
+          {notes && (
+            <div className="report-definition-notes">
+              <h3>About this section</h3>
+              {notes}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>

@@ -1,3 +1,4 @@
+import { openReportDefinitions } from "@/lib/reports-definitions-open";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -126,12 +127,7 @@ export function ReportsDataExports({
             <FileArchive />
             {busy ? "Preparing download…" : "Download everything (ZIP)"}
           </Button>
-          <Button
-            variant="link"
-            onClick={() =>
-              document.getElementById("report-definitions")?.scrollIntoView({ behavior: "smooth" })
-            }
-          >
+          <Button variant="link" onClick={openReportDefinitions}>
             Data dictionary
           </Button>
         </footer>

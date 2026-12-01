@@ -64,3 +64,22 @@ export const REPORTS_DEFINITIONS = {
   },
 } as const;
 export type ReportDefinitionKey = keyof typeof REPORTS_DEFINITIONS;
+/** How the Definitions accordion groups the terms above. Every term sits under one heading. */
+export const REPORTS_DEFINITION_GROUPS: readonly {
+  title: string;
+  terms: readonly ReportDefinitionKey[];
+}[] = [
+  { title: "Who is counted", terms: ["registered", "privacy"] },
+  { title: "Time", terms: ["time"] },
+  { title: "Growth and onboarding", terms: ["onboarded", "funnel"] },
+  {
+    title: "Engagement and sign-ins",
+    terms: ["north_star", "sign_ins", "dormant", "trusted_contacts"],
+  },
+  { title: "Retention", terms: ["retention"] },
+  { title: "Documents and AI", terms: ["ai_usage"] },
+  { title: "Agencies", terms: ["health"] },
+  { title: "Launch offers and Founding Members", terms: ["launch_offers"] },
+  { title: "Plan allowances", terms: ["plan_allowances"] },
+  { title: "Business", terms: ["accounts"] },
+];

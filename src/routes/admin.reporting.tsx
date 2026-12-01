@@ -49,6 +49,7 @@ import {
   REPORTS_DEFINITIONS_DATE,
   REPORTS_DEFINITIONS_VERSION,
 } from "@/lib/reports-definitions";
+import { ReportDefinitionsAccordion } from "@/components/admin/report-definitions-accordion";
 import { fmtDate } from "@/lib/display-dates";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/friendly-error";
@@ -300,6 +301,15 @@ function ReportsPage() {
         : "real accounts";
   const data = analytics.data,
     canDownload = !!o && roleCan(o.role, "download_raw_data") && !busy;
+  // "the previous 30 days" — how the summary sentences name the comparison period.
+  const periodDays = period
+    ? Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86400000) + 1
+    : 0;
+  const comparedWith = !period?.prior
+    ? null
+    : filters.compare === "last_month"
+      ? "the same period last month"
+      : `the previous ${periodDays} ${periodDays === 1 ? "day" : "days"}`;
   const actions: ReportActions = {
     onPeople: openPeople,
     onDownload: downloadSection,
@@ -316,6 +326,7 @@ function ReportsPage() {
           panel && (
             <OverviewPanels
               {...panel}
+              comparedWith={comparedWith}
               {...(north.data ? { north: north.data } : {})}
               {...(previousNorth.data ? { previousNorth: previousNorth.data } : {})}
             />
@@ -437,8 +448,7 @@ function ReportsPage() {
                 {period
                   ? `${fmtDate(period.from)} – ${fmtDate(period.to)}${period.prior ? ` vs ${fmtDate(period.prior.from)} – ${fmtDate(period.prior.to)}` : ""}`
                   : "Choose valid dates"}{" "}
-                · {scope.charAt(0).toUpperCase() + scope.slice(1)} · South African time · Sign-ins
-                recorded since {fmtDate(o.first_login)}
+                · {scope.charAt(0).toUpperCase() + scope.slice(1)}
               </>
             }
           />
@@ -504,20 +514,7 @@ function ReportsPage() {
               ))}
             </ReportActionsProvider>
           )}
-          <section className="report-definitions" id="report-definitions">
-            <h2>Definitions and data dictionary</h2>
-            <p className="report-meta my-3">
-              {REPORTS_DEFINITIONS_VERSION} · {REPORTS_DEFINITIONS_DATE}
-            </p>
-            <dl className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
-              {Object.entries(REPORTS_DEFINITIONS).map(([key, d]) => (
-                <div key={key}>
-                  <dt className="font-semibold">{d.title}</dt>
-                  <dd className="report-meta mt-1">{d.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <ReportDefinitionsAccordion />
         </>
       )}
     </div>

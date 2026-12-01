@@ -13,7 +13,14 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Drill, MetricCards, ReportPanel, type PanelProps } from "./reports-analytics-panels";
+import {
+  Drill,
+  MetricCards,
+  ReportEmpty,
+  ReportPanel,
+  type PanelProps,
+} from "./reports-analytics-panels";
+import { fmtRand } from "@/lib/reports-format";
 import {
   AWAITING_SHEET,
   OFFER_GROUP_LABEL,
@@ -23,8 +30,7 @@ import {
 import { fmtDate } from "@/lib/display-dates";
 
 const monthLabel = (month: string) => fmtDate(`${month}-01T12:00:00Z`).replace(/^\d+ /, "");
-const rand = (n: number) =>
-  `R ${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const rand = fmtRand;
 const TYPE_LABEL = { agency_staff: "Agency staff", talent: "Talent", trusted_contact: "" };
 
 /** Business: places used, offer groups and free periods ending by month. */
@@ -33,9 +39,19 @@ export function BusinessOffersPanel({ data: d }: PanelProps) {
   return (
     <ReportPanel
       title="Launch offers"
-      description="First group places, Founding Members and free periods, from registration dates."
+      description="First group places, Founding Members and free periods."
       definition="launch_offers"
       section="business_offers"
+      notes={
+        <p>
+          {o.config
+            ? `First group places count from ${fmtDate(`${o.config.founding_from}T12:00:00Z`)}. Accounts registered before that date do not take a place. `
+            : ""}
+          An agency is one account and opens its staff in People, so the number of people can differ
+          from the number of accounts.
+          {o.config?.sheet_imported ? "" : ` Founding Member status: ${AWAITING_SHEET}.`}
+        </p>
+      }
     >
       <h3>Places used</h3>
       <MetricCards metrics={o.places} group="Launch offers" comparison={false} />
@@ -45,19 +61,13 @@ export function BusinessOffersPanel({ data: d }: PanelProps) {
       <MetricCards metrics={o.free} group="Launch offers" comparison={false} />
       <h3 className="mt-5">Free periods ending by month</h3>
       <FreePeriodMonths data={d} />
-      <p className="report-meta mt-3">
-        {o.config
-          ? `First group places count from ${fmtDate(`${o.config.founding_from}T12:00:00Z`)}. Accounts registered before that date do not take a place. `
-          : ""}
-        An agency is one account and opens its staff in People, so the number of people can differ
-        from the number of accounts.
-        {o.config?.sheet_imported ? "" : ` Founding Member status: ${AWAITING_SHEET}.`}
-      </p>
     </ReportPanel>
   );
 }
 /** Accounts whose free period ends in each month, with the monthly revenue that starts then. */
 export function FreePeriodMonths({ data: d }: PanelProps) {
+  if (d.offers.months.length === 0)
+    return <ReportEmpty>No account holds a launch offer for these filters yet.</ReportEmpty>;
   return (
     <div className="report-table-scroll">
       <table>
@@ -88,11 +98,6 @@ export function FreePeriodMonths({ data: d }: PanelProps) {
               </td>
             </tr>
           ))}
-          {d.offers.months.length === 0 && (
-            <tr>
-              <td colSpan={5}>No account holds a launch offer for these filters yet.</td>
-            </tr>
-          )}
         </tbody>
       </table>
     </div>
@@ -193,6 +198,8 @@ const change = (n: number | null) =>
 /** Engagement: AI document filing usage. Usage only, never contents or suggestions. */
 export function AiUsagePanel({ data: d }: PanelProps) {
   const ai = d.ai;
+  // Nothing requested in this period or the one before it: one calm line, not tables of zeros.
+  const unused = ai.profiles.every((r) => r.total === 0 && !r.previous);
   const [type, setType] = useState("all"),
     [agency, setAgency] = useState("all"),
     [sort, setSort] = useState<SortKey>("total"),
@@ -244,243 +251,255 @@ export function AiUsagePanel({ data: d }: PanelProps) {
   return (
     <ReportPanel
       title="AI usage"
-      description="AI document filing: who uses it and how it performs. Usage only — never document contents or what the AI suggested."
+      description="Who uses AI document filing and how it performs."
       definition="ai_usage"
       section="engagement_ai"
+      notes={
+        <p>
+          Usage only — never document contents or what the AI suggested. AI document filing is
+          recorded from {fmtDate(`${ai.started}T12:00:00Z`)}. Agency totals count analyses requested
+          by that agency’s staff. Unavailable analyses are included in the period total and listed
+          in the download.
+        </p>
+      }
     >
-      <MetricCards metrics={ai.metrics} group="AI usage" />
-      <h3 className="mt-5">Analyses per week</h3>
-      <div className="report-chart-legend">
-        <span className="report-legend-bar" />
-        Documents analysed
-        <span className="report-legend-line" />
-        Completed
-      </div>
-      <div className="report-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={ai.weeks} margin={{ top: 25, right: 15, bottom: 10, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--report-divider)" />
-            <XAxis
-              dataKey="label"
-              tick={{ fill: "var(--report-muted)", fontSize: 12 }}
-              minTickGap={30}
-            />
-            <YAxis
-              allowDecimals={false}
-              tick={{ fill: "var(--report-muted)", fontSize: 12 }}
-              width={30}
-            />
-            <Tooltip
-              contentStyle={{
-                background: "var(--report-surface)",
-                borderColor: "var(--report-border)",
-                color: "var(--report-ink)",
-              }}
-            />
-            <Bar
-              dataKey="analysed"
-              name="Documents analysed"
-              fill="var(--report-bar)"
-              maxBarSize={34}
-              radius={[3, 3, 0, 0]}
-            >
-              <LabelList
-                dataKey="analysed"
-                position="top"
-                fill="var(--report-muted)"
-                fontSize={12}
-              />
-            </Bar>
-            <Line
-              dataKey="completed"
-              name="Completed"
-              type="linear"
-              stroke="var(--report-down)"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-      <details className="report-trend-data">
-        <summary>View chart values</summary>
-        <div className="report-table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Week starting</th>
-                <th>Documents analysed</th>
-                <th>Completed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ai.weeks.map((w) => (
-                <tr key={w.from}>
-                  <td>{w.label}</td>
-                  <td>
-                    <Drill people={w.people} label={`AI analyses · week of ${w.label}`}>
-                      {w.analysed}
-                    </Drill>
-                  </td>
-                  <td>{w.completed}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {unused ? <ReportEmpty>No AI use in this period.</ReportEmpty> : detail()}
+    </ReportPanel>
+  );
+  function detail() {
+    return (
+      <>
+        <MetricCards metrics={ai.metrics} group="AI usage" />
+        <h3 className="mt-5">Analyses per week</h3>
+        <div className="report-chart-legend">
+          <span className="report-legend-bar" />
+          Documents analysed
+          <span className="report-legend-line" />
+          Completed
         </div>
-      </details>
-      <h3 className="mt-5">Results</h3>
-      <MetricCards metrics={ai.results} group="AI results" comparison={false} />
-      <h3 className="mt-5">How suggestions were used</h3>
-      <MetricCards metrics={ai.outcomes} group="AI suggestions" comparison={false} />
-      <h3 className="mt-5">AI use by profile</h3>
-      <div className="report-chart-controls">
-        <label>
-          Account type
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="all">All account types</option>
-            <option value="agency_staff">Agency staff</option>
-            <option value="talent">Talent</option>
-          </select>
-        </label>
-        <label>
-          Agency
-          <select value={agency} onChange={(e) => setAgency(e.target.value)}>
-            <option value="all">All agencies</option>
-            {agencies.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="report-table-scroll">
-        <table className="report-ai-table">
-          <thead>
-            <tr>
-              {PROFILE_COLUMNS.map((c, i) => (
-                <th
-                  key={c.key}
-                  aria-sort={sort === c.key ? (descending ? "descending" : "ascending") : undefined}
-                >
-                  <Button
-                    variant="ghost"
-                    className="report-sort"
-                    onClick={() => {
-                      setDescending(sort === c.key ? !descending : c.key !== "name");
-                      setSort(c.key);
-                    }}
-                  >
-                    {c.label}
-                    {sort === c.key && (descending ? <ArrowDown /> : <ArrowUp />)}
-                  </Button>
-                  {i === 0 && <span className="sr-only"> (select a profile for use by month)</span>}
-                </th>
-              ))}
-              <th>AI filing</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.person_id}>
-                {PROFILE_COLUMNS.map((c) => (
-                  <td key={c.key}>{cell(r, c.key)}</td>
-                ))}
-                <td>{r.enabled === null ? "Not recorded" : r.enabled ? "On" : "Off"}</td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={PROFILE_COLUMNS.length + 1}>No profiles match these filters.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <p className="report-meta mt-2">
-        Select a profile to see their AI use by month. Unavailable analyses are included in the
-        period total and listed in the download.
-      </p>
-      <h3 className="mt-5">AI use by agency</h3>
-      <div className="report-table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Agency</th>
-              <th>Period total</th>
-              <th>Previous period</th>
-              <th>Change</th>
-              <th>Completed</th>
-              <th>Failed</th>
-              <th>Skipped</th>
-              <th>Last AI use</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ai.agencies.map((a) => (
-              <tr key={a.id}>
-                <td>{a.name.trim()}</td>
-                <td>
-                  <Drill people={a.people} label={`AI use · ${a.name.trim()}`}>
-                    {a.total}
-                  </Drill>
-                </td>
-                <td>{a.previous ?? "No comparison"}</td>
-                <td>{change(a.change)}</td>
-                <td>{a.completed}</td>
-                <td>{a.failed}</td>
-                <td>{a.skipped}</td>
-                <td>{a.last_use ? fmtDate(a.last_use) : "Never"}</td>
-              </tr>
-            ))}
-            {ai.agencies.length === 0 && (
-              <tr>
-                <td colSpan={8}>No agencies match these filters.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <p className="report-meta mt-3">
-        AI document filing is recorded from {fmtDate(`${ai.started}T12:00:00Z`)}. Agency totals
-        count analyses requested by that agency’s staff.
-      </p>
-      <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogTitle>{open?.name} · AI use by month</DialogTitle>
-          <DialogDescription>
-            Since {fmtDate(`${ai.started}T12:00:00Z`)}. One analysis is one document; retries count
-            once.
-          </DialogDescription>
+        <div className="report-chart">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={ai.weeks} margin={{ top: 25, right: 15, bottom: 10, left: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--report-divider)" />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: "var(--report-muted)", fontSize: 12 }}
+                minTickGap={30}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fill: "var(--report-muted)", fontSize: 12 }}
+                width={30}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--report-surface)",
+                  borderColor: "var(--report-border)",
+                  color: "var(--report-ink)",
+                }}
+              />
+              <Bar
+                dataKey="analysed"
+                name="Documents analysed"
+                fill="var(--report-bar)"
+                maxBarSize={34}
+                radius={[3, 3, 0, 0]}
+              >
+                <LabelList
+                  dataKey="analysed"
+                  position="top"
+                  fill="var(--report-muted)"
+                  fontSize={12}
+                />
+              </Bar>
+              <Line
+                dataKey="completed"
+                name="Completed"
+                type="linear"
+                stroke="var(--report-down)"
+                strokeWidth={2}
+                dot={{ r: 3 }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+        <details className="report-trend-data">
+          <summary>View chart values</summary>
           <div className="report-table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Month</th>
-                  <th>Analysed</th>
+                  <th>Week starting</th>
+                  <th>Documents analysed</th>
                   <th>Completed</th>
-                  <th>Failed</th>
-                  <th>Unavailable</th>
-                  <th>Skipped</th>
                 </tr>
               </thead>
               <tbody>
-                {open?.months.map((m) => (
-                  <tr key={m.month}>
-                    <td>{monthLabel(m.month)}</td>
-                    <td>{m.total}</td>
-                    <td>{m.completed}</td>
-                    <td>{m.failed}</td>
-                    <td>{m.unavailable}</td>
-                    <td>{m.skipped}</td>
+                {ai.weeks.map((w) => (
+                  <tr key={w.from}>
+                    <td>{w.label}</td>
+                    <td>
+                      <Drill people={w.people} label={`AI analyses · week of ${w.label}`}>
+                        {w.analysed}
+                      </Drill>
+                    </td>
+                    <td>{w.completed}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </DialogContent>
-      </Dialog>
-    </ReportPanel>
-  );
+        </details>
+        <h3 className="mt-5">Results</h3>
+        <MetricCards metrics={ai.results} group="AI results" comparison={false} />
+        <h3 className="mt-5">How suggestions were used</h3>
+        <MetricCards metrics={ai.outcomes} group="AI suggestions" comparison={false} />
+        <h3 className="mt-5">AI use by profile</h3>
+        <div className="report-chart-controls">
+          <label>
+            Account type
+            <select value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="all">All account types</option>
+              <option value="agency_staff">Agency staff</option>
+              <option value="talent">Talent</option>
+            </select>
+          </label>
+          <label>
+            Agency
+            <select value={agency} onChange={(e) => setAgency(e.target.value)}>
+              <option value="all">All agencies</option>
+              {agencies.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="report-table-scroll">
+          <table className="report-ai-table">
+            <thead>
+              <tr>
+                {PROFILE_COLUMNS.map((c, i) => (
+                  <th
+                    key={c.key}
+                    aria-sort={
+                      sort === c.key ? (descending ? "descending" : "ascending") : undefined
+                    }
+                  >
+                    <Button
+                      variant="ghost"
+                      className="report-sort"
+                      onClick={() => {
+                        setDescending(sort === c.key ? !descending : c.key !== "name");
+                        setSort(c.key);
+                      }}
+                    >
+                      {c.label}
+                      {sort === c.key && (descending ? <ArrowDown /> : <ArrowUp />)}
+                    </Button>
+                    {i === 0 && (
+                      <span className="sr-only"> (select a profile for use by month)</span>
+                    )}
+                  </th>
+                ))}
+                <th>AI filing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.person_id}>
+                  {PROFILE_COLUMNS.map((c) => (
+                    <td key={c.key}>{cell(r, c.key)}</td>
+                  ))}
+                  <td>{r.enabled === null ? "Not recorded" : r.enabled ? "On" : "Off"}</td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={PROFILE_COLUMNS.length + 1}>No profiles match these filters.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="report-meta mt-2">Select a profile to see their AI use by month.</p>
+        <h3 className="mt-5">AI use by agency</h3>
+        <div className="report-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Agency</th>
+                <th>Period total</th>
+                <th>Previous period</th>
+                <th>Change</th>
+                <th>Completed</th>
+                <th>Failed</th>
+                <th>Skipped</th>
+                <th>Last AI use</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ai.agencies.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.name.trim()}</td>
+                  <td>
+                    <Drill people={a.people} label={`AI use · ${a.name.trim()}`}>
+                      {a.total}
+                    </Drill>
+                  </td>
+                  <td>{a.previous ?? "No comparison"}</td>
+                  <td>{change(a.change)}</td>
+                  <td>{a.completed}</td>
+                  <td>{a.failed}</td>
+                  <td>{a.skipped}</td>
+                  <td>{a.last_use ? fmtDate(a.last_use) : "Never"}</td>
+                </tr>
+              ))}
+              {ai.agencies.length === 0 && (
+                <tr>
+                  <td colSpan={8}>No agencies match these filters.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto">
+            <DialogTitle>{open?.name} · AI use by month</DialogTitle>
+            <DialogDescription>
+              Since {fmtDate(`${ai.started}T12:00:00Z`)}. One analysis is one document; retries
+              count once.
+            </DialogDescription>
+            <div className="report-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Analysed</th>
+                    <th>Completed</th>
+                    <th>Failed</th>
+                    <th>Unavailable</th>
+                    <th>Skipped</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {open?.months.map((m) => (
+                    <tr key={m.month}>
+                      <td>{monthLabel(m.month)}</td>
+                      <td>{m.total}</td>
+                      <td>{m.completed}</td>
+                      <td>{m.failed}</td>
+                      <td>{m.unavailable}</td>
+                      <td>{m.skipped}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
 }
