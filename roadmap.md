@@ -176,3 +176,8 @@ Still open (waits on the product owner / email setup):
 - [x] F: verify as Owner with Test accounts, clean up, type-check/lint/tests/build
 - [x] G: leaving an agency — moves to Free that day, uploads paused over storage (any plan), notice + held email, "Left agency on / Moved to Free on / Uploads paused" in People, Overview, Agencies, Allowance use dataset
 - [ ] To check after email setup / as a talent: the plan card and paused-uploads notice on screen as a Test talent (rules verified in the database); live sending of held messages
+
+## Database clean-ups (7 Dec)
+- [x] POPIA: erase remaining talent ID number / tax number / provisional-taxpayer values (migration 0051); no code reads or writes them
+- [ ] Drop the three talent_profiles columns and the talent_profiles branch of talent_registration_privacy_guard + trigger talent_profile_no_id_number — waits on Settings → Agent permissions allowing breaking database changes
+- [ ] Drop agency_talent_folders_backup_20261023, folder_catalogue_subfolders_backup_20261023, tsd_folder_backup_20261023, folder_rename_migration_log, folder_taxonomy_rename_log, and first the two functions that read the logs (rollback_folder_rename_batch, rollback_folder_taxonomy_rename) — waits on the same permission; no app code, view, trigger or policy on other tables refers to them
