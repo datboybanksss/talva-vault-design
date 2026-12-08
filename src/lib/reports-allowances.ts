@@ -39,8 +39,15 @@ const LimitEvent = z.object({
   plan: z.string().nullable(),
   at: z.string(),
 });
-export const AllowanceHistory = z.object({ cycles: z.array(Cycle), events: z.array(LimitEvent) });
+export const AllowanceHistory = z.object({
+  cycles: z.array(Cycle),
+  events: z.array(LimitEvent),
+  /** Each use of an allowance with the plan the person was on at that moment. */
+  usage: z.array(LimitEvent).default([]),
+});
 export type AllowanceHistoryType = z.infer<typeof AllowanceHistory>;
+/** As supplied: `usage` may be left out and reads as empty. */
+export type AllowanceHistoryInput = z.input<typeof AllowanceHistory>;
 
 const LIMIT_KIND: Record<string, string> = {
   limit_storage: "Storage",
@@ -72,7 +79,7 @@ export function allowanceSummary(input: {
   /** Registered people in the People list for the section filters. */
   users: ReportsPerson[];
   agencies: { id: string; name: string }[];
-  history: AllowanceHistoryType;
+  history: AllowanceHistoryInput;
   from: string;
   to: string;
 }) {
@@ -136,8 +143,19 @@ export function allowanceSummary(input: {
       helper: "Plus storage or AI above the fair-use level; never blocked",
     },
   ];
+  // Use is reported under the plan recorded when it happened, not the plan held today.
+  const cycleUse = (input.history.usage ?? []).flatMap((e) => {
+    const p = talent.find((t) => t.person_id === e.person_id);
+    return p?.cycle_start && e.at >= p.cycle_start && (!p.cycle_end || e.at <= p.cycle_end)
+      ? [{ ...e, plan: e.plan ?? p.plan ?? null }]
+      : [];
+  });
+  const usedOn = (plan: string, kind: string) =>
+    cycleUse.filter((e) => e.plan === plan && e.kind === kind);
   const plans = PLAN_KEYS.map((plan) => {
-    const rows = talent.filter((p) => p.plan === plan);
+    const rows = talent.filter((p) => p.plan === plan),
+      shares = usedOn(plan, "personal_share"),
+      ai = usedOn(plan, "ai_document");
     return {
       plan,
       label: planLabel(plan),
@@ -145,10 +163,10 @@ export function allowanceSummary(input: {
       launch_plus: ids(rows.filter((p) => p.plan_source === "launch")),
       near: ids(rows.filter((p) => (p.allowance_near ?? []).length > 0)),
       at: ids(rows.filter((p) => (p.allowance_at ?? []).length > 0)),
-      shares: sum(rows, "shares_used"),
-      shares_people: ids(rows.filter((p) => (p.shares_used ?? 0) > 0)),
-      ai: sum(rows, "ai_cycle_used"),
-      ai_people: ids(rows.filter((p) => (p.ai_cycle_used ?? 0) > 0)),
+      shares: shares.length,
+      shares_people: unique(shares.map((e) => e.person_id)),
+      ai: ai.length,
+      ai_people: unique(ai.map((e) => e.person_id)),
       flagged: ids(rows.filter(fairUseFlag)),
     };
   });

@@ -36,23 +36,46 @@ export function ReportDefinition({
       >
         <Info />
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{d.title}</DialogTitle>
-            <DialogDescription>
-              {REPORTS_DEFINITIONS_VERSION} · {REPORTS_DEFINITIONS_DATE}
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm leading-relaxed">{d.text}</p>
-          {notes && (
-            <div className="report-definition-notes">
-              <h3>About this section</h3>
-              {notes}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ReportDefinitionDialog
+        definition={definition}
+        open={open}
+        onOpenChange={setOpen}
+        {...(notes ? { notes } : {})}
+      />
     </>
+  );
+}
+
+/** The definition dialog on its own, for controls that open it themselves (a section menu). */
+export function ReportDefinitionDialog({
+  definition,
+  notes,
+  open,
+  onOpenChange,
+}: {
+  definition: ReportDefinitionKey;
+  notes?: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const d = REPORTS_DEFINITIONS[definition];
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{d.title}</DialogTitle>
+          <DialogDescription>
+            {REPORTS_DEFINITIONS_VERSION} · {REPORTS_DEFINITIONS_DATE}
+          </DialogDescription>
+        </DialogHeader>
+        <p className="text-sm leading-relaxed">{d.text}</p>
+        {notes && (
+          <div className="report-definition-notes">
+            <h3>About this section</h3>
+            {notes}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

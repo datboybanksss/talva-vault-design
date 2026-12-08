@@ -8,8 +8,12 @@ export const REPORT_TABS = [
   "people",
   "business",
   "exports",
-  "launch",
 ] as const;
+/** The report itself; People and Data exports sit apart as "Explore data". */
+export const REPORT_PRIMARY_TABS = ["overview", "growth", "engagement", "agencies", "business"] as const;
+export const REPORT_EXPLORE_TABS = ["people", "exports"] as const;
+/** Print order: the five report tabs, then a People summary. */
+export const REPORT_PRINT_TABS = [...REPORT_PRIMARY_TABS, "people"] as const;
 export const REPORT_TAB_LABELS = {
   overview: "Overview",
   growth: "Growth",
@@ -18,7 +22,6 @@ export const REPORT_TAB_LABELS = {
   people: "People",
   business: "Business",
   exports: "Data exports",
-  launch: "Launch admin",
 };
 export const REPORT_ROLES = ["owner", "operations", "analyst", "viewer"] as const;
 export const REPORT_ROLE_LABELS = {

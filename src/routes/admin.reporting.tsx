@@ -1,14 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Printer, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportsFilterBar } from "@/components/admin/reports-filter-bar";
 import { ReportsPeople } from "@/components/admin/reports-people";
-import { LaunchReports } from "@/components/admin/launch-reports";
 import { ReportsDataExports } from "@/components/admin/reports-data-exports";
 import {
   OverviewPanels,
@@ -22,6 +21,9 @@ import {
 import {
   REPORT_TABS,
   REPORT_TAB_LABELS,
+  REPORT_PRIMARY_TABS,
+  REPORT_EXPLORE_TABS,
+  REPORT_PRINT_TABS,
   ReportFilters,
   reportDefaults,
   reportPeriod,
@@ -39,10 +41,10 @@ import {
   exportReportSection,
   exportInvestorPack,
 } from "@/lib/reports-analytics.functions";
-import { DATASETS, type SectionId } from "@/lib/reports-analytics";
-import { LaunchPlacesPanel } from "@/components/admin/reports-offer-ai-panels";
-import { LaunchSheetPanel } from "@/components/admin/reports-launch-sheet";
-import { PlanSettings } from "@/components/admin/plan-settings";
+import { DATASETS, SECTION_IDS, type SectionId } from "@/lib/reports-analytics";
+import { ReportsDrillPanel, type ReportDrill } from "@/components/admin/reports-drill-panel";
+import { ReportSkeleton } from "@/components/admin/report-skeleton";
+import { useStackedTables } from "@/hooks/use-stacked-tables";
 import { downloadReportTables } from "@/lib/reports-export-browser";
 import {
   REPORTS_DEFINITIONS,
@@ -113,7 +115,10 @@ function ReportsPage() {
     sectionFn = useServerFn(exportReportSection),
     evidenceFn = useServerFn(exportReportsEvidence),
     investorFn = useServerFn(exportInvestorPack);
-  const [printing, setPrinting] = useState(false);
+  const [printing, setPrinting] = useState(false),
+    [drill, setDrill] = useState<ReportDrill | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useStackedTables(root);
   const [busy, setBusy] = useState(false),
     [fullHistory, setFullHistory] = useState(false);
   const options = useQuery({
@@ -207,8 +212,13 @@ function ReportsPage() {
       }),
     });
   }
-  function openPeople(ids: string[], label: string) {
+  /** A figure opens its people beside the report; the page, tab and filters stay as they are. */
+  function showPeople(ids: string[], label: string) {
+    setDrill({ ids: [...new Set(ids)], label, realOnly: tab === "business" });
+  }
+  function openPeople({ ids, label, realOnly }: ReportDrill) {
     const people = [...new Set(ids)];
+    setDrill(null);
     void navigate({
       search: (prev) => ({
         ...prev,
@@ -216,7 +226,7 @@ function ReportsPage() {
         people: people.length ? people : ["no-matching-people"],
         drill: label,
         // Business always reports real accounts, so its people are opened in that scope.
-        accounts: tab === "business" ? "real" : prev.accounts,
+        accounts: realOnly ? "real" : prev.accounts,
         stage: "all",
         activity: "all",
         offer: "all",
@@ -277,6 +287,16 @@ function ReportsPage() {
       await downloadReportTables([table], "csv");
     }, "This section could not be downloaded.");
   }
+  /** The one visible download on a report tab: every section of that tab, as CSV files. */
+  function downloadTab() {
+    if (!input) return;
+    const sections = SECTION_IDS.filter((id) => id.startsWith(`${tab}_`));
+    void run(async () => {
+      const tables = [];
+      for (const section of sections) tables.push(await sectionFn({ data: { ...input, section } }));
+      await downloadReportTables(tables, "csv", tables.length > 1);
+    }, "This tab could not be downloaded.");
+  }
   function downloadInvestorPack() {
     if (!o?.first_date) return;
     const firstDate = o.first_date;
@@ -311,9 +331,10 @@ function ReportsPage() {
       ? "the same period last month"
       : `the previous ${periodDays} ${periodDays === 1 ? "day" : "days"}`;
   const actions: ReportActions = {
-    onPeople: openPeople,
+    onPeople: showPeople,
     onDownload: downloadSection,
     onTab: openTab,
+    onAccounts: (accounts) => change({ ...filters, accounts, agencies: [] }),
     onInvestorPack: downloadInvestorPack,
     canDownload,
     canManageSpend: !!o && roleCan(o.role, "manage_spend"),
@@ -327,6 +348,7 @@ function ReportsPage() {
             <OverviewPanels
               {...panel}
               comparedWith={comparedWith}
+              fewReal={filters.accounts === "real" && panel.data.total_users < 5}
               {...(north.data ? { north: north.data } : {})}
               {...(previousNorth.data ? { previousNorth: previousNorth.data } : {})}
             />
@@ -369,34 +391,27 @@ function ReportsPage() {
             />
           )
         );
-      case "launch":
-        return (
-          <LaunchReports
-            places={
-              panel ? (
-                <>
-                  <LaunchPlacesPanel {...panel} />
-                  <LaunchSheetPanel role={o.role} />
-                  <PlanSettings />
-                </>
-              ) : (
-                <p role="status" className="report-meta py-4">
-                  Loading launch offer places…
-                </p>
-              )
-            }
-            from={period.from}
-            to={period.to}
-            filters={filters}
-            role={o.role}
-            asOf={o.as_of}
-          />
-        );
     }
   }
   const panel = data ? { data } : null;
+  const isReportTab = REPORT_PRIMARY_TABS.some((t) => t === tab);
+  const filterSummary = period
+    ? `${fmtDate(period.from)} – ${fmtDate(period.to)}${period.prior ? ` vs ${fmtDate(period.prior.from)} – ${fmtDate(period.prior.to)}` : ""} · ${scope.charAt(0).toUpperCase() + scope.slice(1)}`
+    : "Choose valid dates";
+  // Launch admin moved to Settings; old links still arrive here.
+  if (search.tab === "launch") return <Navigate to="/admin/launch-admin" replace />;
+  const tabButton = (t: (typeof REPORT_TABS)[number]) => (
+    <Button
+      key={t}
+      variant="ghost"
+      aria-current={tab === t ? "page" : undefined}
+      onClick={() => openTab(t)}
+    >
+      {REPORT_TAB_LABELS[t]}
+    </Button>
+  );
   return (
-    <div className="reports-foundation">
+    <div className="reports-foundation" ref={root}>
       <header className="report-page-head">
         <div>
           <h1>Reports</h1>
@@ -407,15 +422,16 @@ function ReportsPage() {
         </div>
         <div className="report-header-right">
           <p className="report-meta">
-            {o
-              ? `Data refreshed today, ${new Date(o.as_of).toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg", hour: "2-digit", minute: "2-digit" })}`
-              : "Loading latest data…"}
+            {o &&
+              `Data refreshed today, ${new Date(o.as_of).toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg", hour: "2-digit", minute: "2-digit" })}`}
           </p>
           <div>
-            <Button variant="outline" onClick={() => openTab("exports")}>
-              <Download />
-              Download raw data
-            </Button>
+            {isReportTab && (
+              <Button variant="outline" disabled={!canDownload || !input} onClick={downloadTab}>
+                <Download />
+                Download CSV
+              </Button>
+            )}
             <Button disabled={printing} onClick={() => setPrinting(true)}>
               <Printer />
               Print or save PDF
@@ -423,11 +439,7 @@ function ReportsPage() {
           </div>
         </div>
       </header>
-      {options.isPending && (
-        <p role="status" className="report-meta">
-          Checking Reports access…
-        </p>
-      )}
+      {options.isPending && <ReportSkeleton label="Opening Reports" />}
       {options.isError && (
         <div className="flex flex-wrap gap-3 py-6">
           <p>Reports could not be opened. Please retry.</p>
@@ -443,14 +455,6 @@ function ReportsPage() {
             filters={filters}
             options={o}
             onChange={change}
-            summary={
-              <>
-                {period
-                  ? `${fmtDate(period.from)} – ${fmtDate(period.to)}${period.prior ? ` vs ${fmtDate(period.prior.from)} – ${fmtDate(period.prior.to)}` : ""}`
-                  : "Choose valid dates"}{" "}
-                · {scope.charAt(0).toUpperCase() + scope.slice(1)}
-              </>
-            }
           />
           <div className="report-print-summary">
             <p>
@@ -476,28 +480,22 @@ function ReportsPage() {
               {fmtDate(o.as_of)}.
             </p>
           </div>
-          <nav className="report-tabs" aria-label="Reports tabs">
-            {REPORT_TABS.map((t) => (
-              <Button
-                key={t}
-                variant="ghost"
-                aria-current={tab === t ? "page" : undefined}
-                onClick={() => openTab(t)}
-              >
-                {REPORT_TAB_LABELS[t]}
-              </Button>
-            ))}
-          </nav>
+          <div className="report-sticky">
+            <nav className="report-tabs" aria-label="Reports tabs">
+              {REPORT_PRIMARY_TABS.map(tabButton)}
+              <div className="report-tabs-explore" role="group" aria-label="Explore data">
+                <span className="report-tabs-label">Explore data</span>
+                {REPORT_EXPLORE_TABS.map(tabButton)}
+              </div>
+            </nav>
+            <p className="report-sticky-summary">{filterSummary}</p>
+          </div>
           {!period ? (
             <p>Choose valid reporting dates.</p>
           ) : (
             <ReportActionsProvider value={actions}>
-              {analytics.isPending && (printing || (tab !== "people" && tab !== "launch")) && (
-                <p role="status" className="report-meta py-8">
-                  Loading historical figures…
-                </p>
-              )}
-              {analytics.isError && (printing || (tab !== "people" && tab !== "launch")) && (
+              {analytics.isPending && (printing || tab !== "people") && <ReportSkeleton />}
+              {analytics.isError && (printing || tab !== "people") && (
                 <div className="flex flex-wrap gap-3 py-6">
                   <p>Historical figures could not be loaded.</p>
                   <Button variant="outline" onClick={() => void analytics.refetch()}>
@@ -506,12 +504,22 @@ function ReportsPage() {
                   </Button>
                 </div>
               )}
-              {(printing ? REPORT_TABS : [tab]).map((t) => (
+              {(printing ? REPORT_PRINT_TABS : [tab]).map((t) => (
                 <section key={t} className="report-print-section" data-report-tab={t}>
                   {printing && <h2 className="report-print-title">{REPORT_TAB_LABELS[t]}</h2>}
                   {renderTab(t)}
                 </section>
               ))}
+              <ReportsDrillPanel
+                drill={drill}
+                filters={sectionFilters}
+                from={period.from}
+                to={period.to}
+                asOf={o.as_of}
+                role={o.role}
+                onClose={() => setDrill(null)}
+                onOpenPeople={openPeople}
+              />
             </ReportActionsProvider>
           )}
           <ReportDefinitionsAccordion />

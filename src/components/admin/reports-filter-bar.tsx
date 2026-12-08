@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   Copy,
   Filter,
@@ -20,6 +20,14 @@ import { deleteReportView, listReportViews, saveReportView } from "@/lib/reports
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/friendly-error";
 /** The filters kept behind "More filters"; Period, Compare with and Accounts always show. */
+/** The quick period choices; other saved periods still open from a link or a saved view. */
+const PERIODS = [
+  { value: "7d", label: "7 days" },
+  { value: "30d", label: "30 days" },
+  { value: "month", label: "This month" },
+  { value: "launch", label: "Since launch" },
+  { value: "custom", label: "Custom" },
+] as const;
 const MORE_KEYS = ["account_type", "agencies", "talent", "source", "joined", "status"] as const;
 type Options = {
   agencies: { id: string; name: string; is_test?: boolean }[];
@@ -29,12 +37,10 @@ export function ReportsFilterBar({
   filters: f,
   options,
   onChange,
-  summary,
 }: {
   filters: ReportsFilters;
   options: Options;
   onChange: (f: ReportsFilters) => void;
-  summary: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false),
     [more, setMore] = useState(false),
@@ -110,21 +116,25 @@ export function ReportsFilterBar({
           <Filter />
           Filters ({active})
         </Button>
-        <p className="report-meta">{summary}</p>
       </div>
       <div id="reports-global-filters" className={`${expanded ? "" : "max-md:hidden"}`}>
         <div className="report-filter-fields report-filter-primary">
-          {select("preset", "Period", [
-            { value: "7d", label: "Last 7 days" },
-            { value: "30d", label: "Last 30 days" },
-            { value: "90d", label: "Last 90 days" },
-            { value: "month", label: "This month" },
-            { value: "last_month", label: "Last month" },
-            { value: "launch", label: "Since launch" },
-            { value: "all", label: "All time" },
-            { value: "custom", label: "Custom" },
-          ])}
-          {select("compare", "Compare with", [
+          <div className="report-filter-label report-period-field">
+            Period
+            <div className="report-segment report-period" role="group" aria-label="Period">
+              {PERIODS.map((p) => (
+                <Button
+                  key={p.value}
+                  variant="ghost"
+                  aria-pressed={f.preset === p.value}
+                  onClick={() => change("preset", p.value)}
+                >
+                  {p.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          {select("compare", "Compare", [
             { value: "previous", label: "Previous equal period" },
             { value: "last_month", label: "Same period last month" },
             { value: "none", label: "None" },
@@ -168,17 +178,6 @@ export function ReportsFilterBar({
               </label>
             </>
           )}
-          <Button
-            variant="outline"
-            className="report-more-filters"
-            aria-expanded={more}
-            aria-controls="reports-more-filters"
-            onClick={() => setMore(!more)}
-          >
-            <SlidersHorizontal />
-            More filters ({moreActive} active)
-            <ChevronDown className={more ? "rotate-180" : ""} />
-          </Button>
         </div>
         <div
           id="reports-more-filters"
@@ -303,7 +302,17 @@ export function ReportsFilterBar({
         </div>
       </div>
       <footer className="report-filter-footer">
-        <p className="report-meta report-desktop-summary">{summary}</p>
+        <Button
+          variant="outline"
+          className="report-more-filters"
+          aria-expanded={more}
+          aria-controls="reports-more-filters"
+          onClick={() => setMore(!more)}
+        >
+          <SlidersHorizontal />
+          More filters ({moreActive} active)
+          <ChevronDown className={more ? "rotate-180" : ""} />
+        </Button>
         <div className="report-filter-actions">
           <Button variant="ghost" onClick={() => onChange(reportDefaults)}>
             <RotateCcw />

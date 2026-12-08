@@ -1,13 +1,25 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, Download, ArrowUp, ArrowDown, Minus, Columns3, Plus } from "lucide-react";
+import {
+  ChevronRight,
+  Download,
+  ArrowUp,
+  ArrowDown,
+  Minus,
+  Columns3,
+  Plus,
+  MoreHorizontal,
+  Info,
+  Users,
+  CircleCheck,
+  Circle,
+} from "lucide-react";
 import {
   ResponsiveContainer,
   ComposedChart,
   Bar,
-  Line,
   XAxis,
   YAxis,
   Tooltip,
@@ -19,7 +31,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ReportDefinition } from "./report-definition";
+import { ReportDefinitionDialog } from "./report-definition";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { describeChange, metricPolarity, trendWord } from "@/lib/reports-polarity";
 import {
   pct as ratio,
   channelLabel,
@@ -44,6 +63,8 @@ export type ReportActions = {
   onPeople: (ids: string[], label: string) => void;
   onDownload: (section: SectionId | "north_star") => void;
   onTab: (tab: "growth") => void;
+  /** Switches the Accounts filter (Real, Test, All). */
+  onAccounts: (accounts: "all") => void;
   onInvestorPack: () => void;
   canDownload: boolean;
   canManageSpend: boolean;
@@ -55,7 +76,14 @@ function useActions() {
   if (!actions) throw new Error("Report sections need their actions.");
   return actions;
 }
-export type PanelProps = { data: Analytics };
+/** The figures, plus what only the loader knows about the setup checklist. */
+export type PanelProps = { data: Analytics & { setup?: { email_connected: boolean } } };
+/** Collects the people behind every figure in one section, for its "View people". */
+const SectionPeople = createContext<Set<string> | null>(null);
+function useSectionPeople(people: string[]) {
+  const set = useContext(SectionPeople);
+  if (set) for (const id of people) set.add(id);
+}
 const FILE_TYPES: Record<string, string> = {
   "application/pdf": "PDF",
   "image/jpeg": "Photo (JPEG)",
@@ -87,6 +115,7 @@ export function Drill({
   className?: string;
 }) {
   const { onPeople } = useActions();
+  useSectionPeople(people);
   return (
     <Button
       variant="link"
@@ -123,6 +152,63 @@ export function ReportGroup({
 export function ReportEmpty({ children }: { children: ReactNode }) {
   return <p className="report-empty">{children}</p>;
 }
+/** One "Section options" menu per card: how it is calculated, its CSV and the people behind it. */
+export function SectionMenu({
+  title,
+  definition,
+  notes,
+  section,
+  people,
+}: {
+  title: string;
+  definition: ReportDefinitionKey;
+  notes?: ReactNode;
+  section?: SectionId | "north_star";
+  /** Read when the menu opens, so it holds everyone the section has rendered. */
+  people: () => string[];
+}) {
+  const { onDownload, onPeople, canDownload } = useActions();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="report-section-menu h-11 w-11 shrink-0"
+            aria-label={`Section options: ${title}`}
+            title="Section options"
+          >
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setOpen(true)}>
+            <Info />
+            How this is calculated
+          </DropdownMenuItem>
+          {section && (
+            <DropdownMenuItem disabled={!canDownload} onSelect={() => onDownload(section)}>
+              <Download />
+              Download CSV
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => onPeople(people(), `${title} · everyone in this section`)}>
+            <Users />
+            View people
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ReportDefinitionDialog
+        definition={definition}
+        open={open}
+        onOpenChange={setOpen}
+        {...(notes ? { notes } : {})}
+      />
+    </>
+  );
+}
 export function ReportPanel({
   title,
   description,
@@ -143,7 +229,9 @@ export function ReportPanel({
   notes?: ReactNode;
   children: ReactNode;
 }) {
-  const { onDownload, canDownload } = useActions();
+  // Rebuilt on every render of the section, then filled by the figures inside it.
+  const people = useRef(new Set<string>());
+  people.current = new Set<string>();
   return (
     <section className="report-card">
       <header className="report-section-head">
@@ -151,35 +239,71 @@ export function ReportPanel({
           <h2>{title}</h2>
           <p className="report-meta">{description}</p>
         </div>
-        <div className="report-head-actions">
-          <ReportDefinition definition={definition} {...(notes ? { notes } : {})} />
-          <Button
-            variant="ghost"
-            className="report-csv"
-            disabled={!canDownload}
-            onClick={() => onDownload(section)}
-          >
-            <Download />
-            Download CSV
-          </Button>
-        </div>
+        <SectionMenu
+          title={title}
+          definition={definition}
+          section={section}
+          people={() => [...people.current]}
+          {...(notes ? { notes } : {})}
+        />
       </header>
       {note && <p className="report-note">{note}</p>}
-      {children}
+      <SectionPeople.Provider value={people.current}>{children}</SectionPeople.Provider>
     </section>
   );
 }
-export function Comparison({ value, previous }: { value: number | string; previous?: number }) {
-  if (typeof value !== "number" || previous === undefined)
-    return <span className="report-change report-change-none">No comparison</span>;
-  const delta = Math.round((value - previous) * 10) / 10,
-    Icon = delta > 0 ? ArrowUp : delta < 0 ? ArrowDown : Minus;
+/** The change from the previous period. Nothing is shown when there is no previous value. */
+export function Comparison({
+  value,
+  previous,
+  label,
+  unit = "",
+}: {
+  value: number | string;
+  previous?: number;
+  /** The figure's name decides whether an increase is good or bad news. */
+  label: string;
+  unit?: string;
+}) {
+  if (typeof value !== "number" || previous === undefined) return null;
+  const c = describeChange(value, previous, metricPolarity(label), unit),
+    Icon = c.direction === "up" ? ArrowUp : c.direction === "down" ? ArrowDown : Minus;
   return (
-    <span
-      className={`report-change ${delta > 0 ? "report-change-up" : delta < 0 ? "report-change-down" : "report-change-flat"}`}
-    >
-      <Icon />
-      {delta === 0 ? "No change" : `${figure(Math.abs(delta))} vs previous`}
+    <span className={`report-change report-change-${c.tone}`} data-tone={c.tone}>
+      <Icon aria-hidden />
+      {c.text}
+      {c.tone !== "neutral" && (
+        <span className="report-change-meaning">
+          {c.tone === "better" ? "Better" : "Worse"}
+        </span>
+      )}
+    </span>
+  );
+}
+/** A small trend line with its meaning in words. */
+export function Sparkline({ series, unit }: { series: (number | null)[]; unit: string }) {
+  const word = trendWord(series);
+  if (!word) return null;
+  const known = series.flatMap((v, i) => (v === null ? [] : [{ v, i }])),
+    max = Math.max(...known.map((k) => k.v)),
+    min = Math.min(...known.map((k) => k.v)),
+    span = max - min || 1,
+    last = Math.max(1, series.length - 1),
+    points = known
+      .map((k) => `${(k.i / last) * 96 + 2},${22 - ((k.v - min) / span) * 18}`)
+      .join(" ");
+  return (
+    <span className="report-spark">
+      <svg viewBox="0 0 100 26" aria-hidden focusable="false">
+        <polyline points={points} />
+      </svg>
+      <span>
+        Trend: {word}
+        <span className="sr-only">
+          {" "}
+          over the last {series.length} {unit}
+        </span>
+      </span>
     </span>
   );
 }
@@ -187,18 +311,22 @@ const peopleWord = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 export function MetricCards({
   metrics,
   group = "",
-  comparison = true,
+  sparks,
+  sparkUnit = "weeks",
 }: {
   metrics: Metric[];
   group?: string;
-  comparison?: boolean;
+  /** One trend per metric, in the same order; headline cards only. */
+  sparks?: (number | null)[][];
+  sparkUnit?: string;
 }) {
   const { onPeople } = useActions();
+  useSectionPeople(metrics.flatMap((m) => m.people));
   return (
     <div className="report-kpi-grid">
-      {metrics.map((m) => {
+      {metrics.map((m, index) => {
         const numeric = typeof m.value === "number";
-        // Card order everywhere: title, big number, one context line, comparison chip.
+        // Card order everywhere: title, big number, one context line, comparison chip, trend.
         const context = [
           m.helper
             ? tidyPercents(m.helper)
@@ -215,6 +343,7 @@ export function MetricCards({
         ]
           .filter(Boolean)
           .join(" · ");
+        const spark = sparks?.[index];
         const body = (
           <>
             <span className="report-kpi-label">
@@ -230,12 +359,24 @@ export function MetricCards({
               {m.unit}
             </strong>
             <span className="report-meta">{context}</span>
-            {comparison && numeric && (
+            <span className="report-kpi-chips">
+              {m.status && (
+                <span
+                  className={`report-target report-target-${m.status.toLowerCase().replace(" ", "-")}`}
+                  title={m.target}
+                >
+                  {m.status}
+                  <span className="sr-only"> — {m.target}</span>
+                </span>
+              )}
               <Comparison
                 value={m.value}
+                label={m.label}
+                {...(m.unit ? { unit: m.unit } : {})}
                 {...(m.previous !== undefined ? { previous: m.previous } : {})}
               />
-            )}
+            </span>
+            {spark && numeric && <Sparkline series={spark} unit={sparkUnit} />}
           </>
         );
         return numeric ? (
@@ -323,74 +464,69 @@ function Funnel({
   );
 }
 type TrendRow = Analytics["trends"]["week"][number];
+/** Each chart shows one measure at a time. */
+const MEASURES: {
+  id: string;
+  label: string;
+  pick: (r: TrendRow) => { value: number | null; people: string[] };
+}[] = [
+  { id: "active", label: "Active users", pick: (r) => ({ value: r.active, people: r.people.active }) },
+  {
+    id: "registrations",
+    label: "New registrations",
+    pick: (r) => ({ value: r.registrations, people: r.people.registrations }),
+  },
+  { id: "sign_ins", label: "Sign-ins", pick: (r) => ({ value: r.sign_ins, people: r.people.active }) },
+  {
+    id: "days_active",
+    label: "Days active",
+    pick: (r) => ({ value: r.days_active, people: r.people.active }),
+  },
+  {
+    id: "documents",
+    label: "Documents uploaded",
+    pick: (r) => ({ value: r.documents, people: r.people.documents }),
+  },
+  { id: "sent", label: "Invitations sent", pick: (r) => ({ value: r.sent, people: r.people.sent }) },
+  {
+    id: "accepted",
+    label: "Invitations accepted",
+    pick: (r) => ({ value: r.accepted, people: r.people.accepted }),
+  },
+];
 function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }) {
   const { onPeople } = useActions();
+  const choices = invites
+    ? MEASURES.filter((m) => ["sent", "accepted", "registrations"].includes(m.id))
+    : MEASURES;
   const [group, setGroup] = useState<"week" | "day" | "month">("week"),
-    [chosen, setMeasure] = useState("active");
-  const measure = invites ? "invitations_registrations" : chosen;
-  const pick = (r: TrendRow) =>
-    measure === "documents"
-      ? { bar: r.documents, line: null, barPeople: r.people.documents, linePeople: [] }
-      : measure === "invitations"
-        ? {
-            bar: r.sent,
-            line: r.accepted,
-            barPeople: r.people.sent,
-            linePeople: r.people.accepted,
-          }
-        : measure === "invitations_registrations"
-          ? {
-              bar: r.sent,
-              line: r.registrations,
-              barPeople: r.people.sent,
-              linePeople: r.people.registrations,
-            }
-          : measure === "sign_ins"
-            ? {
-                bar: r.sign_ins,
-                line: r.days_active,
-                barPeople: r.people.active,
-                linePeople: r.people.active,
-              }
-            : {
-                bar: r.active,
-                line: r.registrations,
-                barPeople: r.people.active,
-                linePeople: r.people.registrations,
-              };
-  const rows = data.trends[group].map((r) => ({
-    ...r,
-    ...pick(r),
-    label: group === "month" ? monthLabel(r.label) : fmtDate(r.from),
-  }));
-  const barLabel =
-      measure === "documents"
-        ? "Documents uploaded"
-        : measure === "invitations" || measure === "invitations_registrations"
-          ? "Invitations sent"
-          : measure === "sign_ins"
-            ? "Sign-ins"
-            : "Active users",
-    lineLabel =
-      measure === "invitations"
-        ? "Invitations accepted"
-        : measure === "sign_ins"
-          ? "Days active"
-          : "New registrations";
+    [chosen, setMeasure] = useState(invites ? "sent" : "active");
+  const measure = choices.find((m) => m.id === chosen) ?? MEASURES[0]!;
+  const rows = data.trends[group].map((r) => {
+    const picked = measure.pick(r);
+    return {
+      from: r.from,
+      ongoing: r.ongoing,
+      bar: picked.value,
+      barPeople: picked.people,
+      label: group === "month" ? monthLabel(r.label) : fmtDate(r.from),
+    };
+  });
+  useSectionPeople(rows.flatMap((r) => r.barPeople));
+  const latest = rows.length - 1;
   return (
     <>
       <div className="report-chart-controls">
-        {!invites && (
-          <label>
-            Measure
-            <select value={chosen} onChange={(e) => setMeasure(e.target.value)}>
-              <option value="active">Active users and registrations</option>
-              <option value="sign_ins">Sign-ins and days active</option>
-              <option value="documents">Documents uploaded</option>
-              <option value="invitations">Invitations sent and accepted</option>
-            </select>
-          </label>
-        )}
+        <label>
+          Measure
+          <select value={measure.id} onChange={(e) => setMeasure(e.target.value)}>
+            {choices.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Group by
           <select
@@ -409,13 +545,7 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
       </div>
       <div className="report-chart-legend">
         <span className="report-legend-bar" />
-        {barLabel}
-        {measure !== "documents" && (
-          <>
-            <span className="report-legend-line" />
-            {lineLabel}
-          </>
-        )}
+        {measure.label}
       </div>
       <div className="report-chart">
         <ResponsiveContainer width="100%" height="100%">
@@ -432,6 +562,7 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
               width={30}
             />
             <Tooltip
+              cursor={{ fill: "var(--report-tint)" }}
               contentStyle={{
                 background: "var(--report-surface)",
                 borderColor: "var(--report-border)",
@@ -441,11 +572,11 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
             />
             <Bar
               dataKey="bar"
-              name={barLabel}
+              name={measure.label}
               fill="var(--report-bar)"
               maxBarSize={34}
               onClick={(r: { barPeople?: string[]; label?: string }) =>
-                onPeople(r.barPeople ?? [], `${barLabel} · ${r.label ?? ""}`)
+                onPeople(r.barPeople ?? [], `${measure.label} · ${r.label ?? ""}`)
               }
               radius={[3, 3, 0, 0]}
             >
@@ -455,19 +586,31 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
                   fill={r.ongoing ? "var(--report-bar-light)" : "var(--report-bar)"}
                 />
               ))}
-              <LabelList dataKey="bar" position="top" fill="var(--report-muted)" fontSize={12} />
-            </Bar>
-            {measure !== "documents" && (
-              <Line
-                dataKey="line"
-                name={lineLabel}
-                type="linear"
-                stroke="var(--report-down)"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls={false}
+              {/* Only the latest point carries its value; the rest are in the tooltip and table. */}
+              <LabelList
+                dataKey="bar"
+                position="top"
+                fill="var(--report-ink)"
+                fontSize={12}
+                formatter={(v: number) => v}
+                content={(props) => {
+                  const { x, y, width, value, index } = props;
+                  if (index !== latest || value === null || value === undefined) return null;
+                  return (
+                    <text
+                      x={Number(x) + Number(width) / 2}
+                      y={Number(y) - 6}
+                      textAnchor="middle"
+                      fill="var(--report-ink)"
+                      fontSize={12}
+                      fontWeight={700}
+                    >
+                      {value}
+                    </text>
+                  );
+                }}
               />
-            )}
+            </Bar>
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -478,8 +621,7 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
             <thead>
               <tr>
                 <th>Period</th>
-                <th>{barLabel}</th>
-                {measure !== "documents" && <th>{lineLabel}</th>}
+                <th>{measure.label}</th>
               </tr>
             </thead>
             <tbody>
@@ -490,22 +632,11 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
                     {r.bar === null ? (
                       "Not recorded"
                     ) : (
-                      <Drill people={r.barPeople} label={`${barLabel} · ${r.label}`}>
+                      <Drill people={r.barPeople} label={`${measure.label} · ${r.label}`}>
                         {r.bar}
                       </Drill>
                     )}
                   </td>
-                  {measure !== "documents" && (
-                    <td>
-                      {r.line === null ? (
-                        "Not recorded"
-                      ) : (
-                        <Drill people={r.linePeople} label={`${lineLabel} · ${r.label}`}>
-                          {r.line}
-                        </Drill>
-                      )}
-                    </td>
-                  )}
                 </tr>
               ))}
             </tbody>
@@ -515,18 +646,74 @@ function Trend({ data, invites = false }: { data: Analytics; invites?: boolean }
     </>
   );
 }
+/** What is still to be set up before every Reports figure can be calculated. */
+export function setupItems(d: PanelProps["data"]) {
+  return [
+    { id: "prices", label: "Set plan prices", done: d.revenue.set, to: "/admin/launch-admin" },
+    {
+      id: "sheet",
+      label: "Import the launch sign-up sheet",
+      done: d.offers.discount.sheet_imported,
+      to: "/admin/launch-admin",
+    },
+    {
+      id: "targets",
+      label: "Set onboarding and activity targets",
+      done: !!d.targets?.onboarding_rate && !!d.targets.active_users,
+      to: "/admin/launch-admin",
+    },
+    {
+      id: "email",
+      label: "Connect the email service",
+      done: d.setup?.email_connected === true,
+      to: "/admin/email-centre",
+    },
+  ] as const;
+}
+function SetupChecklist({ data: d }: PanelProps) {
+  const items = setupItems(d),
+    left = items.filter((i) => !i.done).length;
+  if (left === 0) return null;
+  return (
+    <section className="report-card report-setup" aria-labelledby="report-setup-title">
+      <h2 id="report-setup-title">Finish setting up reporting</h2>
+      <p className="report-meta">
+        {left} of {items.length} steps left. Figures that depend on a step appear once it is done.
+      </p>
+      <ul>
+        {items.map((i) => (
+          <li key={i.id} className={i.done ? "report-setup-done" : ""}>
+            {i.done ? <CircleCheck aria-hidden /> : <Circle aria-hidden />}
+            {i.done ? (
+              <span>
+                {i.label} <span className="report-meta">· Done</span>
+              </span>
+            ) : (
+              <Link to={i.to}>{i.label}</Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 export function OverviewPanels({
   data: d,
   north,
   previousNorth,
   comparedWith = null,
+  fewReal = false,
 }: {
+  /** Real accounts are selected and fewer than five people are registered. */
+  fewReal?: boolean;
   north?: { active: number; total: number; people: string[] };
   previousNorth?: { active: number; total: number };
   /** How the summary names the comparison period, e.g. "the previous 30 days". */
   comparedWith?: string | null;
 } & PanelProps) {
-  const { onDownload, onTab, onPeople, canDownload } = useActions();
+  const { onTab, onPeople, onAccounts } = useActions();
+  const headlinePeople = useRef(new Set<string>());
+  headlinePeople.current = new Set<string>();
   const [active, , , , dormant] = d.metrics,
     [talentPlaces, agencyPlaces] = d.offers.places,
     aiDocuments = d.ai.metrics.find((m) => m.label === "Documents analysed");
@@ -554,8 +741,33 @@ export function OverviewPanels({
     comparedWith,
   );
   const attention = d.attention.filter((r) => r.people.length > 0);
+  const setupLeft = setupItems(d).filter((i) => !i.done).length;
+  const setupLink = setupLeft > 0 && (
+    <p className="report-setup-link">
+      <Link to="/admin/reporting" search={(prev) => ({ ...prev, tab: "business" })}>
+        Finish setting up reporting
+      </Link>{" "}
+      · {setupLeft} {setupLeft === 1 ? "step" : "steps"} left
+    </p>
+  );
+  if (fewReal)
+    return (
+      <>
+        <section className="report-card report-few" role="note">
+          <p>
+            Few real accounts yet — figures will fill in as people join. Switch to All to see test
+            activity.
+          </p>
+          <Button variant="outline" onClick={() => onAccounts("all")}>
+            Switch to All
+          </Button>
+        </section>
+        {setupLink}
+      </>
+    );
   return (
     <>
+      {setupLink}
       <section className="report-card report-summary" aria-labelledby="report-summary-title">
         <h2 id="report-summary-title">
           Summary for {fmtDate(d.period.from)} – {fmtDate(d.period.to)}
@@ -569,15 +781,12 @@ export function OverviewPanels({
       <ReportGroup
         title="Headline figures"
         action={
-          <Button
-            variant="ghost"
-            className="report-csv"
-            disabled={!canDownload}
-            onClick={() => onDownload("overview_kpis")}
-          >
-            <Download />
-            Download CSV
-          </Button>
+          <SectionMenu
+            title="Headline figures"
+            definition="sign_ins"
+            section="overview_kpis"
+            people={() => [...headlinePeople.current]}
+          />
         }
       >
         <section className="report-card report-north">
@@ -585,18 +794,6 @@ export function OverviewPanels({
             <span className="report-eyebrow">NORTH STAR</span>
             <h2>Two-sided engagement</h2>
             <p>Agency and talent both active in their relationship.</p>
-            <div className="report-head-actions">
-              <ReportDefinition definition="north_star" />
-              <Button
-                variant="ghost"
-                className="report-csv"
-                disabled={!canDownload}
-                onClick={() => onDownload("north_star")}
-              >
-                <Download />
-                Download CSV
-              </Button>
-            </div>
           </div>
           <div className="report-north-result">
             {north ? (
@@ -611,15 +808,25 @@ export function OverviewPanels({
               {north && north.total < 5 ? " · small sample" : ""}
             </p>
             <Comparison
+              label="Two-sided engagement"
+              unit="%"
               value={north ? ratio(north.active, north.total) : "—"}
               {...(previousNorth
                 ? { previous: ratio(previousNorth.active, previousNorth.total) }
                 : {})}
             />
           </div>
+          <SectionMenu
+            title="Two-sided engagement"
+            definition="north_star"
+            section="north_star"
+            people={() => north?.people ?? []}
+          />
         </section>
         <div className="report-kpi-headline">
-          <MetricCards metrics={d.metrics} />
+          <SectionPeople.Provider value={headlinePeople.current}>
+            <MetricCards metrics={d.metrics} sparks={d.sparks} sparkUnit={d.spark_unit} />
+          </SectionPeople.Provider>
         </div>
         <p className="report-meta">Select any figure to see the people behind it.</p>
       </ReportGroup>
@@ -656,9 +863,8 @@ export function OverviewPanels({
             section="overview_attention"
             notes={
               <p>
-                {d.offers.discount.sheet_imported
-                  ? "Founding Member discounts at risk are listed once the first one is at risk."
-                  : "Founding Member discounts at risk: awaiting the verified launch sign-up sheet."}
+                Founding Member discounts at risk are listed here once the launch sign-up sheet is
+                imported and the first one is at risk.
               </p>
             }
           >
@@ -887,7 +1093,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
           </div>
           {g && (
             <>
-              <MetricCards metrics={g.metrics} group={groupLabel} comparison={false} />
+              <MetricCards metrics={g.metrics} group={groupLabel} />
               {quiet ? (
                 <ReportEmpty>
                   {type === "trusted_contact"
@@ -1000,7 +1206,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
                               people={c.people}
                               label={`Joined ${monthLabel(r.month)} · active at ${[30, 60, 90][i]} days`}
                             >
-                              {fmtPercent(c.percent)}% · {c.n} of {c.m}
+                              <span title={`${c.n} of ${c.m}`}>{fmtPercent(c.percent)}%</span>
                             </Drill>
                           ) : (
                             c.status
@@ -1012,6 +1218,39 @@ export function EngagementPanels({ data: d }: PanelProps) {
                 </tbody>
               </table>
             </div>
+          )}
+          {cohorts.length > 0 && (
+            <details className="report-trend-data">
+              <summary>View as table</summary>
+              <div className="report-table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Joining month</th>
+                      <th>Users</th>
+                      <th>30 days</th>
+                      <th>60 days</th>
+                      <th>90 days</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cohorts.map((r) => (
+                      <tr key={r.month}>
+                        <td>{monthLabel(r.month)}</td>
+                        <td>{r.count}</td>
+                        {r.cells.map((c, i) => (
+                          <td key={i}>
+                            {c.status === "known"
+                              ? `${c.n} of ${c.m} · ${fmtPercent(c.percent)}%`
+                              : c.status}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
           )}
         </ReportPanel>
       </ReportGroup>
@@ -1035,7 +1274,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
                   people: r.people,
                 }))}
               />
-              <MetricCards metrics={d.figures.depth} group="Vault depth" comparison={false} />
+              <MetricCards metrics={d.figures.depth} group="Vault depth" />
             </>
           )}
         </ReportPanel>
@@ -1045,7 +1284,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
           definition="onboarded"
           section="engagement_documents"
         >
-          <MetricCards metrics={d.figures.documents} group="Documents" comparison={false} />
+          <MetricCards metrics={d.figures.documents} group="Documents" />
           {d.documentTypes.length === 0 ? (
             <ReportEmpty>No documents were uploaded in this period.</ReportEmpty>
           ) : (
@@ -1104,7 +1343,7 @@ export function EngagementPanels({ data: d }: PanelProps) {
           section="engagement_contacts"
           notes={<p>Visits are recorded from {fmtDate(d.contacts_started_at)}.</p>}
         >
-          <MetricCards metrics={d.figures.contacts} group="Trusted contacts" comparison={false} />
+          <MetricCards metrics={d.figures.contacts} group="Trusted contacts" />
         </ReportPanel>
       </ReportGroup>
       <ReportGroup title="AI and plan allowances">
@@ -1154,7 +1393,7 @@ export function AgencyPanels({ data: d }: PanelProps) {
   return (
     <>
       <ReportGroup title="At a glance">
-        <MetricCards metrics={d.figures.agencies} group="Agencies" comparison={false} />
+        <MetricCards metrics={d.figures.agencies} group="Agencies" />
       </ReportGroup>
       <ReportGroup title="Agency by agency">
         <ReportPanel
@@ -1431,149 +1670,130 @@ export function BusinessPanels({ data: d }: PanelProps) {
           </Button>
         </div>
       </section>
+      <SetupChecklist data={d} />
       <ReportGroup title="Headline and revenue">
         <MetricCards
           group="Business"
-          comparison={false}
           metrics={[
             ...d.figures.business,
-            d.revenue.committed_cents === null
-              ? {
-                  label: "Committed monthly revenue",
-                  value: "Not set",
-                  people: [],
-                  helper: "Calculates once plan prices are set",
-                }
-              : {
-                  label: "Committed monthly revenue",
-                  value: rand(d.revenue.committed_cents / 100),
-                  people: d.revenue.people,
-                  helper: "From registered accounts at the set plan prices, once free periods end",
-                },
+            // Revenue appears once plan prices are set (see the setup checklist).
+            ...(d.revenue.committed_cents === null
+              ? []
+              : [
+                  {
+                    label: "Committed monthly revenue",
+                    value: rand(d.revenue.committed_cents / 100),
+                    people: d.revenue.people,
+                    helper:
+                      "From registered accounts at the set plan prices, once free periods end",
+                  },
+                ]),
           ]}
         />
-        <ReportPanel
-          title="Revenue"
-          description={
-            d.revenue.set
-              ? "Paid plans start in 2027, at the plan prices set in Launch admin."
-              : "Paid plans start in 2027; plan prices have not been set."
-          }
-          definition="accounts"
-          section="business_revenue"
-          notes={
-            <p>
-              The 20% Founding Member discount applies to Founding Members once the verified launch
-              sign-up sheet is imported. Revenue by free-period end month is listed under Launch
-              offers.
-            </p>
-          }
-        >
-          <MetricCards
-            group="Revenue"
-            comparison={false}
-            metrics={[
-              {
-                label: "Paying accounts",
-                value: 0,
-                people: [],
-                helper: "Paid plans start in 2027",
-              },
-              ...d.offers.free.slice(0, 1),
-              d.offers.discount.sheet_imported
-                ? {
-                    label: "Hold the 20% Founding Member discount",
-                    value: d.revenue.rows.reduce((n, r) => n + r.discounted, 0),
-                    people: [
-                      ...(d.offers.discount.figures[1]?.people ?? []),
-                      ...(d.offers.discount.figures[2]?.people ?? []),
-                    ],
-                    helper: "Founding Members who have kept their discount",
-                  }
-                : {
-                    label: "Hold the 20% Founding Member discount",
-                    value: "Awaiting sheet",
-                    people: [],
-                    helper: "Awaiting the verified launch sign-up sheet",
-                  },
-              d.revenue.average_cents === null
-                ? {
-                    label: "Average revenue per account",
-                    value: "Not set",
-                    people: [],
-                    helper: d.revenue.set
-                      ? "No registered accounts yet"
-                      : "Calculates once plan prices are set",
-                  }
-                : {
-                    label: "Average revenue per account",
-                    value: rand(d.revenue.average_cents / 100),
-                    people: d.revenue.people,
-                    helper: "Committed monthly revenue divided by registered accounts",
-                  },
-            ]}
-          />
-          <div className="report-table-scroll mt-4">
-            <table>
-              <thead>
-                <tr>
-                  <th>Plan</th>
-                  <th>Registered accounts</th>
-                  <th>Monthly price</th>
-                  <th>Hold the 20% Founding Member discount</th>
-                  <th>Monthly revenue</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.revenue.rows.map((r) => (
-                  <tr key={r.plan}>
-                    <td>{r.label}</td>
-                    <td>
-                      <Drill people={d.revenue.plan_people[r.plan]} label={`${r.label} · accounts`}>
-                        {r.accounts}
-                      </Drill>
-                    </td>
-                    <td>{r.price_cents === null ? "Not set" : rand(r.price_cents / 100)}</td>
-                    <td>{d.offers.discount.sheet_imported ? r.discounted : "Awaiting sheet"}</td>
-                    <td>
-                      {!d.revenue.set || r.monthly_cents === null
-                        ? "Calculates once plan prices are set"
-                        : rand(r.monthly_cents / 100)}
-                    </td>
+        {d.revenue.set && (
+          <ReportPanel
+            title="Revenue"
+            description="Paid plans start in 2027, at the plan prices set in Launch admin."
+            definition="accounts"
+            section="business_revenue"
+            notes={
+              <p>
+                The 20% Founding Member discount applies to Founding Members once the verified
+                launch sign-up sheet is imported. Revenue by free-period end month is listed under
+                Launch offers.
+              </p>
+            }
+          >
+            <MetricCards
+              group="Revenue"
+              metrics={[
+                {
+                  label: "Paying accounts",
+                  value: 0,
+                  people: [],
+                  helper: "Paid plans start in 2027",
+                },
+                ...d.offers.free.slice(0, 1),
+                ...(d.offers.discount.sheet_imported
+                  ? [
+                      {
+                        label: "Hold the 20% Founding Member discount",
+                        value: d.revenue.rows.reduce((n, r) => n + r.discounted, 0),
+                        people: [
+                          ...(d.offers.discount.figures[1]?.people ?? []),
+                          ...(d.offers.discount.figures[2]?.people ?? []),
+                        ],
+                        helper: "Founding Members who have kept their discount",
+                      },
+                    ]
+                  : []),
+                ...(d.revenue.average_cents === null
+                  ? []
+                  : [
+                      {
+                        label: "Average revenue per account",
+                        value: rand(d.revenue.average_cents / 100),
+                        people: d.revenue.people,
+                        helper: "Committed monthly revenue divided by registered accounts",
+                      },
+                    ]),
+              ]}
+            />
+            <div className="report-table-scroll mt-4">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Registered accounts</th>
+                    <th>Monthly price</th>
+                    {d.offers.discount.sheet_imported && (
+                      <th>Hold the 20% Founding Member discount</th>
+                    )}
+                    <th>Monthly revenue</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </ReportPanel>
+                </thead>
+                <tbody>
+                  {d.revenue.rows.map((r) => (
+                    <tr key={r.plan}>
+                      <td>{r.label}</td>
+                      <td>
+                        <Drill
+                          people={d.revenue.plan_people[r.plan]}
+                          label={`${r.label} · accounts`}
+                        >
+                          {r.accounts}
+                        </Drill>
+                      </td>
+                      <td>{r.price_cents === null ? "—" : rand(r.price_cents / 100)}</td>
+                      {d.offers.discount.sheet_imported && <td>{r.discounted}</td>}
+                      <td>{r.monthly_cents === null ? "—" : rand(r.monthly_cents / 100)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ReportPanel>
+        )}
       </ReportGroup>
       <ReportGroup title="Offers and discounts">
         <BusinessOffersPanel data={d} />
-        <ReportPanel
-          title="Founding Member discount"
-          description="20% off a paid plan after the free 6 months, kept by signing in."
-          definition="launch_offers"
-          section="business_discount"
-        >
-          {d.offers.discount.sheet_imported ? (
-            <>
-              <MetricCards
-                metrics={d.offers.discount.figures}
-                group="Founding Member discount"
-                comparison={false}
-              />
-              <p className="report-meta mt-3">
-                Earliest keep-by date:{" "}
-                {d.offers.discount.earliest_keep_by
-                  ? fmtDate(d.offers.discount.earliest_keep_by)
-                  : "none yet"}
-                .
-              </p>
-            </>
-          ) : (
-            <ReportEmpty>Awaiting the verified launch sign-up sheet.</ReportEmpty>
-          )}
-        </ReportPanel>
+        {d.offers.discount.sheet_imported && (
+          <ReportPanel
+            title="Founding Member discount"
+            description="20% off a paid plan after the free 6 months, kept by signing in."
+            definition="launch_offers"
+            section="business_discount"
+          >
+            <MetricCards metrics={d.offers.discount.figures} group="Founding Member discount" />
+            <p className="report-meta mt-3">
+              Earliest keep-by date:{" "}
+              {d.offers.discount.earliest_keep_by
+                ? fmtDate(d.offers.discount.earliest_keep_by)
+                : "none yet"}
+              .
+            </p>
+          </ReportPanel>
+        )}
       </ReportGroup>
       <ReportGroup title="Growth and acquisition">
         <ReportPanel
@@ -1645,7 +1865,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
           definition="north_star"
           section="business_network"
         >
-          <MetricCards metrics={d.figures.network} group="Network effect" comparison={false} />
+          <MetricCards metrics={d.figures.network} group="Network effect" />
         </ReportPanel>
         <ReportPanel
           title="Acquisition cost by channel"
@@ -1710,7 +1930,7 @@ export function BusinessPanels({ data: d }: PanelProps) {
           definition="privacy"
           section="business_trust"
         >
-          <MetricCards metrics={d.figures.trust} group="Trust and security" comparison={false} />
+          <MetricCards metrics={d.figures.trust} group="Trust and security" />
         </ReportPanel>
         <ReportPanel
           title="Data quality"
@@ -1733,14 +1953,10 @@ export function BusinessPanels({ data: d }: PanelProps) {
                 {f.label.startsWith("People") && " — no date is invented."}
               </li>
             ))}
-            {!d.offers.discount.sheet_imported && (
-              <li>Founding Member status awaits the verified sign-up sheet.</li>
-            )}
             <li>
               Free periods run from each account’s registration date; test accounts never take a
               place.
             </li>
-            {!d.revenue.set && <li>Plan prices have not been supplied.</li>}
           </ul>
         </ReportPanel>
       </ReportGroup>

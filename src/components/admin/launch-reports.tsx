@@ -26,6 +26,8 @@ import {
   setReportPlanPrices,
   getReportOfferSettings,
   setReportFoundingFrom,
+  getReportTargets,
+  setReportTargets,
 } from "@/lib/reports-analytics.functions";
 import { statusLabel, statusPillClass } from "@/lib/status-labels";
 import { friendlyError } from "@/lib/friendly-error";
@@ -750,6 +752,88 @@ function RecordsDialog({
   );
 }
 
+/** Reporting settings shown on Launch admin: places date, plan prices and targets. */
+export function ReportingSettings({ role }: { role: ReportRole }) {
+  return (
+    <section className="report-card report-settings" aria-labelledby="report-settings-title">
+      <h2 id="report-settings-title">Reporting settings</h2>
+      <FoundingFrom role={role} />
+      <PlanPrices role={role} />
+      <ReportTargets role={role} />
+    </section>
+  );
+}
+/** Optional onboarding-rate and active-users targets. Reports Owners only, audited. */
+function ReportTargets({ role }: { role: ReportRole }) {
+  const qc = useQueryClient();
+  const getFn = useServerFn(getReportTargets);
+  const saveFn = useServerFn(setReportTargets);
+  const canSet = roleCan(role, "manage_offers");
+  const q = useQuery({ queryKey: ["admin", "report-targets"], queryFn: () => getFn() });
+  const [form, setForm] = useState<{ rate: string; active: string } | null>(null);
+  useEffect(() => {
+    if (q.data && !form)
+      setForm({
+        rate: q.data.onboarding_rate === null ? "" : String(q.data.onboarding_rate),
+        active: q.data.active_users === null ? "" : String(q.data.active_users),
+      });
+  }, [q.data, form]);
+  const save = useMutation({
+    mutationFn: (v: { onboarding_rate: number | null; active_users: number | null }) =>
+      saveFn({ data: v }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      toast.success("Targets saved.");
+    },
+    onError: (e) => toast.error(friendlyError(e, "We couldn't save the targets.")),
+  });
+  const rate = form?.rate.trim() ? Number(form.rate.replace(",", ".")) : null,
+    active = form?.active.trim() ? Number(form.active) : null,
+    valid =
+      (rate === null || (Number.isFinite(rate) && rate > 0 && rate <= 100)) &&
+      (active === null || (Number.isInteger(active) && active > 0));
+  return (
+    <fieldset className="report-plan-prices" disabled={!canSet}>
+      <legend>Onboarding and activity targets</legend>
+      <p className="tvp-muted">
+        {canSet
+          ? "Optional. With a target set, Reports shows whether the figure is ahead, on track or behind. Leave a target empty to show no status. Every change is recorded in the audit log."
+          : "Only a Reports Owner can change the targets."}
+      </p>
+      {q.isError && <p className="tvp-muted">The targets could not be loaded.</p>}
+      <div className="tvp-form-group">
+        <label htmlFor="target-onboarding">Onboarding rate target (%)</label>
+        <input
+          id="target-onboarding"
+          inputMode="decimal"
+          placeholder="No target"
+          value={form?.rate ?? ""}
+          onChange={(e) => setForm({ rate: e.target.value, active: form?.active ?? "" })}
+        />
+      </div>
+      <div className="tvp-form-group">
+        <label htmlFor="target-active">Active users target</label>
+        <input
+          id="target-active"
+          inputMode="numeric"
+          placeholder="No target"
+          value={form?.active ?? ""}
+          onChange={(e) => setForm({ rate: form?.rate ?? "", active: e.target.value })}
+        />
+      </div>
+      {canSet && (
+        <button
+          type="button"
+          className="tvp-secondary"
+          disabled={!form || !valid || save.isPending}
+          onClick={() => save.mutate({ onboarding_rate: rate, active_users: active })}
+        >
+          {save.isPending ? "Saving…" : "Save targets"}
+        </button>
+      )}
+    </fieldset>
+  );
+}
 /** The date first group places count from. Reports Owners only; shown inside Reports. */
 function FoundingFrom({ role }: { role: ReportRole }) {
   const qc = useQueryClient();
@@ -779,8 +863,18 @@ function FoundingFrom({ role }: { role: ReportRole }) {
           : "Only a Reports Owner can change the date first group places count from."}
       </p>
       {q.isError && <p className="tvp-muted">The first group places date could not be loaded.</p>}
+      {q.data && (
+        <p className="report-founding-line" data-testid="founding-from-line">
+          <strong>
+            Founding places count from: {fmtDate(`${q.data.founding_from}T12:00:00Z`)}
+          </strong>{" "}
+          {q.data.custom ? "(set by a Reports Owner)" : "(launch day, default)"}
+        </p>
+      )}
       <div className="tvp-form-group">
-        <label htmlFor="founding-from">First group places count from</label>
+        <label htmlFor="founding-from">
+          {q.data?.custom ? "Change the date" : "Choose a different date"}
+        </label>
         <input
           id="founding-from"
           type="date"
@@ -860,7 +954,7 @@ function PlanPrices({ role }: { role: ReportRole }) {
             <input
               id={`pp-${k}`}
               inputMode="decimal"
-              placeholder="Not set"
+              placeholder="Enter a price"
               value={form[k]}
               aria-invalid={!ok(form[k])}
               onChange={(e) => setForm({ ...form, [k]: e.target.value })}
@@ -936,8 +1030,6 @@ function SettingsDialog({ onClose, role }: { onClose: () => void; role?: ReportR
               />
             </div>
           ))}
-        {role && <FoundingFrom role={role} />}
-        {role && <PlanPrices role={role} />}
         <div className="tvp-footer-actions">
           <button className="tvp-secondary" onClick={onClose}>
             Cancel

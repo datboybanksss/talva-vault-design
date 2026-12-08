@@ -22,7 +22,6 @@ import {
 } from "./reports-analytics-panels";
 import { fmtRand } from "@/lib/reports-format";
 import {
-  AWAITING_SHEET,
   OFFER_GROUP_LABEL,
   daysLeftLabel,
   type AiSummary,
@@ -49,16 +48,18 @@ export function BusinessOffersPanel({ data: d }: PanelProps) {
             : ""}
           An agency is one account and opens its staff in People, so the number of people can differ
           from the number of accounts.
-          {o.config?.sheet_imported ? "" : ` Founding Member status: ${AWAITING_SHEET}.`}
         </p>
       }
     >
       <h3>Places used</h3>
-      <MetricCards metrics={o.places} group="Launch offers" comparison={false} />
+      <MetricCards metrics={o.places} group="Launch offers" />
       <h3 className="mt-5">Members per offer group</h3>
-      <MetricCards metrics={o.groups} group="Launch offers" comparison={false} />
+      <MetricCards
+        metrics={o.groups.filter((m) => typeof m.value === "number")}
+        group="Launch offers"
+      />
       <h3 className="mt-5">Free periods</h3>
-      <MetricCards metrics={o.free} group="Launch offers" comparison={false} />
+      <MetricCards metrics={o.free} group="Launch offers" />
       <h3 className="mt-5">Free periods ending by month</h3>
       <FreePeriodMonths data={d} />
     </ReportPanel>
@@ -77,7 +78,7 @@ export function FreePeriodMonths({ data: d }: PanelProps) {
             <th>Accounts</th>
             <th>Talent</th>
             <th>Agencies</th>
-            <th>Monthly revenue from then</th>
+            {d.revenue.set && <th>Monthly revenue from then</th>}
           </tr>
         </thead>
         <tbody>
@@ -91,11 +92,9 @@ export function FreePeriodMonths({ data: d }: PanelProps) {
               </td>
               <td>{m.talent}</td>
               <td>{m.agencies}</td>
-              <td>
-                {m.revenue_cents === null
-                  ? "Calculates once plan prices are set"
-                  : rand(m.revenue_cents / 100)}
-              </td>
+              {d.revenue.set && (
+                <td>{m.revenue_cents === null ? "—" : rand(m.revenue_cents / 100)}</td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -120,7 +119,6 @@ export function LaunchPlacesPanel({ data: d }: PanelProps) {
         {o.config
           ? ` Places count from ${fmtDate(`${o.config.founding_from}T12:00:00Z`)}; the free period is ${o.config.free_months} months from registration.`
           : ""}
-        {o.config?.sheet_imported ? "" : ` Founding Member status: ${AWAITING_SHEET}.`}
       </p>
       <div className="report-table-scroll mt-3">
         <table>
@@ -351,9 +349,9 @@ export function AiUsagePanel({ data: d }: PanelProps) {
           </div>
         </details>
         <h3 className="mt-5">Results</h3>
-        <MetricCards metrics={ai.results} group="AI results" comparison={false} />
+        <MetricCards metrics={ai.results} group="AI results" />
         <h3 className="mt-5">How suggestions were used</h3>
-        <MetricCards metrics={ai.outcomes} group="AI suggestions" comparison={false} />
+        <MetricCards metrics={ai.outcomes} group="AI suggestions" />
         <h3 className="mt-5">AI use by profile</h3>
         <div className="report-chart-controls">
           <label>

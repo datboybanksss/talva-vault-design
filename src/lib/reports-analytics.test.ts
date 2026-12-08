@@ -270,3 +270,52 @@ describe("retention checkpoints", () => {
     expect(cohort?.cells[2]?.status).toBe("Not yet due");
   });
 });
+describe("comparisons, trends and targets", () => {
+  const late = HistorySnapshot.parse({
+    ...history,
+    as_of: "2026-12-08T12:00:00Z",
+    targets: { onboarding_rate: 50, active_users: 10 },
+    records: [
+      ...history.records,
+      {
+        id: "d1",
+        kind: "document",
+        at: "2026-11-27T10:00:00Z",
+        person_id: "talent-a",
+        own: true,
+        validated: true,
+        visibility: "private",
+      },
+      { id: "l3", kind: "sign_in", at: "2026-12-02T10:00:00Z", person_id: "talent-a" },
+    ],
+  });
+  const a = analyseHistory(
+    late,
+    "2026-12-01",
+    "2026-12-07",
+    { from: "2026-11-24", to: "2026-11-30" },
+    "2026-07-13",
+  );
+  it("gives Engagement figures a previous value when one exists", () => {
+    expect(a.figures.documents.find((m) => m.label === "Uploaded")).toMatchObject({
+      value: 0,
+      previous: 1,
+    });
+  });
+  it("leaves sign-in figures without a previous value when the earlier period was not recorded", () => {
+    // 24 Nov falls inside the gap in recorded sign-ins.
+    expect(a.activity[1]?.metrics.find((m) => m.label === "Active")?.previous).toBeUndefined();
+  });
+  it("carries a trend for each headline card and status against set targets", () => {
+    expect(a.sparks).toHaveLength(a.metrics.length);
+    expect(a.sparks[2]).toHaveLength(8);
+    expect(a.spark_unit).toBe("weeks");
+    // 1 of 1 talent onboarded = 100% against a 50% target; 1 active against a target of 10.
+    expect(a.metrics[2]?.status).toBe("Ahead");
+    expect(a.metrics[0]?.status).toBe("Behind");
+  });
+  it("shows no status when no target is set", () => {
+    const none = analyseHistory(history, "2026-07-13", "2026-11-26", null, "2026-07-13");
+    expect(none.metrics.every((m) => m.status === undefined)).toBe(true);
+  });
+});

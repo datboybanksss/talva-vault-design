@@ -58,7 +58,7 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
   if (result.error)
     throw databaseError(result.error, "Historical reports could not be loaded. Please try again.");
   // Launch offer settings and AI filing usage (usage only, never contents) join the same history.
-  const [allowance, offer, ai, members, events] = await Promise.all([
+  const [allowance, offer, ai, members, events, targets] = await Promise.all([
     supabaseAdmin.rpc("reports_allowance_history", { _as_of: asOf }),
     supabaseAdmin.rpc("reports_launch_offer_config"),
     supabaseAdmin.rpc("reports_ai_usage", { _as_of: asOf }),
@@ -72,8 +72,10 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
       .from("reports_launch_discount_events")
       .select("account_kind,account_id,status,at,keep_by,reason")
       .order("at"),
+    supabaseAdmin.from("reports_targets").select("onboarding_rate,active_users").maybeSingle(),
   ]);
-  const failed = allowance.error ?? offer.error ?? ai.error ?? members.error ?? events.error;
+  const failed =
+    allowance.error ?? offer.error ?? ai.error ?? members.error ?? events.error ?? targets.error;
   if (failed)
     throw databaseError(
       failed,
@@ -84,6 +86,13 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
     ...history,
     offer: OfferConfigSchema.parse(offer.data),
     allowance: AllowanceHistory.parse(allowance.data),
+    targets: targets.data
+      ? {
+          onboarding_rate:
+            targets.data.onboarding_rate === null ? null : Number(targets.data.onboarding_rate),
+          active_users: targets.data.active_users,
+        }
+      : null,
     discount_log: { members: members.data ?? [], events: events.data ?? [] },
     records: [...history.records, ...z.array(HistoryRecord).parse(ai.data)],
   };
@@ -117,13 +126,26 @@ export const getReportsAnalytics = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     await assertReportPermission(context.supabase, "view_reports");
     const asOf = data.asOf ?? new Date().toISOString();
-    const [h, spend, prices] = await Promise.all([
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [h, spend, prices, email] = await Promise.all([
       loadHistory(data.from, data.to, sectionFilters(data.filters), asOf),
       loadSpend(context.supabase),
       loadPrices(context.supabase),
+      supabaseAdmin.from("email_centre_settings").select("domain_verified").maybeSingle(),
     ]);
     return {
-      ...analyseHistory(h, data.from, data.to, data.prior, data.firstDate, spend, prices),
+      /** What the "Finish setting up reporting" checklist cannot read from the figures. */
+      setup: { email_connected: email.data?.domain_verified === true },
+      ...analyseHistory(
+        h,
+        data.from,
+        data.to,
+        data.prior,
+        data.firstDate,
+        spend,
+        prices,
+        sastDay(asOf),
+      ),
       dataset_counts: Object.fromEntries(
         DATASETS.map((d) => [d.id, datasetRows(h, d.id, data.from, data.to, false).length]),
       ),
@@ -354,6 +376,43 @@ export const getReportOfferSettings = createServerFn({ method: "GET" })
     if (result.error)
       throw databaseError(result.error, "Launch offer settings could not be loaded.");
     return OfferConfigSchema.parse(result.data);
+  });
+/** Optional onboarding-rate and active-users targets. */
+export const getReportTargets = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertReportPermission(context.supabase, "view_reports");
+    const result = await context.supabase
+      .from("reports_targets")
+      .select("onboarding_rate,active_users")
+      .maybeSingle();
+    if (result.error) throw databaseError(result.error, "Reporting targets could not be loaded.");
+    return {
+      onboarding_rate:
+        result.data?.onboarding_rate == null ? null : Number(result.data.onboarding_rate),
+      active_users: result.data?.active_users ?? null,
+    };
+  });
+/** Reports Owners only; the database checks again and records every change. */
+export const setReportTargets = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        onboarding_rate: z.number().gt(0).max(100).nullable(),
+        active_users: z.number().int().positive().max(10000000).nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    await assertReportPermission(context.supabase, "manage_offers");
+    const result = await context.supabase.rpc("reports_set_targets", {
+      ...(data.onboarding_rate === null ? {} : { _onboarding_rate: data.onboarding_rate }),
+      ...(data.active_users === null ? {} : { _active_users: data.active_users }),
+    });
+    if (result.error)
+      throw databaseError(result.error, "The targets could not be saved. Please try again.");
+    return { ok: true };
   });
 /** Reports Owners only; the database checks again and records every change. */
 export const setReportFoundingFrom = createServerFn({ method: "POST" })

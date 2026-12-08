@@ -182,3 +182,34 @@ describe("allowance reporting", () => {
     expect(out["Storage allowance (MB)"]).toBe(1024);
   });
 });
+describe("allowance use by the plan recorded at the time", () => {
+  it("reports use under the recorded plan, not the plan held today", () => {
+    // Now on Free, but both uses this cycle happened while Linked.
+    const mover = person("m", {
+      plan: "free",
+      shares_used: 1,
+      ai_cycle_used: 1,
+      cycle_start: "2026-11-10T00:00:00Z",
+      cycle_end: "2026-12-10T00:00:00Z",
+    });
+    const summary = allowanceSummary({
+      users: [mover],
+      agencies: [],
+      history: {
+        cycles: [],
+        events: [],
+        usage: [
+          { person_id: "m", kind: "personal_share", plan: "linked", at: "2026-11-12T10:00:00Z" },
+          { person_id: "m", kind: "ai_document", plan: "linked", at: "2026-11-13T10:00:00Z" },
+          // An earlier cycle is not this cycle's use.
+          { person_id: "m", kind: "personal_share", plan: "linked", at: "2026-10-01T10:00:00Z" },
+        ],
+      },
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+    const plan = (key: string) => summary.plans.find((p) => p.plan === key);
+    expect(plan("linked")).toMatchObject({ shares: 1, ai: 1, shares_people: ["m"] });
+    expect(plan("free")).toMatchObject({ shares: 0, ai: 0, people: ["m"] });
+  });
+});

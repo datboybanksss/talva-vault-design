@@ -3198,6 +3198,31 @@ export type Database = {
         }
         Relationships: []
       }
+      reports_targets: {
+        Row: {
+          active_users: number | null
+          id: boolean
+          onboarding_rate: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active_users?: number | null
+          id?: boolean
+          onboarding_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active_users?: number | null
+          id?: boolean
+          onboarding_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       shared_folder_merge_doc_map: {
         Row: {
           batch: string
@@ -4826,6 +4851,10 @@ export type Database = {
       }
       reports_set_plan_price: {
         Args: { _monthly_cents?: number; _plan: string }
+        Returns: undefined
+      }
+      reports_set_targets: {
+        Args: { _active_users?: number; _onboarding_rate?: number }
         Returns: undefined
       }
       reports_sheet_clear: { Args: { _reason: string }; Returns: number }

@@ -36,7 +36,7 @@ export function PlanAllowancesPanel({ data: d }: PanelProps) {
         <ReportEmpty>No registered talent match these filters.</ReportEmpty>
       ) : (
         <>
-          <MetricCards metrics={a.metrics} group="Plan allowances" comparison={false} />
+          <MetricCards metrics={a.metrics} group="Plan allowances" />
           <h3 className="mt-5">By plan</h3>
           <div className="report-table-scroll">
             <table>
@@ -141,7 +141,7 @@ export function UpgradeSignalsPanel({ data: d }: PanelProps) {
         <ReportEmpty>Nobody reached a plan limit in this period.</ReportEmpty>
       ) : (
         <>
-          <MetricCards metrics={s.metrics} group="Upgrade signals" comparison={false} />
+          <MetricCards metrics={s.metrics} group="Upgrade signals" />
           <div className="report-table-scroll mt-4">
             <table>
               <thead>

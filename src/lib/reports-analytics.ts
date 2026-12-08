@@ -1,3 +1,4 @@
+import { paceExpected, targetStatus, type TargetStatus } from "./reports-polarity";
 import {
   AllowanceHistory,
   allowanceSummary,
@@ -89,6 +90,10 @@ export const HistorySnapshot = z.object({
   offer: OfferConfigSchema.nullish(),
   /** Plan allowance use per person and cycle, and limits reached, attached by the loader. */
   allowance: AllowanceHistory.nullish(),
+  /** Optional reporting targets set by a Reports Owner, attached by the loader. */
+  targets: z
+    .object({ onboarding_rate: z.number().nullable(), active_users: z.number().nullable() })
+    .nullish(),
   /** Founding Members and every dated discount status change, attached by the loader. */
   discount_log: z
     .object({
@@ -130,6 +135,10 @@ export type Metric = {
   previous?: number;
   helper?: string;
   unit?: string;
+  /** Against a target, when one is set. */
+  status?: TargetStatus;
+  /** The target the status is measured against, in words. */
+  target?: string;
 };
 export type Spend = { channel: string; month: string; amount_cents: number };
 /** Monthly plan prices in cents; null until a Reports Owner sets them. */
@@ -422,7 +431,7 @@ export function funnelRows(h: History, to: string, type: "talent" | "agency", fr
     };
   });
 }
-export function analyseHistory(
+function analysePeriod(
   raw: History,
   from: string,
   to: string,
@@ -1158,6 +1167,122 @@ const joinedIn = (
   f: string,
   t: string,
 ) => talent.filter((p) => inRange(p.registered_at, f, t)).map((p) => p.person_id);
+/** Figures that depend on recorded sign-ins: compared only when both periods were fully recorded. */
+const SIGN_IN_BASED = /active|returning|sign-in|dormant/i;
+/**
+ * Every Reports figure for a period. Adds, without changing any figure: the previous-period value
+ * where one exists, the trend behind each headline card and status against targets.
+ */
+export function analyseHistory(
+  raw: History,
+  from: string,
+  to: string,
+  prior: { from: string; to: string } | null,
+  firstDate: string,
+  spend: Spend[] = [],
+  prices: PlanPrices = { talent: null, agency: null },
+  today: string = to,
+) {
+  const now = analysePeriod(raw, from, to, prior, firstDate, spend, prices),
+    before = prior
+      ? analysePeriod(raw, prior.from, prior.to, null, firstDate, spend, prices)
+      : null;
+  const signIns = !!prior && loginRangeComplete(from, to) && loginRangeComplete(prior.from, prior.to),
+    visits = !!prior && prior.from >= sastDay(raw.contact_started_at);
+  const merge = (current: Metric[], previous: Metric[] | undefined, known = true): Metric[] =>
+    current.map((m) => {
+      const p = previous?.find((x) => x.label === m.label)?.value;
+      if (m.previous !== undefined || !known || typeof m.value !== "number" || typeof p !== "number")
+        return m;
+      if (SIGN_IN_BASED.test(m.label) && !signIns) return m;
+      return { ...m, previous: p };
+    });
+  // Trend behind each headline card: the last 8 weeks, or 6 months for long periods.
+  const h = rosterOnly(raw),
+    long = daysBetween(`${from}T12:00Z`, `${to}T12:00Z`) > 90,
+    windows = long
+      ? Array.from({ length: 6 }, (_, i) => {
+          const d = new Date(`${to.slice(0, 7)}-01T12:00:00Z`);
+          d.setUTCMonth(d.getUTCMonth() - (5 - i));
+          const start = d.toISOString().slice(0, 10),
+            last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12))
+              .toISOString()
+              .slice(0, 10);
+          return { from: start, to: last > to ? to : last };
+        })
+      : Array.from({ length: 8 }, (_, i) => ({
+          from: moveDay(to, -7 * (7 - i) - 6),
+          to: moveDay(to, -7 * (7 - i)),
+        })),
+    points = windows.map((w) => ({ w, metrics: periodMetrics(h, w.from, w.to).metrics })),
+    sparks = now.metrics.map((_, i) =>
+      points.map(({ w, metrics }) => {
+        const v = metrics[i]?.value;
+        return typeof v === "number" && (i === 2 || i === 3 || loginRangeComplete(w.from, w.to))
+          ? v
+          : null;
+      }),
+    );
+  // Status against targets: places against the launch-window pace, the rest against set targets.
+  const targets = raw.targets ?? null,
+    start = raw.offer?.founding_from ?? null,
+    pace = (m: Metric): Metric => {
+      const expected =
+        start && now.launch.end && m.total !== undefined && typeof m.value === "number"
+          ? paceExpected(m.total, start, now.launch.end, today)
+          : null;
+      const status =
+        expected === null || typeof m.value !== "number" ? null : targetStatus(m.value, expected);
+      return status
+        ? { ...m, status, target: `About ${Math.round(expected ?? 0)} expected by now at an even pace` }
+        : m;
+    },
+    against = (m: Metric, target: number | null | undefined): Metric => {
+      const status =
+        target && typeof m.value === "number" ? targetStatus(m.value, target) : null;
+      return status ? { ...m, status, target: `Target ${target}${m.unit ?? ""}` } : m;
+    };
+  return {
+    ...now,
+    metrics: now.metrics.map((m, i) =>
+      i === 0 ? against(m, targets?.active_users) : i === 2 ? against(m, targets?.onboarding_rate) : m,
+    ),
+    sparks,
+    spark_unit: long ? ("months" as const) : ("weeks" as const),
+    targets,
+    offers: { ...now.offers, places: now.offers.places.map(pace) },
+    activity: now.activity.map((a, i) => ({
+      ...a,
+      metrics: merge(
+        a.metrics,
+        before?.activity[i]?.metrics,
+        a.type === "trusted_contact" ? visits : true,
+      ),
+    })),
+    figures: {
+      ...now.figures,
+      depth: merge(now.figures.depth, before?.figures.depth),
+      documents: merge(now.figures.documents, before?.figures.documents),
+      contacts: merge(now.figures.contacts, before?.figures.contacts, visits),
+      agencies: merge(now.figures.agencies, before?.figures.agencies),
+      business: merge(
+        now.figures.business.filter((m) => !m.label.startsWith("Month-on-month")),
+        before?.figures.business,
+      ).concat(now.figures.business.filter((m) => m.label.startsWith("Month-on-month"))),
+      trust: merge(now.figures.trust, before?.figures.trust),
+    },
+    ai: {
+      ...now.ai,
+      results: merge(now.ai.results, before?.ai.results),
+      outcomes: merge(now.ai.outcomes, before?.ai.outcomes),
+      metrics: merge(
+        now.ai.metrics,
+        // Whether AI filing is switched on is today's setting, so it has no previous value.
+        before?.ai.metrics.filter((m) => m.label !== "AI filing switched on"),
+      ),
+    },
+  };
+}
 export type Analytics = ReturnType<typeof analyseHistory>;
 export const DATASETS = [
   {
