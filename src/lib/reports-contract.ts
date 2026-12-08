@@ -10,7 +10,13 @@ export const REPORT_TABS = [
   "exports",
 ] as const;
 /** The report itself; People and Data exports sit apart as "Explore data". */
-export const REPORT_PRIMARY_TABS = ["overview", "growth", "engagement", "agencies", "business"] as const;
+export const REPORT_PRIMARY_TABS = [
+  "overview",
+  "growth",
+  "engagement",
+  "agencies",
+  "business",
+] as const;
 export const REPORT_EXPLORE_TABS = ["people", "exports"] as const;
 /** Print order: the five report tabs, then a People summary. */
 export const REPORT_PRINT_TABS = [...REPORT_PRIMARY_TABS, "people"] as const;

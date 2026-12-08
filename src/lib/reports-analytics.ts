@@ -1187,12 +1187,18 @@ export function analyseHistory(
     before = prior
       ? analysePeriod(raw, prior.from, prior.to, null, firstDate, spend, prices)
       : null;
-  const signIns = !!prior && loginRangeComplete(from, to) && loginRangeComplete(prior.from, prior.to),
+  const signIns =
+      !!prior && loginRangeComplete(from, to) && loginRangeComplete(prior.from, prior.to),
     visits = !!prior && prior.from >= sastDay(raw.contact_started_at);
   const merge = (current: Metric[], previous: Metric[] | undefined, known = true): Metric[] =>
     current.map((m) => {
       const p = previous?.find((x) => x.label === m.label)?.value;
-      if (m.previous !== undefined || !known || typeof m.value !== "number" || typeof p !== "number")
+      if (
+        m.previous !== undefined ||
+        !known ||
+        typeof m.value !== "number" ||
+        typeof p !== "number"
+      )
         return m;
       if (SIGN_IN_BASED.test(m.label) && !signIns) return m;
       return { ...m, previous: p };
@@ -1234,18 +1240,25 @@ export function analyseHistory(
       const status =
         expected === null || typeof m.value !== "number" ? null : targetStatus(m.value, expected);
       return status
-        ? { ...m, status, target: `About ${Math.round(expected ?? 0)} expected by now at an even pace` }
+        ? {
+            ...m,
+            status,
+            target: `About ${Math.round(expected ?? 0)} expected by now at an even pace`,
+          }
         : m;
     },
     against = (m: Metric, target: number | null | undefined): Metric => {
-      const status =
-        target && typeof m.value === "number" ? targetStatus(m.value, target) : null;
+      const status = target && typeof m.value === "number" ? targetStatus(m.value, target) : null;
       return status ? { ...m, status, target: `Target ${target}${m.unit ?? ""}` } : m;
     };
   return {
     ...now,
     metrics: now.metrics.map((m, i) =>
-      i === 0 ? against(m, targets?.active_users) : i === 2 ? against(m, targets?.onboarding_rate) : m,
+      i === 0
+        ? against(m, targets?.active_users)
+        : i === 2
+          ? against(m, targets?.onboarding_rate)
+          : m,
     ),
     sparks,
     spark_unit: long ? ("months" as const) : ("weeks" as const),

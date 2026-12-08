@@ -4,9 +4,20 @@ import { useServerFn } from "@tanstack/react-start";
 import { Download, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { exportReportsPeople, getReportsPeople } from "@/lib/reports.functions";
-import { roleCan, type ReportRole, type ReportsFilters, type ReportsPerson } from "@/lib/reports-contract";
+import {
+  roleCan,
+  type ReportRole,
+  type ReportsFilters,
+  type ReportsPerson,
+} from "@/lib/reports-contract";
 import { peopleCsv } from "@/lib/reports-download";
 import { downloadCsv } from "@/lib/billing-reports";
 import { SIGN_IN_TYPE_LABEL } from "@/lib/sign-in-metering";
@@ -23,7 +34,10 @@ export type ReportDrill = {
 };
 const PAGE = 50;
 /** The one figure shown beside each person, chosen from what the opened figure is about. */
-export function drillKeyFigure(label: string): { heading: string; cell: (p: ReportsPerson) => string } {
+export function drillKeyFigure(label: string): {
+  heading: string;
+  cell: (p: ReportsPerson) => string;
+} {
   if (/document|\bvault\b|upload/i.test(label))
     return { heading: "Documents", cell: (p) => fmtCount(p.documents) };
   if (/\bAI\b/.test(label))
@@ -140,7 +154,9 @@ export function ReportsDrillPanel({
               ))}
             </div>
           )}
-          {q.isError && <p className="report-empty">These people could not be loaded. Please try again.</p>}
+          {q.isError && (
+            <p className="report-empty">These people could not be loaded. Please try again.</p>
+          )}
           {q.data && total === 0 && (
             <p className="report-empty">Nobody is behind this figure for these filters.</p>
           )}
@@ -174,7 +190,11 @@ export function ReportsDrillPanel({
         </div>
         {total > PAGE && (
           <div className="report-drill-pages">
-            <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>
+            <Button
+              variant="outline"
+              disabled={offset === 0}
+              onClick={() => setOffset(offset - PAGE)}
+            >
               Previous
             </Button>
             <span className="report-meta">

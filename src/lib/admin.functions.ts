@@ -1,3 +1,4 @@
+import { missingAgencyInviteSlots } from "./agency-invite-slots";
 import { duplicateOnboardingName, blockedReplacements } from "./onboarding-documents";
 import { databaseError } from "./security-errors";
 import { allQueryRows } from "./query-results";
@@ -1557,10 +1558,6 @@ export const updateAgencyInvitationDraft = createServerFn({ method: "POST" })
   });
 
 // Finalize: move draft -> pending after compliance docs uploaded.
-const REQUIRED_FILE_SLOTS: Record<"formal" | "informal", string[]> = {
-  formal: ["cipc", "director_id", "proof_of_address"],
-  informal: ["sa_id", "proof_of_address"],
-};
 
 export const finalizeAgencyInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -1600,8 +1597,10 @@ export const finalizeAgencyInvitation = createServerFn({ method: "POST" })
       .eq("invitation_id", data.id)
       .not("validated_at", "is", null)
       .is("quarantine_reason", null);
-    const uploadedSlots = new Set((docs ?? []).map((d) => d.doc_slot));
-    const missing = REQUIRED_FILE_SLOTS[bt].filter((s) => !uploadedSlots.has(s));
+    const missing = missingAgencyInviteSlots(
+      bt,
+      (docs ?? []).map((d) => d.doc_slot),
+    );
     if (missing.length > 0) {
       throw new Error(
         `Missing required documents: ${missing.join(", ")}. Upload all before sending.`,

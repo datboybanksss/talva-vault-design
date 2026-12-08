@@ -10191,3 +10191,11 @@ a.tvp-entity-card:focus-visible {
 .report-settings .tvp-form-group {
   max-width: 320px;
 }
+@media (max-width: 767px) {
+  .reports-foundation .report-period {
+    height: auto !important;
+  }
+  .reports-foundation .report-period button {
+    min-height: 44px;
+  }
+}

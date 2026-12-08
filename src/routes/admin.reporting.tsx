@@ -451,11 +451,7 @@ function ReportsPage() {
       )}
       {o && (
         <>
-          <ReportsFilterBar
-            filters={filters}
-            options={o}
-            onChange={change}
-          />
+          <ReportsFilterBar filters={filters} options={o} onChange={change} />
           <div className="report-print-summary">
             <p>
               <strong>Filters for this report.</strong>{" "}

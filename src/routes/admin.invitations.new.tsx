@@ -1,3 +1,4 @@
+import { AGENCY_INVITE_SLOTS } from "@/lib/agency-invite-slots";
 import { useId } from "react";
 import {
   duplicateOnboardingName,
@@ -67,19 +68,7 @@ export const Route = createFileRoute("/admin/invitations/new")({
 
 type BusinessType = "formal" | "informal";
 
-type Slot = { key: string; label: string };
-
-const SLOTS: Record<BusinessType, Slot[]> = {
-  formal: [
-    { key: "cipc", label: "CIPC registration document" },
-    { key: "director_id", label: "Director ID document(s)" },
-    { key: "proof_of_address", label: "Proof of business address" },
-  ],
-  informal: [
-    { key: "sa_id", label: "South African ID document" },
-    { key: "proof_of_address", label: "Proof of residential address" },
-  ],
-};
+const SLOTS = AGENCY_INVITE_SLOTS;
 
 function daysUntil(iso?: string | null) {
   if (!iso) return 14;

@@ -181,3 +181,10 @@ Still open (waits on the product owner / email setup):
 - [x] POPIA: erase remaining talent ID number / tax number / provisional-taxpayer values (migration 0051); no code reads or writes them
 - [ ] Drop the three talent_profiles columns and the talent_profiles branch of talent_registration_privacy_guard + trigger talent_profile_no_id_number — waits on Settings → Agent permissions allowing breaking database changes
 - [ ] Drop agency_talent_folders_backup_20261023, folder_catalogue_subfolders_backup_20261023, tsd_folder_backup_20261023, folder_rename_migration_log, folder_taxonomy_rename_log, and first the two functions that read the logs (rollback_folder_rename_batch, rollback_folder_taxonomy_rename) — waits on the same permission; no app code, view, trigger or policy on other tables refers to them
+
+## Reports modernisation + agency ID removal (8 Dec)
+- [x] Stage 1: comparison polarity, drill side panel, previous-period values, target chips, plan at time of use (migration 0052), visit recording checked, founding places date line
+- [x] Stage 2: section menus, setup checklist, tabs + Explore data, Launch admin under Settings, sparklines, one-measure charts, period control, skeletons, sticky header, stacked mobile tables, few-accounts note
+- [x] Stage 3: every tab at 1280/390 light/dark, drill-panel counts, Launch admin from Settings, target chip set and removed, tests/type-check/lint/build
+- [x] Remove the ID-document requirement from agency onboarding (one shared slot list for screen and server, tests); already-uploaded files kept
+- [ ] Not checked on screen: the agency invitation document list (no draft invitation exists to open), each of the nine email previews, plan allowance enforcement as a signed-in Free/Linked/Plus test talent, full PDF print order

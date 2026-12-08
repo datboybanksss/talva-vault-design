@@ -21,11 +21,7 @@ import {
   type PanelProps,
 } from "./reports-analytics-panels";
 import { fmtRand } from "@/lib/reports-format";
-import {
-  OFFER_GROUP_LABEL,
-  daysLeftLabel,
-  type AiSummary,
-} from "@/lib/reports-offers-ai";
+import { OFFER_GROUP_LABEL, daysLeftLabel, type AiSummary } from "@/lib/reports-offers-ai";
 import { fmtDate } from "@/lib/display-dates";
 
 const monthLabel = (month: string) => fmtDate(`${month}-01T12:00:00Z`).replace(/^\d+ /, "");

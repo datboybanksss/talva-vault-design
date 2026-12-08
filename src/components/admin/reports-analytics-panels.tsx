@@ -194,7 +194,9 @@ export function SectionMenu({
               Download CSV
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => onPeople(people(), `${title} · everyone in this section`)}>
+          <DropdownMenuItem
+            onSelect={() => onPeople(people(), `${title} · everyone in this section`)}
+          >
             <Users />
             View people
           </DropdownMenuItem>
@@ -273,9 +275,7 @@ export function Comparison({
       <Icon aria-hidden />
       {c.text}
       {c.tone !== "neutral" && (
-        <span className="report-change-meaning">
-          {c.tone === "better" ? "Better" : "Worse"}
-        </span>
+        <span className="report-change-meaning">{c.tone === "better" ? "Better" : "Worse"}</span>
       )}
     </span>
   );
@@ -470,13 +470,21 @@ const MEASURES: {
   label: string;
   pick: (r: TrendRow) => { value: number | null; people: string[] };
 }[] = [
-  { id: "active", label: "Active users", pick: (r) => ({ value: r.active, people: r.people.active }) },
+  {
+    id: "active",
+    label: "Active users",
+    pick: (r) => ({ value: r.active, people: r.people.active }),
+  },
   {
     id: "registrations",
     label: "New registrations",
     pick: (r) => ({ value: r.registrations, people: r.people.registrations }),
   },
-  { id: "sign_ins", label: "Sign-ins", pick: (r) => ({ value: r.sign_ins, people: r.people.active }) },
+  {
+    id: "sign_ins",
+    label: "Sign-ins",
+    pick: (r) => ({ value: r.sign_ins, people: r.people.active }),
+  },
   {
     id: "days_active",
     label: "Days active",
@@ -487,7 +495,11 @@ const MEASURES: {
     label: "Documents uploaded",
     pick: (r) => ({ value: r.documents, people: r.people.documents }),
   },
-  { id: "sent", label: "Invitations sent", pick: (r) => ({ value: r.sent, people: r.people.sent }) },
+  {
+    id: "sent",
+    label: "Invitations sent",
+    pick: (r) => ({ value: r.sent, people: r.people.sent }),
+  },
   {
     id: "accepted",
     label: "Invitations accepted",
