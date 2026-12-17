@@ -168,7 +168,9 @@ export async function finalizeAgencyDraft(
     (docs ?? []).map((d) => d.doc_slot),
   );
   if (missing.length > 0) {
-    throw new Error(`Missing required documents: ${missing.join(", ")}. Upload all before sending.`);
+    throw new Error(
+      `Missing required documents: ${missing.join(", ")}. Upload all before sending.`,
+    );
   }
   // Verify required text fields. A bulk draft already holds its number on the record.
   const contact = input.registered_contact_number ?? inv.registered_contact_number;

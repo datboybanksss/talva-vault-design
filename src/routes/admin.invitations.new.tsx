@@ -48,11 +48,17 @@ import {
 import { InviteEmailReview } from "@/components/admin/invite-email-review";
 import { InviteSteps, previewExpiry } from "@/components/admin/invite-steps";
 import { friendlyError } from "@/lib/friendly-error";
+import { isUuid } from "@/lib/ids";
+import { BulkInvitePanel, InviteModeChoice } from "@/components/shared/bulk-invite-panel";
 
 export const Route = createFileRoute("/admin/invitations/new")({
-  validateSearch: (raw: Record<string, unknown>): { draft?: string; type?: InvitationType } => ({
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { draft?: string; type?: InvitationType; mode?: "bulk"; batch?: string } => ({
     ...(typeof raw.draft === "string" && raw.draft ? { draft: raw.draft } : {}),
     ...(raw.type === "agency" || raw.type === "talent" ? { type: raw.type } : {}),
+    ...(raw.mode === "bulk" ? { mode: "bulk" as const } : {}),
+    ...(typeof raw.batch === "string" && isUuid(raw.batch) ? { batch: raw.batch } : {}),
   }),
   head: () => ({
     meta: [
@@ -77,17 +83,68 @@ function daysUntil(iso?: string | null) {
 }
 
 function NewInvitationRoute() {
-  const { draft, type } = Route.useSearch();
+  const { draft, type, mode, batch } = Route.useSearch();
   const nav = useNavigate();
   const choose = (t: InvitationType) =>
     void nav({ to: "/admin/invitations/new", search: { type: t }, replace: true });
 
   // A saved agency draft keeps its type; to change it, delete the draft.
   if (draft) return <AgencyInviteForm typeSlot={<InvitationTypeField value="agency" locked />} />;
-  if (type === "agency")
-    return <AgencyInviteForm typeSlot={<InvitationTypeField value="agency" onChange={choose} />} />;
-  if (type === "talent")
-    return <TalentInviteForm typeSlot={<InvitationTypeField value="talent" onChange={choose} />} />;
+  if (type) {
+    // "Invite one" is the existing form; "Upload a list" is the bulk option of the same flow.
+    const slot = (
+      <>
+        <InvitationTypeField value={type} onChange={choose} />
+        <InviteModeChoice
+          value={mode === "bulk" ? "bulk" : "one"}
+          onChange={(m) =>
+            void nav({
+              to: "/admin/invitations/new",
+              search: m === "bulk" ? { type, mode: "bulk" } : { type },
+              replace: true,
+            })
+          }
+        />
+      </>
+    );
+    if (mode === "bulk")
+      return (
+        <>
+          <div className="tvp-topbar">
+            <div>
+              <Link to="/admin/invitations" className="tvp-link tvp-back-link">
+                <ArrowLeft className="h-3 w-3" /> Back to invitations
+              </Link>
+              <h1 className="tvp-h1">New invitation</h1>
+              <div className="tvp-subtitle">
+                Upload a list to invite several {type === "agency" ? "agencies" : "talent"} at once.
+              </div>
+            </div>
+          </div>
+          <div className="tvp-card tvp-panel">
+            {slot}
+            <BulkInvitePanel
+              key={type}
+              portal="admin"
+              kind={type}
+              batchId={batch}
+              onBatch={(id) =>
+                void nav({
+                  to: "/admin/invitations/new",
+                  search: id ? { type, mode: "bulk", batch: id } : { type, mode: "bulk" },
+                  replace: true,
+                })
+              }
+            />
+          </div>
+        </>
+      );
+    return type === "agency" ? (
+      <AgencyInviteForm typeSlot={slot} />
+    ) : (
+      <TalentInviteForm typeSlot={slot} />
+    );
+  }
 
   return (
     <>

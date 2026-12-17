@@ -218,7 +218,8 @@ export async function sendReadyAgencyDrafts(supabase: Client, batchId: string, a
     try {
       await send.finalizeAgencyDraft(supabase, draft.id, { expiry_days: 14 }, actor);
       const ok = (await send.emailAgencyInvite(supabase, draft.id, actor)).sent;
-      if (item) await setItem(item.id, ok ? "sent" : "failed", ok ? null : BULK_EMAIL_NOT_DELIVERED);
+      if (item)
+        await setItem(item.id, ok ? "sent" : "failed", ok ? null : BULK_EMAIL_NOT_DELIVERED);
       if (ok) sent += 1;
       else failed.push({ name: draft.agency_name, reason: BULK_EMAIL_NOT_DELIVERED });
     } catch (e) {

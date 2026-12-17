@@ -70,6 +70,8 @@ export const ReportFilters = z.object({
   agencies: z.array(z.string().uuid()).max(200).default([]),
   talent: z.enum(["all", "agency_linked", "independent"]).default("all"),
   source: z.enum(["all", "admin", "agency", "waiting_list", "launch_signup_sheet"]).default("all"),
+  /** How the person was invited: one by one, from an uploaded list, or from the launch sign-up sheet. */
+  method: z.enum(["all", "single", "bulk_upload", "launch_signup_sheet"]).default("all"),
   joined: z
     .string()
     .regex(/^(\d{4}-\d{2})?$/)

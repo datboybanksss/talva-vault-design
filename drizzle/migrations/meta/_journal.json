@@ -400,6 +400,20 @@
       "when": 1797531710266,
       "tag": "0056_bulk_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797532316265,
+      "tag": "0057_bulk_invite_read_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797532578326,
+      "tag": "0058_bulk_invite_facts_definer",
+      "breakpoints": true
     }
   ]
 }

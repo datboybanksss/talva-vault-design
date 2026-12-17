@@ -30,6 +30,9 @@
 - Reports tables are labelled per cell by useStackedTables so narrow screens show each row as a card. Why: one mobile rule for every table.
 # Invitations
 - The documents an agency invitation needs come only from agency-invite-slots.ts (screen list, outstanding text and finalizeAgencyInvitation); no ID document is asked for. Why: one list, enforced on the server.
+- Talent invitations take no document: no ID copy and no proof of talent (talentOnboardingSlotAllowed, plus database triggers that refuse new files). Why: product owner decision, enforced on the server.
+- Bulk invite ("Upload a list"): columns, limits and row results come only from bulk-invite.ts (classifyBulkRows runs for the preview and again before creation); bulk_invite_create makes the whole list in one transaction and sending reuses invite-send.server.ts, the same send step as a single invitation. `source` stays who invited; a bulk invitation is one with a batch_id. Agency lists never reveal accounts. Why: screen and server agree, and a bulk invitation is identical to a single one.
+- Helpers shared with other files live in *.server.ts, never exported from a *.functions.ts file. Why: an exported helper pulls server-only imports into the browser bundle and blanks every page.
 # Plans and messaging
 - Plans and allowances: values live only in dated plan_allowance_versions; plan_allowance_rows()/plan_leaving_rows() are the one resolver for enforcement triggers, the talent plan card and Reports; wording only in src/lib/plan-allowances.ts. Why: one rule, changeable by date, never hardcoded.
 - People messages go only through the email_centre_message_* database functions (recipient ids, never addresses) and stay held until sending exists; merge values are edited with MergeEditor chips. Why: audited, approval-gated, no address exposure.

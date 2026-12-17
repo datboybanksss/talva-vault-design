@@ -45,9 +45,12 @@ describe("bulk invite: reading the file", () => {
     expect(rows).toEqual([row(2, { first_name: "Ann", surname: "Abel", email: "a@example.com" })]);
   });
   it("names the headings that are missing", () => {
-    expect(mapBulkRows("talent", [["First name", "Email"], ["A", "a@example.com"]]).error).toContain(
-      "Surname",
-    );
+    expect(
+      mapBulkRows("talent", [
+        ["First name", "Email"],
+        ["A", "a@example.com"],
+      ]).error,
+    ).toContain("Surname");
   });
   it("refuses 501 talent rows and 101 agency rows, and accepts the limit", () => {
     const head = ["First name", "Surname", "Email"];
@@ -106,7 +109,14 @@ describe("bulk invite: row results", () => {
     );
     expect(results(out)).toEqual(["ready", "missing", "invalid", "invited", "account", "test"]);
     expect(out[4].reason).toContain("already has a TalVault account");
-    expect(bulkCounts(out)).toMatchObject({ ready: 1, missing: 1, invalid: 1, invited: 1, account: 1, test: 1 });
+    expect(bulkCounts(out)).toMatchObject({
+      ready: 1,
+      missing: 1,
+      invalid: 1,
+      invited: 1,
+      account: 1,
+      test: 1,
+    });
     expect(out.filter((r) => bulkCreates(r.result)).map((r) => r.row_no)).toEqual([2, 7]);
   });
   it("agency talent list: never reports an account, and skips people already linked", () => {
@@ -130,7 +140,12 @@ describe("bulk invite: row results", () => {
   });
   it("agency list: business type, contact number and email are checked like the single form", () => {
     const agency = (n: number, extra: Partial<BulkRow> = {}) =>
-      row(n, { agency_name: `Agency ${n}`, business_type: "Formal", phone: "+27 11 555 0100", ...extra });
+      row(n, {
+        agency_name: `Agency ${n}`,
+        business_type: "Formal",
+        phone: "+27 11 555 0100",
+        ...extra,
+      });
     const out = classifyBulkRows(
       "admin",
       "agency",

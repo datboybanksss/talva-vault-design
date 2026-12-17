@@ -3,8 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertAdmin, assertAdminCanEdit, parseInput } from "@/lib/admin.functions";
-import { assertAgencyOwner, getWritableCallerAgency, logAgencyAudit } from "@/lib/agency.functions";
+import { parseInput } from "@/lib/admin.functions";
 import {
   BULK_ROW_LIMIT,
   bulkCounts,
@@ -43,6 +42,18 @@ const listSchema = z.object({
   rows: z.array(rowSchema).min(1).max(100000),
 });
 
+async function assertAdmin(supabase: Client, userId: string) {
+  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (error) throw databaseError(error);
+  if (!data) throw new Error("Forbidden: admin only");
+}
+async function assertAdminCanEdit(supabase: Client, userId: string) {
+  await assertAdmin(supabase, userId);
+  const { data, error } = await supabase.rpc("can_admin_edit", { _user_id: userId });
+  if (error) throw databaseError(error);
+  if (!data) throw new Error("Forbidden: view-only administrators cannot perform this action.");
+}
+
 /** Who may upload this kind of list, checked on the server for every call. */
 async function writeScope(supabase: Client, userId: string, portal: BulkPortal, kind: BulkKind) {
   if (!bulkInviteAllowed(portal, kind))
@@ -51,9 +62,8 @@ async function writeScope(supabase: Client, userId: string, portal: BulkPortal, 
     await assertAdminCanEdit(supabase, userId);
     return { portal, kind, agencyId: null };
   }
-  const { agencyId } = await getWritableCallerAgency(supabase, userId);
-  await assertAgencyOwner(supabase, userId, agencyId);
-  return { portal, kind, agencyId };
+  const { writableOwnerAgency } = await import("@/lib/agency-access.server");
+  return { portal, kind, agencyId: await writableOwnerAgency(supabase, userId) };
 }
 function assertList(kind: BulkKind, fileName: string, count: number) {
   const problem = bulkFileProblem(fileName) ?? bulkLimitProblem(kind, count);
@@ -113,17 +123,17 @@ export const createBulkInvite = createServerFn({ method: "POST" })
     );
     const detail = { file_name: data.file_name, kind: data.kind, rows: data.rows.length, counts };
     if (scope.agencyId) {
-      await logAgencyAudit(
-        supabase,
-        scope.agencyId,
+      const { recordAgencyAudit } = await import("@/lib/agency-access.server");
+      await recordAgencyAudit(supabase, {
+        agencyId: scope.agencyId,
         userId,
-        claims?.email,
-        "bulk_invite_upload",
-        "invitation_batch",
-        batchId,
-        data.file_name,
+        email: claims?.email,
+        action: "bulk_invite_upload",
+        targetType: "invitation_batch",
+        targetId: batchId,
+        targetLabel: data.file_name,
         detail,
-      );
+      });
     } else {
       await supabase.from("admin_audit_log").insert({
         actor_id: userId,

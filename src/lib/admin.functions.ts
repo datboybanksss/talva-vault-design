@@ -101,11 +101,11 @@ async function assertAdminIdentity(supabase: AdminClient, userId: string) {
   if (!data) throw new Error("Forbidden: admin only");
 }
 
-export async function assertAdmin(supabase: AdminClient, userId: string) {
+async function assertAdmin(supabase: AdminClient, userId: string) {
   await assertAdminIdentity(supabase, userId);
 }
 
-export async function assertAdminCanEdit(supabase: AdminClient, userId: string) {
+async function assertAdminCanEdit(supabase: AdminClient, userId: string) {
   await assertAdmin(supabase, userId);
   const { data, error } = await supabase.rpc("can_admin_edit", { _user_id: userId });
   if (error) throw databaseError(error);

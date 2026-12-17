@@ -218,9 +218,15 @@ Still open (waits on the product owner / email setup):
 - [x] Update e2e spec, README-E2E and unit tests
 
 ## B. Bulk invite under Invite (17 Dec)
-- [ ] Database: source on talent_invitations, invitation_batches, batch_id on the three invitation tables, check/create functions
-- [ ] Talent list upload (admin and agency): check step, confirm, results file, audit
-- [ ] Agency list upload (admin): check, drafts with "Documents needed", Send all ready
-- [ ] Invite choice ("Invite one" / "Upload a list") in Admin and Agency
-- [ ] Reports: Invitation source filter on the funnel and People
-- [ ] Tests and on-screen checks
+- [x] Database: source on talent_invitations, invitation_batches, batch_id on the three invitation tables, check/create functions
+- [x] Talent list upload (admin and agency): check step, confirm, results file, audit
+- [x] Agency list upload (admin): check, drafts with "Documents needed", Send all ready
+- [x] Invite choice ("Invite one" / "Upload a list") in Admin and Agency
+- [x] Reports: Invitation source filter on the funnel and People
+- [x] Tests and on-screen checks
+- [ ] Not exercised end to end: confirming a real list (creating and emailing invitations) and Send all ready with a complete draft — needs a go-ahead to create real invitations
+- [ ] Open decision: may an agency see which rows became connection requests? (kept neutral, Agency T&C §6.3)
+- [ ] Open decision: Reports filter is named "How invited" because "Invitation source" already exists (who invited)
+
+## C. No agency documents (announced 17 Dec, details not yet received)
+- [ ] Wait for the request; the agency drafts step already follows AGENCY_INVITE_SLOTS

@@ -63,7 +63,14 @@ export const BULK_COLUMNS: Record<BulkKind, Column[]> = {
 };
 const TEMPLATE_EXAMPLE: Record<BulkKind, string[]> = {
   talent: ["Thandi", "Mokoena", "thandi@example.com"],
-  agency: ["Example Talent Agency", "Formal", "Sipho", "Dlamini", "sipho@example.com", "+27 11 555 0100"],
+  agency: [
+    "Example Talent Agency",
+    "Formal",
+    "Sipho",
+    "Dlamini",
+    "sipho@example.com",
+    "+27 11 555 0100",
+  ],
 };
 
 const headingKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -104,7 +111,11 @@ export function mapBulkRows(
   if (tooMany) return { rows: [], error: tooMany };
   const cell = (line: string[], key: keyof BulkFields) => {
     const i = at.get(key);
-    return i === undefined ? "" : String(line[i] ?? "").trim().slice(0, 200);
+    return i === undefined
+      ? ""
+      : String(line[i] ?? "")
+          .trim()
+          .slice(0, 200);
   };
   return {
     rows: body.map((line, i) => ({
@@ -264,7 +275,10 @@ export const BULK_OUTCOME_LABEL: Record<BulkOutcome, string> = {
   failed: "Failed",
 };
 export function bulkOutcomeCounts(items: Array<{ outcome: string }>) {
-  const counts = Object.fromEntries(BULK_OUTCOMES.map((o) => [o, 0])) as Record<BulkOutcome, number>;
+  const counts = Object.fromEntries(BULK_OUTCOMES.map((o) => [o, 0])) as Record<
+    BulkOutcome,
+    number
+  >;
   for (const i of items) if (i.outcome in counts) counts[i.outcome as BulkOutcome] += 1;
   return counts;
 }

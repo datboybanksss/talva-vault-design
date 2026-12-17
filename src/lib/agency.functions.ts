@@ -59,7 +59,7 @@ function extractRequestMeta(): { ip_address: string | null; user_agent: string |
   }
 }
 
-export async function logAgencyAudit(
+async function logAgencyAudit(
   supabase: SupabaseClient<Database>,
   agencyId: string,
   userId: string,
@@ -139,7 +139,7 @@ async function logTalentVaultView(
   }
 }
 
-export async function assertAgencyOwner(
+async function assertAgencyOwner(
   supabase: SupabaseClient<Database>,
   userId: string,
   agencyId: string,
@@ -206,7 +206,7 @@ function agencyReadOnlyNotice(untilIso: string) {
 }
 
 /** Caller's agency for any write path: membership + read window + not suspended. */
-export async function getWritableCallerAgency(supabase: SupabaseClient<Database>, userId: string) {
+async function getWritableCallerAgency(supabase: SupabaseClient<Database>, userId: string) {
   const res = await getCallerAgency(supabase, userId);
   await assertAgencyWritable(supabase, res.agencyId);
   return res;

@@ -246,6 +246,12 @@ export function ReportsFilterBar({
             { value: "waiting_list", label: "Waiting list" },
             { value: "launch_signup_sheet", label: "Launch sign-up sheet" },
           ])}
+          {select("method", "How invited", [
+            { value: "all", label: "All" },
+            { value: "single", label: "Single" },
+            { value: "bulk_upload", label: "Bulk upload" },
+            { value: "launch_signup_sheet", label: "Launch sign-up sheet" },
+          ])}
           {select("joined", "Joined (month)", [
             { value: "", label: "Any month" },
             ...options.joined_months.map((m) => ({

@@ -15,8 +15,14 @@ import {
 } from "@/lib/agency.functions";
 import { friendlyError } from "@/lib/friendly-error";
 import { isValidEmail } from "@/lib/email-validation";
+import { isUuid } from "@/lib/ids";
+import { BulkInvitePanel, InviteModeChoice } from "@/components/shared/bulk-invite-panel";
 
 export const Route = createFileRoute("/agency/talent/invite")({
+  validateSearch: (raw: Record<string, unknown>): { mode?: "bulk"; batch?: string } => ({
+    ...(raw.mode === "bulk" ? { mode: "bulk" as const } : {}),
+    ...(typeof raw.batch === "string" && isUuid(raw.batch) ? { batch: raw.batch } : {}),
+  }),
   head: () => ({ meta: [{ title: "Invite talent · TalVault" }] }),
   component: InviteTalent,
 });
@@ -32,6 +38,7 @@ const steps = [
 
 function InviteTalent() {
   const a11yId = useId();
+  const { mode, batch } = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const whoamiFn = useServerFn(agencyWhoami);
@@ -157,7 +164,40 @@ function InviteTalent() {
         </div>
       </div>
 
-      <div className="tvp-card tvp-panel">
+      {isOwner && (
+        <div className="tvp-card tvp-panel" style={{ marginBottom: 16 }}>
+          <InviteModeChoice
+            value={mode === "bulk" ? "bulk" : "one"}
+            onChange={(m) =>
+              void navigate({
+                to: "/agency/talent/invite",
+                search: m === "bulk" ? { mode: "bulk" } : {},
+                replace: true,
+              })
+            }
+          />
+          {mode === "bulk" && (
+            <BulkInvitePanel
+              portal="agency"
+              kind="talent"
+              batchId={batch}
+              onBatch={(id) =>
+                void navigate({
+                  to: "/agency/talent/invite",
+                  search: id ? { mode: "bulk", batch: id } : { mode: "bulk" },
+                  replace: true,
+                })
+              }
+              extra={{
+                folder_mode: "standard",
+                folder_selection: defaultFolders.map((name, i) => ({ name, sort_order: i })),
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      <div className="tvp-card tvp-panel" hidden={isOwner && mode === "bulk"}>
         <div className="tvp-stepper">
           {steps.map((s) => (
             <div

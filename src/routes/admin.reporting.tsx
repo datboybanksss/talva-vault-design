@@ -67,6 +67,7 @@ const searchSchema = z.object({
   people: fallback(z.array(z.string()), []).default([]),
   talent: text("all"),
   source: text("all"),
+  method: text("all"),
   joined: text(""),
   status: text("any"),
   from: text(""),
@@ -474,7 +475,8 @@ function ReportsPage() {
                     .join(", ") || `${filters.agencies.length} selected`
                 : "all"}{" "}
               · Talent: {filters.talent.replaceAll("_", " ")} · Invitation source:{" "}
-              {filters.source.replaceAll("_", " ")} · Joined: {filters.joined || "any month"} ·
+              {filters.source.replaceAll("_", " ")} · How invited:{" "}
+              {filters.method.replaceAll("_", " ")} · Joined: {filters.joined || "any month"} ·
               Account status: {filters.status} · South African time
             </p>
             <p>
