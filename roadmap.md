@@ -242,3 +242,8 @@ Still open (waits on the product owner / email setup):
 - [ ] Waits on Lara: keep or remove "To have more, move to Plus. Plus is available soon." in share/storage/AI limit messages (approved 29 Nov, conflicts with "no upsells")
 - [ ] Waits on a Test talent sign-in: Talent portal screens (Quotes & invoices, Email preferences card, plan limits)
 - [ ] Reports queries can run out of time (8 s) when tabs are opened in quick succession; Retry recovers
+
+## Quotes & invoices design review (17 Dec 2026)
+- [x] Five decisions approved as proposed (recorded in project memory).
+- [x] Six fixes: calm teal bars, limit sentence once (preview notice only, no toast), one dialog at a time, one payment reference line, logo always whole, Mark as sent counted and refused like Send (database, tested).
+- [ ] Not seen on a real Talent account: sign-in as a Test talent is unavailable, so the Talent screens were checked on a temporary sample page (since removed).

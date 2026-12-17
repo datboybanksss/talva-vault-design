@@ -561,9 +561,8 @@ export function QuotesInvoicesWorkspace({
       setEditorOpen(false);
     },
     onError: (e) => {
-      const message = friendlyError(e, "Failed to send");
-      setSendRefusal(message);
-      toast.error(message);
+      // Shown once, as the notice in the open preview: no pop-up on top of it.
+      setSendRefusal(friendlyError(e, "Failed to send"));
     },
   });
 
@@ -591,9 +590,7 @@ export function QuotesInvoicesWorkspace({
       setEditorOpen(false);
     },
     onError: (e) => {
-      const message = friendlyError(e, "Could not update this record");
-      setSendRefusal(message);
-      toast.error(message);
+      setSendRefusal(friendlyError(e, "Could not update this record"));
     },
   });
 
@@ -1149,7 +1146,8 @@ export function QuotesInvoicesWorkspace({
         <InvoicePaymentsDialog docId={paymentsDocId} onClose={() => setPaymentsDocId(null)} />
       )}
 
-      {editorOpen && (
+      {/* One dialog at a time: the editor steps aside for the preview and returns when it closes. */}
+      {editorOpen && !previewOpen && (
         <AccessibleModal onClose={() => setEditorOpen(false)} label="Quote or invoice">
           <div
             style={{

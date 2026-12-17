@@ -5,6 +5,7 @@ import type { BillingLine } from "@/lib/billing";
 import { computeTotals, fmtMoney } from "@/lib/billing";
 import { BILLING_DOC_STATUS_LABEL } from "@/lib/status-labels";
 import { emailFromHeader } from "@/lib/email-validation";
+import { paymentInstructionsToShow } from "./billing-payment-reference";
 
 export type BillingSendResult =
   | { sent: true; message_id?: string }
@@ -178,12 +179,15 @@ export async function sendBillingDocEmail(opts: {
         ] as const
       ).filter(([, value]) => !!value)
     : [];
+  // One reference line, naming the number; a generic copy in the sender's instructions is left out.
+  const instructions = paymentInstructionsToShow(pay?.instructions);
   const paymentHtml =
-    pay && (paymentRows.length > 0 || pay.instructions)
+    pay && (paymentRows.length > 0 || instructions)
       ? `<div style="padding:14px 18px;border-top:1px solid #e7e5df;background:#faf9f6;font-size:12px;color:#33413f;">
         <strong style="display:block;margin-bottom:6px;">Payment details</strong>
         ${paymentRows.map(([field, value]) => `<div>${esc(field)}: ${esc(String(value))}</div>`).join("")}
-        ${pay.instructions ? `<div style="margin-top:6px;white-space:pre-line;">${esc(pay.instructions)}</div>` : ""}
+        ${instructions ? `<div style="margin-top:6px;white-space:pre-line;">${esc(instructions)}</div>` : ""}
+        <div style="margin-top:6px;">Please use <strong>${esc(opts.number)}</strong> as your payment reference.</div>
       </div>`
       : "";
   const detailHtml =

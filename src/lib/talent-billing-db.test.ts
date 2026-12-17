@@ -128,6 +128,64 @@ describe.skipIf(!process.env["PGHOST"])(
         expect(count).toBe("2/1");
       });
     }
+    // "Mark as sent" issues the document without emailing it: the status changes and no recipients are stored.
+    const marks = (from: number, to: number) =>
+      Array.from(
+        { length: to - from + 1 },
+        (_, i) => `DO $$ BEGIN
+       UPDATE pg_temp.talent_billing_docs SET number='INV-M-${from + i}',status='sent',sent_at=now() WHERE number='DRAFT-${from + i}';
+       RAISE NOTICE 'marked:${from + i}';
+      EXCEPTION WHEN raise_exception THEN RAISE NOTICE 'refused:${from + i}:%',SQLERRM; END $$;`,
+      ).join("");
+    for (const [name, user] of [
+      ["Free", FREE],
+      ["Linked", LINKED],
+    ] as const) {
+      it(`${name}: Mark as sent counts like Send and is refused at the limit with the same words`, () => {
+        const r = spawnSync("psql", ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"], {
+          input: `BEGIN;${fixture}${drafts(user, "invoice", 1, 3)}${drafts(user, "quote", 4, 6)}${sends(1, 1)}${marks(2, 3)}${marks(4, 6)}
+          SELECT set_config('test.uid','${user}',true);
+          SELECT 'check:'||(pg_temp.talent_billing_send_check('00000000-0000-4000-8000-000000000003')->>'message');
+          ${cycleEnd(user)}${used(user)}
+          SELECT string_agg(number||'='||status||'/'||(last_sent_to IS NULL)::text,',' ORDER BY number) FROM pg_temp.talent_billing_docs WHERE number IN ('DRAFT-3','DRAFT-6');ROLLBACK;`,
+          encoding: "utf8",
+          timeout: 30000,
+        });
+        expect(r.status, r.stderr).toBe(0);
+        const out = r.stdout.trim().split("\n");
+        const [check, end, count, left] = out.slice(-4);
+        const words = (kind: string) =>
+          `You've sent your 2 ${kind}s for this cycle. Your allowance resets on ${fmtDate(end ?? "")}.`;
+        // One emailed and one marked invoice use the allowance; the third, marked, is refused.
+        expect(r.stderr).toContain("marked:2");
+        expect(r.stderr).toContain(`refused:3:PLAN_LIMIT_INVOICES: ${words("invoice")}`);
+        expect(r.stderr).toContain("marked:4");
+        expect(r.stderr).toContain("marked:5");
+        expect(r.stderr).toContain(`refused:6:PLAN_LIMIT_QUOTES: ${words("quote")}`);
+        // The check the server runs before Mark as sent gives the same sentence the preview shows.
+        expect(check).toBe(`check:${words("invoice")}`);
+        expect(count).toBe("2/2");
+        // The refused ones stay drafts, unnumbered.
+        expect(left).toBe("DRAFT-3=draft/true,DRAFT-6=draft/true");
+      });
+    }
+    it("counts a marked-as-sent invoice once, even when it is emailed or paid afterwards", () => {
+      const out = run(`${drafts(FREE, "invoice", 1, 2)}
+      UPDATE pg_temp.talent_billing_docs SET status='sent',sent_at=now() WHERE number='DRAFT-1';
+      UPDATE pg_temp.talent_billing_docs SET last_sent_to=ARRAY['client@example.com'],sent_at=now() WHERE number='DRAFT-1';
+      UPDATE pg_temp.talent_billing_docs SET status='paid' WHERE number='DRAFT-1';
+      ${used(FREE)}${events(FREE)}`);
+      expect(out.slice(-2)).toEqual(["0/1", "invoice_sent:free"]);
+    });
+    it("refuses a draft that jumps straight to accepted or paid once the allowance is used", () => {
+      const out =
+        run(`${drafts(FREE, "invoice", 1, 3)}${drafts(FREE, "quote", 4, 6)}${sends(1, 2)}${sends(4, 5)}
+      CREATE FUNCTION pg_temp.jump(_n int,_to text) RETURNS text LANGUAGE plpgsql AS $$ BEGIN
+       UPDATE pg_temp.talent_billing_docs SET status=_to::public.doc_status WHERE number='DRAFT-'||_n; RETURN 'changed';
+      EXCEPTION WHEN raise_exception THEN RETURN split_part(SQLERRM,':',1); END $$;
+      SELECT pg_temp.jump(3,'paid');SELECT pg_temp.jump(6,'accepted');${used(FREE)}`);
+      expect(out.slice(-3)).toEqual(["PLAN_LIMIT_INVOICES", "PLAN_LIMIT_QUOTES", "2/2"]);
+    });
     it("Plus: sends without a limit", () => {
       const out = run(`${drafts(PLUS, "invoice", 1, 6)}${sends(1, 6)}${used(PLUS)}${events(PLUS)}`);
       expect(out.slice(-8, -2)).toEqual(Array(6).fill("sent"));

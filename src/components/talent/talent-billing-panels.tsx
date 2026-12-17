@@ -32,7 +32,7 @@ export function useTalentBillingPlan() {
   return useQuery({ queryKey: TALENT_BILLING_PLAN_KEY, queryFn: () => load(), staleTime: 30_000 });
 }
 
-/** Sends used this cycle and when the allowance resets. A used-up allowance says so here, calmly. */
+/** Sends used this cycle (a plain count) and when the allowance resets. */
 export function TalentBillingUsage() {
   const q = useTalentBillingPlan();
   return q.data?.access ? <SendUsageCard plan={q.data} /> : null;
@@ -69,11 +69,6 @@ export function SendUsageCard({ plan }: { plan: BillingPlanType }) {
               >
                 <span style={{ width: `${m.percent}%` }} />
               </div>
-            )}
-            {m.message && (
-              <p className="tvp-send-note" role="status">
-                {m.message}
-              </p>
             )}
           </li>
         ))}

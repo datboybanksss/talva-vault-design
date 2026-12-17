@@ -30,18 +30,18 @@ export type SendMeter = {
   text: string;
   percent: number | null;
   state: AllowanceState;
-  /** The refusal a further send would get, once the allowance is used. */
-  message: string | null;
 };
 
-/** Sends used this cycle, one meter each for quotes and invoices. */
+/**
+ * Sends used this cycle, one meter each for quotes and invoices. The card shows the plain
+ * count only; the refusal wording appears once, in the preview where a send is refused.
+ */
 export function sendMeters(plan: BillingPlanType): SendMeter[] {
   const meter = (
     key: SendMeter["key"],
     label: string,
     used: number,
     limit: number | null,
-    message: string | null,
   ): SendMeter => {
     const state = allowanceState(used, limit);
     return {
@@ -50,7 +50,6 @@ export function sendMeters(plan: BillingPlanType): SendMeter[] {
       used,
       limit,
       state,
-      message,
       percent: limit ? Math.min(100, Math.round((used / limit) * 100)) : null,
       text:
         state === "unlimited"
@@ -61,20 +60,8 @@ export function sendMeters(plan: BillingPlanType): SendMeter[] {
     };
   };
   return [
-    meter(
-      "quotes",
-      "Quotes",
-      plan.quotes_used,
-      plan.quotes_limit ?? null,
-      plan.quotes_message ?? null,
-    ),
-    meter(
-      "invoices",
-      "Invoices",
-      plan.invoices_used,
-      plan.invoices_limit ?? null,
-      plan.invoices_message ?? null,
-    ),
+    meter("quotes", "Quotes", plan.quotes_used, plan.quotes_limit ?? null),
+    meter("invoices", "Invoices", plan.invoices_used, plan.invoices_limit ?? null),
   ];
 }
 

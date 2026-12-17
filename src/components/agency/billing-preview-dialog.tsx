@@ -61,16 +61,10 @@ export function BillingPreviewDialog({
           style={{ background: "#fff", borderRadius: 8, maxWidth: 900, width: "100%" }}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* The buttons and any refusal stay in view together while the document scrolls. */}
           <div
             className="billing-preview-toolbar"
             style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 8,
-              padding: "12px 16px",
-              borderBottom: "1px solid #eee",
               position: "sticky",
               top: 0,
               background: "#fff",
@@ -78,60 +72,88 @@ export function BillingPreviewDialog({
               zIndex: 1,
             }}
           >
-            <div style={{ fontWeight: 700 }}>
-              Preview{" "}
-              {doc.kind === "quote"
-                ? "quotation"
-                : agency.is_vat_registered
-                  ? "tax invoice"
-                  : "invoice"}
-            </div>
             <div
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                justifyContent: "flex-end",
-                gap: 8,
+                justifyContent: "space-between",
                 alignItems: "center",
+                gap: 8,
+                padding: "12px 16px",
+                borderBottom: "1px solid #eee",
               }}
             >
-              <button className="tvp-secondary" onClick={() => window.print()}>
-                <Printer className="h-4 w-4" />
-                Print / Save PDF
-              </button>
-              {onSend && (
-                <button
-                  className="tvp-primary"
-                  onClick={canSend ? onSend : undefined}
-                  disabled={!canSend || sending}
-                  title={
-                    canSend
-                      ? `Email this ${doc.kind === "quote" ? "quotation" : "invoice"} to the recipients`
-                      : (sendDisabledReason ?? "Save this draft first before sending.")
-                  }
-                >
-                  <Send className="h-4 w-4" />
-                  {sending ? "Sending…" : doc.kind === "quote" ? "Send quote" : "Send invoice"}
+              <h2 style={{ fontWeight: 700, fontSize: "inherit", margin: 0, color: "#111" }}>
+                Preview{" "}
+                {doc.kind === "quote"
+                  ? "quotation"
+                  : agency.is_vat_registered
+                    ? "tax invoice"
+                    : "invoice"}
+              </h2>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  alignItems: "center",
+                }}
+              >
+                <button className="tvp-secondary" onClick={() => window.print()}>
+                  <Printer className="h-4 w-4" />
+                  Print / Save PDF
                 </button>
-              )}
-              {onMarkSent && (
-                <button
-                  className="tvp-secondary"
-                  onClick={onMarkSent}
-                  disabled={!canMarkSent || markingSent || sending}
-                  title={
-                    canMarkSent
-                      ? "Mark as sent without emailing the client"
-                      : (markSentDisabledReason ?? "Save this draft first.")
-                  }
-                >
-                  {markingSent ? "Updating…" : "Mark as sent"}
+                {onSend && (
+                  <button
+                    className="tvp-primary"
+                    onClick={canSend ? onSend : undefined}
+                    disabled={!canSend || sending}
+                    title={
+                      canSend
+                        ? `Email this ${doc.kind === "quote" ? "quotation" : "invoice"} to the recipients`
+                        : (sendDisabledReason ?? "Save this draft first before sending.")
+                    }
+                  >
+                    <Send className="h-4 w-4" />
+                    {sending ? "Sending…" : doc.kind === "quote" ? "Send quote" : "Send invoice"}
+                  </button>
+                )}
+                {onMarkSent && (
+                  <button
+                    className="tvp-secondary"
+                    onClick={onMarkSent}
+                    disabled={!canMarkSent || markingSent || sending}
+                    title={
+                      canMarkSent
+                        ? "Mark as sent without emailing the client"
+                        : (markSentDisabledReason ?? "Save this draft first.")
+                    }
+                  >
+                    {markingSent ? "Updating…" : "Mark as sent"}
+                  </button>
+                )}
+                <button title="Close preview" className="tvp-mini-btn" onClick={onClose}>
+                  <X className="h-4 w-4" />
                 </button>
-              )}
-              <button title="Close preview" className="tvp-mini-btn" onClick={onClose}>
-                <X className="h-4 w-4" />
-              </button>
+              </div>
             </div>
+            {notice && (
+              <div
+                className="billing-preview-notice"
+                role="status"
+                style={{
+                  padding: "10px 16px",
+                  borderBottom: "1px solid #eee",
+                  fontSize: 13,
+                  lineHeight: 1.45,
+                  color: "#111",
+                  background: "#fbf6ec",
+                }}
+              >
+                {notice}
+              </div>
+            )}
           </div>
           {(sendFrom || (recipients && recipients.length > 0)) && (
             <div
@@ -154,22 +176,6 @@ export function BillingPreviewDialog({
                   ? recipients.join(", ")
                   : "No recipients added yet"}
               </div>
-            </div>
-          )}
-          {notice && (
-            <div
-              className="billing-preview-toolbar billing-preview-notice"
-              role="status"
-              style={{
-                padding: "10px 16px",
-                borderBottom: "1px solid #eee",
-                fontSize: 13,
-                lineHeight: 1.45,
-                color: "#111",
-                background: "#fbf6ec",
-              }}
-            >
-              {notice}
             </div>
           )}
           <div className="billing-preview-body" style={{ padding: 20, background: "#f2f1ed" }}>

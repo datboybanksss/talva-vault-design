@@ -41,13 +41,11 @@ describe("sends used this cycle", () => {
     invoices_message:
       "You've sent your 2 invoices for this cycle. Your allowance resets on 14 Jan 2027.",
   });
-  it("shows used against the allowance and the refusal once it is used up", () => {
+  it("shows the plain count against the allowance, and never the refusal sentence on the card", () => {
     const [quotes, invoices] = sendMeters(free);
-    expect(quotes).toMatchObject({ text: "1 of 2 sent", state: "ok", percent: 50, message: null });
+    expect(quotes).toMatchObject({ text: "1 of 2 sent", state: "ok", percent: 50 });
     expect(invoices).toMatchObject({ text: "2 of 2 sent", state: "at", percent: 100 });
-    expect(invoices?.message).toBe(
-      "You've sent your 2 invoices for this cycle. Your allowance resets on 14 Jan 2027.",
-    );
+    expect(JSON.stringify([quotes, invoices])).not.toContain("You've sent");
     expect(resetLine(free)).toBe("Your allowance resets on 14 Jan 2027.");
   });
   it("shows Plus as unlimited, with no reset date and no bar", () => {

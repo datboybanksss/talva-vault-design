@@ -3,6 +3,7 @@ import type { BillingLine } from "@/lib/billing";
 import { computeTotals, fmtMoney } from "@/lib/billing";
 import { BILLING_DOC_STATUS_LABEL } from "@/lib/status-labels";
 import { DEFAULT_BILLING_ACCENT } from "@/lib/billing-brand";
+import { paymentInstructionsToShow } from "@/lib/billing-payment-reference";
 
 export type BillingDocAgency = {
   name: string;
@@ -72,12 +73,14 @@ export function BillingDocument({
   const showVatCol = lines.some((l) => l.vat_rate_bp > 0);
   const heading = doc.kind === "quote" ? "Quotation" : isVat ? "Tax Invoice" : "Invoice";
   const isDraft = doc.number.startsWith("DRAFT-");
+  // The reference is stated once, by the numbered line under the bank details.
+  const instructions = paymentInstructionsToShow(agency.payment_instructions);
   const hasPaymentDetails = !!(
     agency.bank_name ||
     agency.bank_account_holder ||
     agency.bank_account_number ||
     agency.bank_branch_code ||
-    agency.payment_instructions
+    instructions
   );
   const smallInvoice = doc.kind === "invoice" && totals.total_cents < 500000; // < R5000
 
@@ -123,12 +126,21 @@ export function BillingDocument({
           gap: 24,
         }}
       >
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           {agency.logo_url ? (
             <img
               src={agency.logo_url}
               alt=""
-              style={{ maxHeight: 72, maxWidth: 240, marginBottom: 8, objectFit: "contain" }}
+              // The whole logo is always shown: scaled to fit, never cropped.
+              style={{
+                display: "block",
+                width: "auto",
+                height: "auto",
+                maxHeight: 72,
+                maxWidth: "min(240px, 100%)",
+                marginBottom: 8,
+                objectFit: "contain",
+              }}
             />
           ) : (
             <div style={{ fontSize: 22, fontWeight: 800, color: accent }}>{agency.name}</div>
@@ -418,9 +430,9 @@ export function BillingDocument({
               </div>
             )}
           </div>
-          {agency.payment_instructions && (
+          {instructions && (
             <div style={{ marginTop: 6, whiteSpace: "pre-line", color: "#555" }}>
-              {agency.payment_instructions}
+              {instructions}
             </div>
           )}
           <div style={{ marginTop: 6, color: "#555" }}>
