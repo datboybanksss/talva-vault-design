@@ -13,6 +13,7 @@ import {
   MERGE_FIELDS,
   MESSAGES_KEY,
   renderCentreEmail,
+  EMAIL_PREFERENCES_PATH,
   type EmailContentType,
   type MergeKey,
 } from "@/lib/email-centre";
@@ -76,11 +77,16 @@ export function MessageComposer({ people, onClose }: { people: string[]; onClose
     () =>
       renderCentreEmail(
         content,
-        { kind: "nudge", audience: "everyone" },
+        { kind: "nudge", audience: "everyone", message_type: type },
         { first_name: null, agency_name: null },
-        { button: "#", preferences: "#", stop: "#", logo: lockupTeal.url },
+        {
+          button: "#",
+          preferences: EMAIL_PREFERENCES_PATH,
+          unsubscribe: EMAIL_PREFERENCES_PATH,
+          logo: lockupTeal.url,
+        },
       ),
-    [content],
+    [content, type],
   );
   const send = useMutation({
     mutationFn: () => {
@@ -216,6 +222,10 @@ export function MessageComposer({ people, onClose }: { people: string[]; onClose
               className="email-centre-preview"
               style={{ width: phone ? 375 : 640 }}
             />
+            <p className="report-meta" data-testid="email-footer-note">
+              The footer, with the preference and unsubscribe links, is fixed. It is added to every
+              email and cannot be edited or removed.
+            </p>
           </div>
         </div>
         <div className="message-composer-foot">

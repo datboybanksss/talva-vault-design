@@ -1,4 +1,5 @@
 import { emailWhiteBrandHtml } from "@/lib/brand-email";
+import { ACCOUNT_EMAIL_FOOTER } from "@/lib/email-centre";
 
 /**
  * Shown wherever an invitation email could not be delivered because the
@@ -237,7 +238,8 @@ export function buildInvitationEmail(input: {
       </p>
     </div>
     <div style="padding:18px 32px;background:#0f172a;color:#cbd5e1;font-size:12px;line-height:1.6;">
-      ${escapeHtml(v.footerBrand)} · Sent to ${escapeHtml(input.recipientEmail)}
+      ${escapeHtml(v.footerBrand)} · Sent to ${escapeHtml(input.recipientEmail)}<br />
+      ${escapeHtml(ACCOUNT_EMAIL_FOOTER)}
     </div>
   </div>
 </body></html>`;
@@ -255,6 +257,7 @@ export function buildInvitationEmail(input: {
     INVITATION_DISCLAIMER,
     "",
     `${v.footerBrand} · Sent to ${input.recipientEmail}`,
+    ACCOUNT_EMAIL_FOOTER,
   ].join("\n");
 
   return { subject, html, text };

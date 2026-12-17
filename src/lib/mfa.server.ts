@@ -1,5 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { emailHeaderHtml, publicSiteUrl } from "@/lib/brand-email";
+import { ACCOUNT_EMAIL_FOOTER } from "@/lib/email-centre";
 
 /** Sign-in codes are short-lived and single use. */
 export { CODE_TTL_MINUTES } from "@/lib/mfa-copy";
@@ -43,6 +44,8 @@ export function buildSignInCodeEmail(code: string) {
     "If you didn't try to sign in, you can ignore this email — nobody can get in with your password alone.",
     "",
     publicSiteUrl() ?? "",
+    "",
+    ACCOUNT_EMAIL_FOOTER,
   ].join("\n");
 
   const html = `<!doctype html>
@@ -63,6 +66,7 @@ export function buildSignInCodeEmail(code: string) {
       <p style="margin:0;font-size:12px;color:#65707A;">
         If you didn't try to sign in, you can safely ignore this email — your account stays protected.
       </p>
+      <p style="margin:10px 0 0;font-size:12px;color:#65707A;">${ACCOUNT_EMAIL_FOOTER}</p>
     </div>
   </div>
 </body></html>`;

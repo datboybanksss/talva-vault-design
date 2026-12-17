@@ -12,6 +12,7 @@ export default tseslint.config(
       "dist",
       ".output",
       ".vinxi",
+      ".oj-cache",
       "src/routeTree.gen.ts",
       "src/integrations/supabase/client.ts",
       "src/integrations/supabase/client.server.ts",

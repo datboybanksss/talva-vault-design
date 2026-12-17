@@ -77,6 +77,8 @@ const searchSchema = z.object({
   offer: text("all"),
   ending: text("all"),
   allowance: text("all"),
+  reminders: text("all"),
+  marketing: text("all"),
   type: text(""),
   drill: text(""),
 });
@@ -140,6 +142,8 @@ function ReportsPage() {
     offer: "all" as const,
     ending: "all" as const,
     allowance: "all" as const,
+    reminders: "all" as const,
+    marketing: "all" as const,
   };
   const analyticsFilters =
     tab === "business"
@@ -232,6 +236,8 @@ function ReportsPage() {
         offer: "all",
         ending: "all",
         allowance: "all",
+        reminders: "all",
+        marketing: "all",
         search: "",
       }),
     });

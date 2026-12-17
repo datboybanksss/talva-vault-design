@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  ACCOUNT_EMAIL_FOOTER,
+  EMAIL_FOOTER,
+  EMAIL_LINK_FIELDS,
+  fillEmailLinks,
   EmailContent,
   fillMerge,
   holdReason,
@@ -7,6 +11,8 @@ import {
   sendWindowOpen,
   emailDate,
 } from "./email-centre";
+import { buildInvitationEmail } from "./invitation-email";
+import { buildSignInCodeEmail } from "./mfa.server";
 
 const content = EmailContent.parse({
   subject: "Welcome to TalVault, {{agency_name}}",
@@ -23,7 +29,7 @@ const content = EmailContent.parse({
 const links = {
   button: "https://example.test/go/a?x=1&y=2",
   preferences: "https://example.test/email/preferences",
-  stop: "https://example.test/email/stop",
+  unsubscribe: "https://example.test/email-preferences?token=u&x=1",
   logo: null,
 };
 describe("automated email wording", () => {
@@ -59,20 +65,96 @@ describe("automated email wording", () => {
     expect(email.text).toContain("Open my workspace: https://example.test/go/a?x=1&y=2");
     for (const part of [email.html, email.text]) {
       expect(part).toContain("Your paperwork, sorted. Your career, in focus.");
-      expect(part).toContain("Reg. no. 2025/739097/07");
+      expect(part).toContain(
+        "TalVault, Ground Floor, 35 Ferguson Road, Illovo, Johannesburg, 2196 · hello@talvault.com",
+      );
       expect(part).toContain("The TalVault team");
-      expect(part).toContain("Email preferences");
+      expect(part).toContain("Manage email preferences");
       expect(part).not.toMatch(/\p{Extended_Pictographic}/u);
     }
     expect(email.html).toContain("TalVault");
   });
-  it("offers Stop these reminders on reminders only", () => {
-    const nudge = renderCentreEmail(content, { kind: "nudge", audience: "talent" }, {}, links),
-      welcome = renderCentreEmail(content, { kind: "welcome", audience: "talent" }, {}, links);
-    expect(nudge.html).toContain("Stop these reminders");
-    expect(nudge.text).toContain("Stop these reminders");
-    expect(welcome.html).not.toContain("Stop these reminders");
-    expect(welcome.text).not.toContain("Stop these reminders");
+});
+describe("the fixed email footer", () => {
+  const kinds = [
+    { name: "welcome", meta: { kind: "welcome", audience: "talent" } },
+    { name: "nudge", meta: { kind: "nudge", audience: "agency" } },
+    { name: "marketing", meta: { kind: "nudge", audience: "everyone", message_type: "marketing" } },
+    {
+      name: "admin-written message",
+      meta: { kind: "nudge", audience: "everyone", message_type: "service" },
+    },
+  ] as const;
+  it.each(kinds)("is on every $name email, in the HTML and the plain text", ({ meta }) => {
+    const email = renderCentreEmail(content, meta, {}, links),
+      unsubscribe =
+        "message_type" in meta && meta.message_type === "marketing"
+          ? "Unsubscribe from news and offers"
+          : "Unsubscribe from reminders";
+    for (const part of [email.html, email.text]) {
+      expect(part).toContain("You're getting this email because you have a TalVault account.");
+      expect(part).toContain("Manage email preferences");
+      expect(part).toContain(unsubscribe);
+      expect(part).toContain(EMAIL_FOOTER.company);
+      expect(part).not.toContain(ACCOUNT_EMAIL_FOOTER);
+    }
+    // Below the privacy note, with both links on one line.
+    expect(email.html.indexOf(EMAIL_FOOTER.reason)).toBeGreaterThan(
+      email.html.indexOf("Everything you upload stays private"),
+    );
+    expect(email.html).toMatch(
+      /<p[^>]*><a href="https:\/\/example\.test\/email\/preferences"[^>]*>Manage email preferences<\/a> &nbsp;·&nbsp; <a href="https:\/\/example\.test\/email-preferences\?token=u&amp;x=1"[^>]*>Unsubscribe from [a-z ]+<\/a><\/p>/,
+    );
+    expect(email.text).toContain(
+      `${unsubscribe}: https://example.test/email-preferences?token=u&x=1`,
+    );
+  });
+  it("leaves link fields for the sender and fills them per recipient", () => {
+    const held = renderCentreEmail(
+      content,
+      { kind: "nudge", audience: "talent" },
+      {},
+      { button: links.button, logo: null },
+    );
+    for (const part of [held.html, held.text]) {
+      expect(part).toContain(EMAIL_LINK_FIELDS.preferences);
+      expect(part).toContain(EMAIL_LINK_FIELDS.unsubscribe);
+    }
+    const sent = fillEmailLinks(held, {
+      preferences: "https://talvault.test/email-preferences?token=a",
+      unsubscribe: "https://talvault.test/email-preferences?token=b&c=1",
+    });
+    expect(sent.html + sent.text).not.toMatch(/\{\{|\}\}/);
+    expect(sent.html).toContain('href="https://talvault.test/email-preferences?token=b&amp;c=1"');
+    expect(sent.text).toContain("https://talvault.test/email-preferences?token=b&c=1");
+  });
+  it("cannot be changed or removed through the editable wording", () => {
+    const stripped = renderCentreEmail(
+      { ...content, privacy_note: "", body: "No footer please {{unsubscribe_url}}" },
+      { kind: "welcome", audience: "talent" },
+      {},
+      links,
+    );
+    expect(stripped.html).toContain("Unsubscribe from reminders");
+    expect(stripped.html).toContain(EMAIL_FOOTER.company);
+    expect(Object.keys(EmailContent.shape)).not.toContain("footer");
+  });
+  it("is absent from invitation and security emails, which say they are always sent", () => {
+    const invite = buildInvitationEmail({
+        variant: "talent",
+        body: "Hi,\n\nYou have been invited.",
+        subject: "You're invited to TalVault",
+        inviteUrl: "https://example.test/invite/talent/abc",
+        expiryDate: "18 May 2027",
+        recipientEmail: "person@example.com",
+      }),
+      code = buildSignInCodeEmail("123456");
+    for (const email of [invite, code])
+      for (const part of [email.html, email.text]) {
+        expect(part).toContain("This is an account email, so it is always sent.");
+        expect(part).not.toMatch(/unsubscribe/i);
+        expect(part).not.toContain("Manage email preferences");
+      }
   });
 });
 describe("sending rules", () => {

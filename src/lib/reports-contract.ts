@@ -84,6 +84,8 @@ export const ReportFilters = z.object({
   offer: z.enum(["all", "founding", "launch_event", "none"]).default("all"),
   ending: z.enum(["all", "soon"]).default("all"),
   allowance: z.enum(["all", "near", "at", "paused", "left"]).default("all"),
+  reminders: z.enum(["all", "on", "off"]).default("all"),
+  marketing: z.enum(["all", "in", "out"]).default("all"),
 });
 export type ReportsFilters = z.infer<typeof ReportFilters>;
 export const reportDefaults = ReportFilters.parse({});
@@ -196,6 +198,9 @@ export const ReportPerson = z.object({
   left_agency_on: z.string().nullish(),
   moved_to_free_on: z.string().nullish(),
   uploads_paused: z.boolean().nullish(),
+  /** Email choices; null for people without an account. */
+  email_reminders: z.boolean().nullish(),
+  email_marketing: z.boolean().nullish(),
 });
 export type ReportsPerson = z.infer<typeof ReportPerson>;
 export const ReportPage = z.object({

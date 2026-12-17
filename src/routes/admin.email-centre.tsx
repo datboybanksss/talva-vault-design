@@ -20,6 +20,7 @@ import {
   MERGE_FIELDS,
   NUDGE_GAP_DAYS,
   renderCentreEmail,
+  EMAIL_PREFERENCES_PATH,
   type EmailContentType,
   type MergeKey,
 } from "@/lib/email-centre";
@@ -119,7 +120,12 @@ function EmailCentrePage() {
         first_name: person?.first_name ?? null,
         agency_name: person?.agency_name ?? null,
       },
-      { button: "#", preferences: "#", stop: "#", logo: lockupTeal.url },
+      {
+        button: "#",
+        preferences: EMAIL_PREFERENCES_PATH,
+        unsubscribe: EMAIL_PREFERENCES_PATH,
+        logo: lockupTeal.url,
+      },
     );
   }, [content, template, person]);
   const refresh = (message: string) => {
@@ -438,6 +444,10 @@ function EmailCentrePage() {
                     className="email-centre-preview"
                     style={{ width: phone ? 375 : 640 }}
                   />
+                  <p className="report-meta" data-testid="email-footer-note">
+                    The footer, with the preference and unsubscribe links, is fixed. It is added to
+                    every email and cannot be edited or removed.
+                  </p>
                   <details className="report-trend-data">
                     <summary>Plain-text version</summary>
                     <pre className="email-centre-text">{rendered.text}</pre>

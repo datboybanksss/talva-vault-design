@@ -26,7 +26,12 @@ export const EmailRules = z.object({
   stops: z.string(),
   button_target: z.string(),
 });
-export type EmailMeta = { kind: "welcome" | "nudge"; audience: "talent" | "agency" | "everyone" };
+export type EmailMeta = {
+  kind: "welcome" | "nudge";
+  audience: "talent" | "agency" | "everyone";
+  /** Marketing emails offer "Unsubscribe from news and offers"; every other email, reminders. */
+  message_type?: "service" | "marketing";
+};
 /** Values that can be inserted into the wording, each with the fallback used when it is missing. */
 export const MERGE_FIELDS = {
   first_name: { label: "First name", fallback: "there" },
@@ -64,16 +69,39 @@ const escape = (s: string) =>
     .replaceAll('"', "&quot;");
 export const EMAIL_SENDER = "TalVault <hello@talvault.com>";
 const TAGLINE = "Your paperwork, sorted. Your career, in focus.";
-const COMPANY = "TalVault · Reg. no. 2025/739097/07 · hello@talvault.com";
+/**
+ * The fixed footer of every welcome, reminder, marketing and administrator-written email. It is
+ * added by the renderer, so it is never part of the editable wording.
+ */
+export const EMAIL_FOOTER = {
+  reason: "You're getting this email because you have a TalVault account.",
+  preferences: "Manage email preferences",
+  unsubscribe: {
+    service: "Unsubscribe from reminders",
+    marketing: "Unsubscribe from news and offers",
+  },
+  company:
+    "TalVault, Ground Floor, 35 Ferguson Road, Illovo, Johannesburg, 2196 · hello@talvault.com",
+} as const;
+/** The footer line of invitation and security emails, which carry no unsubscribe link. */
+export const ACCOUNT_EMAIL_FOOTER = "This is an account email, so it is always sent.";
+/** Link fields the sender fills in for each recipient. */
+export const EMAIL_LINK_FIELDS = {
+  preferences: "{{preferences_url}}",
+  unsubscribe: "{{unsubscribe_url}}",
+} as const;
+/** Where the public preferences page lives; previews point their footer links here. */
+export const EMAIL_PREFERENCES_PATH = "/email-preferences";
 const TEAL = "#086a70";
 const STRIP = ["#7c3aed", "#2563eb", "#059669", "#d97706"];
 const FONT = "Arial, Helvetica, sans-serif";
 const AUDIENCE = { talent: "For talent", agency: "For agencies", everyone: "For members" };
 export type EmailLinks = {
   button: string;
-  preferences: string;
-  /** One-click "Stop these reminders"; nudges only. */
-  stop: string;
+  /** "Manage email preferences"; left out, the {{preferences_url}} field stays for the sender. */
+  preferences?: string;
+  /** One-click unsubscribe; left out, the {{unsubscribe_url}} field stays for the sender. */
+  unsubscribe?: string;
   /** Absolute address of the teal TalVault logo; left out when the site address is not set. */
   logo: string | null;
 };
@@ -98,11 +126,9 @@ export function renderCentreEmail(
       .split(/\n\s*\n/)
       .map((p) => p.trim())
       .filter(Boolean),
-    reason =
-      meta.kind === "welcome"
-        ? "You are receiving this email because you registered for TalVault."
-        : "You are receiving this reminder because you have a TalVault account.",
-    nudge = meta.kind === "nudge";
+    preferences = links.preferences ?? EMAIL_LINK_FIELDS.preferences,
+    unsubscribe = links.unsubscribe ?? EMAIL_LINK_FIELDS.unsubscribe,
+    unsubscribeText = EMAIL_FOOTER.unsubscribe[meta.message_type ?? "service"];
   const list = (title: string, items: string[], colour: string) =>
     items.length
       ? `<td width="50%" valign="top" style="padding:0 8px 0 0;font-family:${FONT};font-size:15px;line-height:22px;color:#1f2937;"><p style="margin:0 0 6px;font-weight:bold;color:${colour};">${title}</p>${items.map((i) => `<p style="margin:0 0 4px;">${escape(fill(i))}</p>`).join("")}</td>`
@@ -137,9 +163,9 @@ ${c.privacy_note ? `<tr><td style="padding:0 24px 24px;"><table role="presentati
 <tr><td style="padding:0 24px 28px;font-family:${FONT};font-size:16px;line-height:25px;color:#1f2937;">The TalVault team</td></tr>
 <tr><td style="background-color:#fbf7f1;padding:24px;font-family:${FONT};font-size:13px;line-height:20px;color:#4b5563;">
 <p style="margin:0 0 10px;font-weight:bold;color:#1f2937;">${TAGLINE}</p>
-<p style="margin:0 0 10px;">${reason}</p>
-<p style="margin:0 0 10px;"><a href="${escape(links.preferences)}" style="color:${TEAL};">Email preferences</a>${nudge ? ` &nbsp;·&nbsp; <a href="${escape(links.stop)}" style="color:${TEAL};">Stop these reminders</a>` : ""}</p>
-<p style="margin:0;">${COMPANY}</p></td></tr>
+<p style="margin:0 0 10px;">${escape(EMAIL_FOOTER.reason)}</p>
+<p style="margin:0 0 10px;"><a href="${escape(preferences)}" style="color:${TEAL};">${EMAIL_FOOTER.preferences}</a> &nbsp;·&nbsp; <a href="${escape(unsubscribe)}" style="color:${TEAL};">${unsubscribeText}</a></p>
+<p style="margin:0;">${escape(EMAIL_FOOTER.company)}</p></td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
     c.headline.toUpperCase(),
@@ -156,12 +182,23 @@ ${c.privacy_note ? `<tr><td style="padding:0 24px 24px;"><table role="presentati
     "",
     "--",
     TAGLINE,
-    reason,
-    `Email preferences: ${links.preferences}`,
-    ...(nudge ? [`Stop these reminders: ${links.stop}`] : []),
-    COMPANY,
+    EMAIL_FOOTER.reason,
+    `${EMAIL_FOOTER.preferences}: ${preferences}`,
+    `${unsubscribeText}: ${unsubscribe}`,
+    EMAIL_FOOTER.company,
   ].join("\n");
   return { subject: c.subject, preview: c.preview, html, text };
+}
+/** Puts one recipient's own links into an email rendered with the link fields left in. */
+export function fillEmailLinks<T extends { html: string; text: string }>(
+  email: T,
+  urls: { preferences: string; unsubscribe: string },
+): T {
+  const put = (s: string, safe: (v: string) => string) =>
+    s
+      .replaceAll(EMAIL_LINK_FIELDS.preferences, safe(urls.preferences))
+      .replaceAll(EMAIL_LINK_FIELDS.unsubscribe, safe(urls.unsubscribe));
+  return { ...email, html: put(email.html, escape), text: put(email.text, (v) => v) };
 }
 
 /** Automated emails go out on weekdays between 08:00 and 18:00, South African time. */

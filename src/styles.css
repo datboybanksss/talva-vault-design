@@ -10199,3 +10199,54 @@ a.tvp-entity-card:focus-visible {
     min-height: 44px;
   }
 }
+
+/* Public email preferences page (opened from an email link, no sign-in). */
+.tv-auth .email-prefs {
+  max-width: 520px;
+}
+.tv-auth .email-prefs-list {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.tv-auth .email-prefs-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+.tv-auth .email-prefs-list label {
+  font-weight: 700;
+  color: var(--ink);
+}
+.tv-auth .email-prefs-list p,
+.tv-auth .email-prefs-note,
+.tv-auth .email-prefs-company {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--t-meta);
+  line-height: var(--lh-body);
+  color: var(--muted-fg);
+  overflow-wrap: anywhere;
+}
+.tv-auth .email-prefs-list .email-prefs-meta {
+  margin-top: var(--sp-2);
+}
+.tv-auth .email-prefs-note {
+  margin-top: var(--sp-4);
+}
+.tv-auth .email-prefs-company {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+.tv-auth .email-prefs-actions {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: center;
+  margin-top: var(--sp-5);
+}
+.tv-auth .email-prefs-actions .tv-auth-submit {
+  margin-top: 0;
+}

@@ -186,13 +186,18 @@ export function ReportsPeople({
       setBusy(false);
     }
   }
-  function change(key: "stage" | "activity" | "offer" | "ending" | "allowance", value: string) {
+  function change(
+    key: "stage" | "activity" | "offer" | "ending" | "allowance" | "reminders" | "marketing",
+    value: string,
+  ) {
     const choices = {
       stage: ["all", "invited", "registered", "onboarded", "returned"],
       activity: ["all", "active", "returning", "dormant", "never"],
       offer: ["all", ...OFFER_GROUPS],
       ending: ["all", "soon"],
       allowance: ["all", "near", "at", "paused", "left"],
+      reminders: ["all", "on", "off"],
+      marketing: ["all", "in", "out"],
     }[key];
     if (choices.includes(value)) {
       onChange({ ...f, [key]: value });
@@ -229,6 +234,17 @@ export function ReportsPeople({
               left: "Left their agency",
               all: "",
             }[f.allowance],
+          },
+        ]
+      : []),
+    ...(f.reminders !== "all"
+      ? [{ key: "reminders" as const, text: `Reminders: ${f.reminders === "on" ? "On" : "Off"}` }]
+      : []),
+    ...(f.marketing !== "all"
+      ? [
+          {
+            key: "marketing" as const,
+            text: `News and offers: ${f.marketing === "in" ? "Opted in" : "Not opted in"}`,
           },
         ]
       : []),
@@ -313,6 +329,22 @@ export function ReportsPeople({
             <option value="at">At limit</option>
             <option value="paused">Uploads paused</option>
             <option value="left">Left their agency</option>
+          </select>
+        </label>
+        <label>
+          <span>Reminders</span>
+          <select value={f.reminders} onChange={(e) => change("reminders", e.target.value)}>
+            <option value="all">On or off</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label>
+          <span>News and offers</span>
+          <select value={f.marketing} onChange={(e) => change("marketing", e.target.value)}>
+            <option value="all">Opted in or not</option>
+            <option value="in">Opted in</option>
+            <option value="out">Not opted in</option>
           </select>
         </label>
         <Button variant="outline" onClick={() => setChooser(true)}>

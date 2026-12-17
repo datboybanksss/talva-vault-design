@@ -38,6 +38,8 @@ export const PEOPLE_COLUMNS = [
   "Left agency on",
   "Moved to Free on",
   "Uploads paused",
+  "Reminders",
+  "News and offers",
 ];
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 export function peopleCells(p: ReportsPerson, emails = false): (string | number)[] {
@@ -88,6 +90,8 @@ export function peopleCells(p: ReportsPerson, emails = false): (string | number)
     fmtDate(p.left_agency_on, "Not applicable"),
     fmtDate(p.moved_to_free_on, "Not applicable"),
     p.account_type !== "talent" || !p.plan ? "Not applicable" : p.uploads_paused ? "Yes" : "No",
+    p.email_reminders == null ? "Not applicable" : p.email_reminders ? "On" : "Off",
+    p.email_marketing == null ? "Not applicable" : p.email_marketing ? "Opted in" : "Not opted in",
   ];
   return emails
     ? [...cells, p.email ?? "Not recorded"]

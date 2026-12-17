@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AgencyRouteImport } from './routes/agency'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as EmailPreferencesRouteImport } from './routes/email-preferences'
 import { Route as Enroll2faRouteImport } from './routes/enroll-2fa'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -96,6 +97,11 @@ const AgencyRoute = AgencyRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmailPreferencesRoute = EmailPreferencesRouteImport.update({
+  id: '/email-preferences',
+  path: '/email-preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Enroll2faRoute = Enroll2faRouteImport.update({
@@ -432,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/agency': typeof AgencyRouteWithChildren
   '/auth': typeof AuthRoute
+  '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -500,6 +507,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -567,6 +575,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/agency': typeof AgencyRouteWithChildren
   '/auth': typeof AuthRoute
+  '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -639,6 +648,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/agency'
     | '/auth'
+    | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
     | '/reset-password'
@@ -707,6 +717,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
     | '/reset-password'
@@ -773,6 +784,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/agency'
     | '/auth'
+    | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
     | '/reset-password'
@@ -844,6 +856,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AgencyRoute: typeof AgencyRouteWithChildren
   AuthRoute: typeof AuthRoute
+  EmailPreferencesRoute: typeof EmailPreferencesRoute
   Enroll2faRoute: typeof Enroll2faRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -889,6 +902,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/email-preferences': {
+      id: '/email-preferences'
+      path: '/email-preferences'
+      fullPath: '/email-preferences'
+      preLoaderRoute: typeof EmailPreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/enroll-2fa': {
@@ -1519,6 +1539,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AgencyRoute: AgencyRouteWithChildren,
   AuthRoute: AuthRoute,
+  EmailPreferencesRoute: EmailPreferencesRoute,
   Enroll2faRoute: Enroll2faRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,

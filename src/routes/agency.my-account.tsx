@@ -16,6 +16,7 @@ import { SectionHeader } from "@/components/account/section-header";
 import { PasswordCard } from "@/components/account/password-card";
 import { TwoFactorCard } from "@/components/account/two-factor-card";
 import { AiFilingPreferenceCard } from "@/components/account/ai-filing-preference-card";
+import { EmailPreferencesCard } from "@/components/account/email-preferences-card";
 import { MyTermsAcceptances } from "@/components/shared/my-terms-acceptances";
 import { friendlyError } from "@/lib/friendly-error";
 
@@ -74,6 +75,9 @@ function MyAccountPage() {
           <EmailCard me={me.data} />
           <div className="tvp-account-full">
             <AiFilingPreferenceCard />
+          </div>
+          <div className="tvp-account-full">
+            <EmailPreferencesCard />
           </div>
           <PasswordCard email={me.data.email} logPasswordChange={() => logPwFn()} />
           <div className="tvp-account-full">

@@ -39,6 +39,8 @@ const sectionFilters = (f: ReportsFilters): ReportsFilters => ({
   offer: "all",
   ending: "all",
   allowance: "all",
+  reminders: "all",
+  marketing: "all",
 });
 async function loadHistory(from: string, to: string, filters: ReportsFilters, asOf: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -1921,6 +1921,59 @@ export type Database = {
           },
         ]
       }
+      email_preference_events: {
+        Row: {
+          at: string
+          id: string
+          kind: string
+          on: boolean
+          source: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          id?: string
+          kind: string
+          on: boolean
+          source: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          id?: string
+          kind?: string
+          on?: boolean
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      email_preference_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          purpose: string
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          purpose: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          purpose?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -4529,6 +4582,26 @@ export type Database = {
       email_centre_set_state: {
         Args: { _key: string; _state: string }
         Returns: undefined
+      }
+      email_preference_token_create: {
+        Args: { _purpose: string; _user: string; _valid_days?: number }
+        Returns: string
+      }
+      email_preference_token_redeem: { Args: { _token: string }; Returns: Json }
+      email_preferences_apply: {
+        Args: {
+          _marketing: boolean
+          _reminders: boolean
+          _source: string
+          _user: string
+        }
+        Returns: Json
+      }
+      email_preferences_for: { Args: { _user: string }; Returns: Json }
+      email_preferences_get: { Args: Record<PropertyKey, never>; Returns: Json }
+      email_preferences_set: {
+        Args: { _marketing?: boolean; _reminders?: boolean }
+        Returns: Json
       }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
