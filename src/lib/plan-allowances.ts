@@ -17,12 +17,14 @@ const PLAN_LABEL: Record<string, string> = {
 };
 export const planLabel = (plan: string | null | undefined) =>
   plan ? (PLAN_LABEL[plan] ?? "Not recorded") : "Not applicable";
-export const ALLOWANCE_KEYS = ["storage", "personal_shares", "ai"] as const;
+export const ALLOWANCE_KEYS = ["storage", "personal_shares", "ai", "quotes", "invoices"] as const;
 export type AllowanceKey = (typeof ALLOWANCE_KEYS)[number];
 export const ALLOWANCE_LABEL: Record<AllowanceKey, string> = {
   storage: "Storage",
   personal_shares: "Personal shares",
   ai: "AI-organised documents",
+  quotes: "Quotes sent",
+  invoices: "Invoices sent",
 };
 /** A notice is shown from this share of an allowance. */
 export const NEAR_LIMIT_SHARE = 0.8;
@@ -36,6 +38,10 @@ export const PlanValues = z.object({
   personal_shares: whole.nullable(),
   ai_documents: whole.nullable(),
   ai_fair_use: z.boolean(),
+  /** Quotes & invoices for independent talent (from 17 Dec 2026); absent on earlier records. */
+  quotes_sent: whole.nullable().optional(),
+  invoices_sent: whole.nullable().optional(),
+  billing_branding: z.boolean().optional(),
 });
 export type PlanValuesType = z.infer<typeof PlanValues>;
 export const PlanAllowances = z.object({

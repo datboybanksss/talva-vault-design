@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 /**
  * Persistent "Getting started" help control in the portal topbar.
  * Lists the portal overview tour plus each module guide as its own named,
@@ -96,7 +97,16 @@ export function HelpMenu({ portal }: { portal: Portal }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const overview = getOverviewGuide(portal);
-  const modules = getModuleGuides(portal);
+  // A talent without their own Quotes & invoices is not offered its guide.
+  const talentBilling = useRouterState({
+    select: (s) =>
+      (
+        s.matches.find((m) => m.routeId === "/talent")?.loaderData as
+          | { billingAccess?: boolean }
+          | undefined
+      )?.billingAccess === true,
+  });
+  const modules = getModuleGuides(portal, portal !== "talent" || talentBilling);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

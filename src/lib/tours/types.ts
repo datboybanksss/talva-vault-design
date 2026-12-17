@@ -29,6 +29,8 @@ export type TourGuide = {
   kind: "overview" | "module";
   title: string;
   description: string;
+  /** Talent portal: only offered to talent who have their own Quotes & invoices. */
+  talentBillingOnly?: boolean;
   /** Path prefixes that trigger the first-visit auto-play for module guides. */
   match?: string[];
   steps: TourStep[];

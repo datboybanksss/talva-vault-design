@@ -9296,6 +9296,64 @@ a.tvp-entity-card:focus-visible {
   background: var(--st-declined-fg);
 }
 
+/* Talent quotes and invoices: sends used this cycle, sender details, client list */
+.tvp-send-usage {
+  margin-bottom: 14px;
+}
+.tvp-send-usage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.tvp-send-usage-head p {
+  margin: 0;
+  font-size: 13px;
+}
+.tvp-send-meters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+.tvp-send-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.tvp-sender-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.tvp-sender-list div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14px;
+}
+.tvp-sender-list dt {
+  color: var(--muted-foreground);
+}
+.tvp-sender-list dd {
+  margin: 0;
+  min-width: 0;
+}
+.tvp-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.tvp-break {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .tvp-send-meters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Plans: paused uploads note, Plan settings, merge chips and the message composer */
 .tvp-plan-paused {
   margin: 10px 0;
@@ -10249,4 +10307,9 @@ a.tvp-entity-card:focus-visible {
 }
 .tv-auth .email-prefs-actions .tv-auth-submit {
   margin-top: 0;
+}
+.plan-settings-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

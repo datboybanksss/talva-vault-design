@@ -195,6 +195,13 @@ export const ReportPerson = z.object({
   ai_fair_use: z.boolean().nullish(),
   allowance_near: z.array(z.string()).nullish(),
   allowance_at: z.array(z.string()).nullish(),
+  /** A talent's own quotes and invoices: sent in the period, and this cycle against the allowance. */
+  quotes_sent: z.number().nullish(),
+  invoices_sent: z.number().nullish(),
+  quotes_cycle_used: z.number().nullish(),
+  quotes_limit: z.number().nullish(),
+  invoices_cycle_used: z.number().nullish(),
+  invoices_limit: z.number().nullish(),
   left_agency_on: z.string().nullish(),
   moved_to_free_on: z.string().nullish(),
   uploads_paused: z.boolean().nullish(),

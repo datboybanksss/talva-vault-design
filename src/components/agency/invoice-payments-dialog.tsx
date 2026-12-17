@@ -10,6 +10,7 @@ import {
 } from "@/lib/agency.functions";
 import { fmtMoney } from "@/lib/billing";
 import { friendlyError } from "@/lib/friendly-error";
+import { useOptionalBillingApi } from "@/components/billing/billing-api";
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -22,9 +23,15 @@ function today() {
  */
 export function InvoicePaymentsDialog({ docId, onClose }: { docId: string; onClose: () => void }) {
   const qc = useQueryClient();
-  const listFn = useServerFn(listInvoicePayments);
-  const recordFn = useServerFn(recordInvoicePayment);
-  const removeFn = useServerFn(deleteInvoicePayment);
+  // Inside a Quotes & invoices screen the portal supplies its own payment records.
+  const api = useOptionalBillingApi();
+  const scope = api?.scope ?? "agency";
+  const agencyList = useServerFn(listInvoicePayments);
+  const agencyRecord = useServerFn(recordInvoicePayment);
+  const agencyRemove = useServerFn(deleteInvoicePayment);
+  const listFn = api?.listPayments ?? agencyList;
+  const recordFn = api?.recordPayment ?? agencyRecord;
+  const removeFn = api?.deletePayment ?? agencyRemove;
 
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(today());
@@ -32,13 +39,13 @@ export function InvoicePaymentsDialog({ docId, onClose }: { docId: string; onClo
   const [reference, setReference] = useState("");
 
   const q = useQuery({
-    queryKey: ["agency", "billing", "payments", docId],
+    queryKey: [scope, "billing", "payments", docId],
     queryFn: () => listFn({ data: { doc_id: docId } }),
   });
 
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["agency", "billing", "payments", docId] });
-    qc.invalidateQueries({ queryKey: ["agency", "billing"] });
+    qc.invalidateQueries({ queryKey: [scope, "billing", "payments", docId] });
+    qc.invalidateQueries({ queryKey: [scope, "billing"] });
   };
 
   const add = useMutation({

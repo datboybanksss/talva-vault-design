@@ -2,8 +2,13 @@ export const INVOICE_NUMBER_UNIQUE_INDEX = "agency_billing_docs_invoice_number_u
 export const INVOICE_NUMBER_EXISTS_MESSAGE =
   "This agency already has an invoice with that number. Please choose a different number.";
 
-export function invoiceNumberExistsError(): Error {
-  return new Error(`INVOICE_NUMBER_EXISTS: ${INVOICE_NUMBER_EXISTS_MESSAGE}`);
+export const TALENT_INVOICE_NUMBER_EXISTS_MESSAGE =
+  "You already have an invoice with that number. Please choose a different number.";
+
+export function invoiceNumberExistsError(owner: "agency" | "talent" = "agency"): Error {
+  return new Error(
+    `INVOICE_NUMBER_EXISTS: ${owner === "talent" ? TALENT_INVOICE_NUMBER_EXISTS_MESSAGE : INVOICE_NUMBER_EXISTS_MESSAGE}`,
+  );
 }
 
 export function isInvoiceNumberUniqueViolation(

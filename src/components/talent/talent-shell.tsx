@@ -35,6 +35,7 @@ import {
   Inbox,
   AlertCircle,
   Menu,
+  Receipt,
 } from "lucide-react";
 
 type NavItem = {
@@ -50,6 +51,7 @@ const buildManageNav = (
   vaultBadge: number,
   sharesBadge: number,
   showRequests: boolean,
+  showBilling: boolean,
 ): NavItem[] => [
   {
     to: "/talent",
@@ -64,6 +66,10 @@ const buildManageNav = (
     icon: <Share2 />,
     badge: sharesBadge,
   },
+  // The talent's own quotes and invoices: independent talent, and talent who already use it.
+  ...(showBilling
+    ? [{ to: "/talent/quotes-invoices", label: "Quotes & invoices", icon: <Receipt /> }]
+    : []),
   {
     to: "/talent/budget",
     label: "Budget & Income",
@@ -165,6 +171,14 @@ export function TalentShell({ children }: { children: ReactNode }) {
   const infoItems = bellItems.filter((n) => n.kind !== "doc_expiring");
   const bellCount = actions.length + infoItems.length + (dashPartial ? 1 : 0);
   const agencyLinks = useTalentAgencyLinks();
+  const billingAccess = useRouterState({
+    select: (s) =>
+      (
+        s.matches.find((m) => m.routeId === "/talent")?.loaderData as
+          | { billingAccess?: boolean }
+          | undefined
+      )?.billingAccess === true,
+  });
   const manage = buildManageNav(
     vaultBadge,
     sharesBadge,
@@ -172,6 +186,7 @@ export function TalentShell({ children }: { children: ReactNode }) {
     agencyLinks.isError ||
       !!agencyLinks.data?.hasActiveLink ||
       (agencyLinks.data?.pendingConnectionRequests ?? 0) > 0,
+    billingAccess,
   );
 
   async function markNotificationRead(id: string) {

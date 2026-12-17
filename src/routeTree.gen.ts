@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EmailPreferencesRouteImport } from './routes/email-preferences'
 import { Route as Enroll2faRouteImport } from './routes/enroll-2fa'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as QiDesignPreviewRouteImport } from './routes/qi-design-preview'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TalentRouteImport } from './routes/talent'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -50,6 +51,7 @@ import { Route as LovedOneTokenRouteImport } from './routes/loved-one.$token'
 import { Route as TalentIndexRouteImport } from './routes/talent.index'
 import { Route as TalentBudgetRouteImport } from './routes/talent.budget'
 import { Route as TalentNotificationsRouteImport } from './routes/talent.notifications'
+import { Route as TalentQuotesInvoicesRouteImport } from './routes/talent.quotes-invoices'
 import { Route as TalentRequestsRouteImport } from './routes/talent.requests'
 import { Route as TalentSettingsRouteImport } from './routes/talent.settings'
 import { Route as TalentSharingRouteImport } from './routes/talent.sharing'
@@ -112,6 +114,11 @@ const Enroll2faRoute = Enroll2faRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QiDesignPreviewRoute = QiDesignPreviewRouteImport.update({
+  id: '/qi-design-preview',
+  path: '/qi-design-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -284,6 +291,11 @@ const TalentNotificationsRoute = TalentNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => TalentRoute,
 } as any)
+const TalentQuotesInvoicesRoute = TalentQuotesInvoicesRouteImport.update({
+  id: '/quotes-invoices',
+  path: '/quotes-invoices',
+  getParentRoute: () => TalentRoute,
+} as any)
 const TalentRequestsRoute = TalentRequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
@@ -441,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/qi-design-preview': typeof QiDesignPreviewRoute
   '/reset-password': typeof ResetPasswordRoute
   '/talent': typeof TalentRouteWithChildren
   '/admin/accounts': typeof AdminAccountsRoute
@@ -472,6 +485,7 @@ export interface FileRoutesByFullPath {
   '/loved-one/$token': typeof LovedOneTokenRoute
   '/talent/budget': typeof TalentBudgetRoute
   '/talent/notifications': typeof TalentNotificationsRoute
+  '/talent/quotes-invoices': typeof TalentQuotesInvoicesRoute
   '/talent/requests': typeof TalentRequestsRoute
   '/talent/settings': typeof TalentSettingsRoute
   '/talent/sharing': typeof TalentSharingRoute
@@ -510,6 +524,7 @@ export interface FileRoutesByTo {
   '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/qi-design-preview': typeof QiDesignPreviewRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/administrators': typeof AdminAdministratorsRouteWithChildren
@@ -537,6 +552,7 @@ export interface FileRoutesByTo {
   '/loved-one/$token': typeof LovedOneTokenRoute
   '/talent/budget': typeof TalentBudgetRoute
   '/talent/notifications': typeof TalentNotificationsRoute
+  '/talent/quotes-invoices': typeof TalentQuotesInvoicesRoute
   '/talent/requests': typeof TalentRequestsRoute
   '/talent/settings': typeof TalentSettingsRoute
   '/talent/sharing': typeof TalentSharingRoute
@@ -578,6 +594,7 @@ export interface FileRoutesById {
   '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/qi-design-preview': typeof QiDesignPreviewRoute
   '/reset-password': typeof ResetPasswordRoute
   '/talent': typeof TalentRouteWithChildren
   '/admin/accounts': typeof AdminAccountsRoute
@@ -609,6 +626,7 @@ export interface FileRoutesById {
   '/loved-one/$token': typeof LovedOneTokenRoute
   '/talent/budget': typeof TalentBudgetRoute
   '/talent/notifications': typeof TalentNotificationsRoute
+  '/talent/quotes-invoices': typeof TalentQuotesInvoicesRoute
   '/talent/requests': typeof TalentRequestsRoute
   '/talent/settings': typeof TalentSettingsRoute
   '/talent/sharing': typeof TalentSharingRoute
@@ -651,6 +669,7 @@ export interface FileRouteTypes {
     | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
+    | '/qi-design-preview'
     | '/reset-password'
     | '/talent'
     | '/admin/accounts'
@@ -682,6 +701,7 @@ export interface FileRouteTypes {
     | '/loved-one/$token'
     | '/talent/budget'
     | '/talent/notifications'
+    | '/talent/quotes-invoices'
     | '/talent/requests'
     | '/talent/settings'
     | '/talent/sharing'
@@ -720,6 +740,7 @@ export interface FileRouteTypes {
     | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
+    | '/qi-design-preview'
     | '/reset-password'
     | '/admin/accounts'
     | '/admin/administrators'
@@ -747,6 +768,7 @@ export interface FileRouteTypes {
     | '/loved-one/$token'
     | '/talent/budget'
     | '/talent/notifications'
+    | '/talent/quotes-invoices'
     | '/talent/requests'
     | '/talent/settings'
     | '/talent/sharing'
@@ -787,6 +809,7 @@ export interface FileRouteTypes {
     | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
+    | '/qi-design-preview'
     | '/reset-password'
     | '/talent'
     | '/admin/accounts'
@@ -818,6 +841,7 @@ export interface FileRouteTypes {
     | '/loved-one/$token'
     | '/talent/budget'
     | '/talent/notifications'
+    | '/talent/quotes-invoices'
     | '/talent/requests'
     | '/talent/settings'
     | '/talent/sharing'
@@ -859,6 +883,7 @@ export interface RootRouteChildren {
   EmailPreferencesRoute: typeof EmailPreferencesRoute
   Enroll2faRoute: typeof Enroll2faRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  QiDesignPreviewRoute: typeof QiDesignPreviewRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TalentRoute: typeof TalentRouteWithChildren
   InviteTokenRoute: typeof InviteTokenRoute
@@ -923,6 +948,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qi-design-preview': {
+      id: '/qi-design-preview'
+      path: '/qi-design-preview'
+      fullPath: '/qi-design-preview'
+      preLoaderRoute: typeof QiDesignPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1161,6 +1193,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/talent/notifications'
       preLoaderRoute: typeof TalentNotificationsRouteImport
+      parentRoute: typeof TalentRoute
+    }
+    '/talent/quotes-invoices': {
+      id: '/talent/quotes-invoices'
+      path: '/quotes-invoices'
+      fullPath: '/talent/quotes-invoices'
+      preLoaderRoute: typeof TalentQuotesInvoicesRouteImport
       parentRoute: typeof TalentRoute
     }
     '/talent/requests': {
@@ -1514,6 +1553,7 @@ const AgencyRouteWithChildren =
 interface TalentRouteChildren {
   TalentBudgetRoute: typeof TalentBudgetRoute
   TalentNotificationsRoute: typeof TalentNotificationsRoute
+  TalentQuotesInvoicesRoute: typeof TalentQuotesInvoicesRoute
   TalentRequestsRoute: typeof TalentRequestsRoute
   TalentSettingsRoute: typeof TalentSettingsRoute
   TalentSharingRoute: typeof TalentSharingRoute
@@ -1524,6 +1564,7 @@ interface TalentRouteChildren {
 const TalentRouteChildren: TalentRouteChildren = {
   TalentBudgetRoute: TalentBudgetRoute,
   TalentNotificationsRoute: TalentNotificationsRoute,
+  TalentQuotesInvoicesRoute: TalentQuotesInvoicesRoute,
   TalentRequestsRoute: TalentRequestsRoute,
   TalentSettingsRoute: TalentSettingsRoute,
   TalentSharingRoute: TalentSharingRoute,
@@ -1542,6 +1583,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmailPreferencesRoute: EmailPreferencesRoute,
   Enroll2faRoute: Enroll2faRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  QiDesignPreviewRoute: QiDesignPreviewRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TalentRoute: TalentRouteWithChildren,
   InviteTokenRoute: InviteTokenRoute,

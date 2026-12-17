@@ -54,6 +54,8 @@ const LIMIT_KIND: Record<string, string> = {
   limit_size: "Largest document size",
   limit_personal_shares: "Personal shares",
   limit_ai: "AI-organised documents",
+  limit_quotes: "Quotes sent",
+  limit_invoices: "Invoices sent",
 };
 const unique = (ids: string[]) => [...new Set(ids)];
 const ids = (rows: ReportsPerson[]) => rows.map((p) => p.person_id);

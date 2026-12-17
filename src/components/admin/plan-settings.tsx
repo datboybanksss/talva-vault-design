@@ -26,7 +26,9 @@ type NumberKey =
   | "storage_flag_mb"
   | "max_file_mb"
   | "personal_shares"
-  | "ai_documents";
+  | "ai_documents"
+  | "quotes_sent"
+  | "invoices_sent";
 /** Each allowance row: its label, the unit typed on screen and how many stored units that is. */
 const ROWS: { key: NumberKey; label: string; unit: string; per: number; empty: string }[] = [
   { key: "storage_mb", label: "Storage", unit: "GB", per: 1024, empty: "Unlimited" },
@@ -46,10 +48,13 @@ const ROWS: { key: NumberKey; label: string; unit: string; per: number; empty: s
     per: 1,
     empty: "Unlimited",
   },
+  { key: "quotes_sent", label: "Quotes sent per cycle", unit: "", per: 1, empty: "Unlimited" },
+  { key: "invoices_sent", label: "Invoices sent per cycle", unit: "", per: 1, empty: "Unlimited" },
 ];
+const BRANDING_LABEL = "Logo and brand colour on quotes and invoices";
 const shown = (v: PlanValuesType, r: (typeof ROWS)[number]) => {
   const n = v[r.key];
-  if (n === null) return r.empty;
+  if (n === null || n === undefined) return r.empty;
   if (n === 0 && r.key === "ai_documents") return "None";
   const text = `${Math.round((n / r.per) * 10) / 10}${r.unit ? ` ${r.unit}` : ""}`;
   return r.key === "ai_documents" && v.ai_fair_use ? `${text} (fair use: flag, never block)` : text;
@@ -61,16 +66,17 @@ function earliest(today: string) {
   if (date.getUTCDate() !== d) date.setUTCDate(0);
   return date.toISOString().slice(0, 10);
 }
-type Form = Record<(typeof PLAN_KEYS)[number], Record<NumberKey, string>>;
+type Form = Record<(typeof PLAN_KEYS)[number], Record<NumberKey, string> & { branding: boolean }>;
 const toForm = (a: PlanAllowancesType): Form => {
   const plan = (v: PlanValuesType) =>
     Object.fromEntries(
       ROWS.map((r) => [
         r.key,
-        v[r.key] === null ? "" : String(Math.round(((v[r.key] ?? 0) / r.per) * 10) / 10),
+        v[r.key] == null ? "" : String(Math.round(((v[r.key] ?? 0) / r.per) * 10) / 10),
       ]),
     ) as Record<NumberKey, string>;
-  return { free: plan(a.free), linked: plan(a.linked), plus: plan(a.plus) };
+  const both = (v: PlanValuesType) => ({ ...plan(v), branding: v.billing_branding === true });
+  return { free: both(a.free), linked: both(a.linked), plus: both(a.plus) };
 };
 function fromForm(form: Form, base: PlanAllowancesType) {
   const plan = (key: (typeof PLAN_KEYS)[number]) => ({
@@ -81,6 +87,7 @@ function fromForm(form: Form, base: PlanAllowancesType) {
         return [r.key, raw === "" ? null : Math.round(Number(raw) * r.per)];
       }),
     ),
+    billing_branding: form[key].branding,
   });
   return PlanAllowances.safeParse({
     cycle_days: base.cycle_days,
@@ -207,6 +214,30 @@ export function PlanSettings() {
                     ))}
                   </tr>
                 ))}
+                <tr>
+                  <td>{BRANDING_LABEL}</td>
+                  {PLAN_KEYS.map((p) => (
+                    <td key={p}>
+                      {form ? (
+                        <label className="plan-settings-check">
+                          <input
+                            type="checkbox"
+                            aria-label={`${BRANDING_LABEL} for ${planLabel(p)}`}
+                            checked={form[p].branding}
+                            onChange={(e) =>
+                              setForm({ ...form, [p]: { ...form[p], branding: e.target.checked } })
+                            }
+                          />
+                          Included
+                        </label>
+                      ) : d.current!.allowances[p].billing_branding ? (
+                        "Included"
+                      ) : (
+                        "Not included"
+                      )}
+                    </td>
+                  ))}
+                </tr>
               </tbody>
             </table>
           </div>

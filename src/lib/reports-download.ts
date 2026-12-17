@@ -40,6 +40,10 @@ export const PEOPLE_COLUMNS = [
   "Uploads paused",
   "Reminders",
   "News and offers",
+  "Quotes sent",
+  "Invoices sent",
+  "Quotes sent this cycle / allowance",
+  "Invoices sent this cycle / allowance",
 ];
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 export function peopleCells(p: ReportsPerson, emails = false): (string | number)[] {
@@ -92,6 +96,14 @@ export function peopleCells(p: ReportsPerson, emails = false): (string | number)
     p.account_type !== "talent" || !p.plan ? "Not applicable" : p.uploads_paused ? "Yes" : "No",
     p.email_reminders == null ? "Not applicable" : p.email_reminders ? "On" : "Off",
     p.email_marketing == null ? "Not applicable" : p.email_marketing ? "Opted in" : "Not opted in",
+    p.quotes_sent ?? "Not applicable",
+    p.invoices_sent ?? "Not applicable",
+    p.account_type === "talent" && p.plan
+      ? usedOf(p.quotes_cycle_used, p.quotes_limit)
+      : "Not applicable",
+    p.account_type === "talent" && p.plan
+      ? usedOf(p.invoices_cycle_used, p.invoices_limit)
+      : "Not applicable",
   ];
   return emails
     ? [...cells, p.email ?? "Not recorded"]

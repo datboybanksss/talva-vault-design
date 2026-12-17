@@ -1,3 +1,4 @@
+import { useBillingApi, useOptionalBillingApi } from "@/components/billing/billing-api";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -167,6 +168,15 @@ export function useAgencyClients(includeArchived = false) {
   return useQuery({
     queryKey: ["agency", "clients", includeArchived ? "all" : "active"],
     queryFn: () => listFn({ data: { includeArchived } }) as Promise<{ clients: AgencyClient[] }>,
+  });
+}
+
+/** The client book of whichever portal the Quotes & invoices screen is in. */
+export function useBillingClients(includeArchived = false) {
+  const api = useBillingApi();
+  return useQuery({
+    queryKey: [api.scope, "clients", includeArchived ? "all" : "active"],
+    queryFn: () => api.listClients({ data: { includeArchived } }),
   });
 }
 
@@ -491,13 +501,19 @@ export function ClientFormModal({
   compact?: boolean;
 }) {
   const qc = useQueryClient();
-  const saveFn = useServerFn(saveAgencyClient);
-  const dupFn = useServerFn(checkAgencyClientDuplicates);
+  // Inside a Quotes & invoices screen the portal supplies its own client book.
+  const api = useOptionalBillingApi();
+  const scope = api?.scope ?? "agency";
+  const withManager = api?.features.clientManager ?? true;
+  const agencySave = useServerFn(saveAgencyClient);
+  const agencyDup = useServerFn(checkAgencyClientDuplicates);
+  const saveFn = api?.saveClient ?? agencySave;
+  const dupFn = api?.checkClientDuplicates ?? agencyDup;
   const staffFn = useServerFn(listAgencyStaff);
   const staff = useQuery({
     queryKey: ["agency", "staff"],
     queryFn: () => staffFn(),
-    enabled: !compact,
+    enabled: !compact && withManager,
   });
   const [form, setForm] = useState<FormState>(initial);
   const [dups, setDups] = useState<ClientDuplicates | null>(null);
@@ -554,8 +570,8 @@ export function ClientFormModal({
       return { id: r.id, payload };
     },
     onSuccess: ({ id, payload }) => {
-      qc.invalidateQueries({ queryKey: ["agency", "clients"] });
-      qc.invalidateQueries({ queryKey: ["agency", "client-detail"] });
+      qc.invalidateQueries({ queryKey: [scope, "clients"] });
+      qc.invalidateQueries({ queryKey: [scope, "client-detail"] });
       toast.success(form.id ? "Client updated" : "Client saved");
       onSaved(id, { ...payload, id, archived_at: null });
     },
@@ -687,7 +703,7 @@ export function ClientFormModal({
             type: "number",
             placeholder: "e.g. 30",
           })}
-          {!compact && (
+          {!compact && withManager && (
             <div className="tvp-form-group">
               <Label htmlFor="client-manager">Relationship manager</Label>
               <Select

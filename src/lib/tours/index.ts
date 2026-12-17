@@ -8,8 +8,11 @@ export function getOverviewGuide(portal: Portal): TourGuide {
   return GUIDES.find((g) => g.portal === portal && g.kind === "overview")!;
 }
 
-export function getModuleGuides(portal: Portal): TourGuide[] {
-  return GUIDES.filter((g) => g.portal === portal && g.kind === "module");
+/** `talentBilling` false leaves out guides for a module this talent does not have. */
+export function getModuleGuides(portal: Portal, talentBilling = true): TourGuide[] {
+  return GUIDES.filter(
+    (g) => g.portal === portal && g.kind === "module" && (talentBilling || !g.talentBillingOnly),
+  );
 }
 
 export function getGuide(id: string): TourGuide | undefined {

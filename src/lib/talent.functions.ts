@@ -31,6 +31,7 @@ export const getTalentContext = createServerFn({ method: "GET" })
         links: [] as TalentLinkView[],
         hasActiveLink: false,
         pendingConnectionRequests: 0,
+        billingAccess: false,
       };
 
     const links = await loadTalentLinks(supabase, userId);
@@ -45,7 +46,10 @@ export const getTalentContext = createServerFn({ method: "GET" })
         ).data ?? null)
       : null;
     const { data: reqs } = await supabase.rpc("my_link_requests");
+    // Quotes & invoices: independent talent, and talent who already use it (decided in the database).
+    const { data: billingAccess } = await supabase.rpc("talent_billing_access", { _user: userId });
     return {
+      billingAccess: billingAccess === true,
       profile,
       link,
       agency: first ? { id: first.agency_id, name: first.agency_name } : null,
