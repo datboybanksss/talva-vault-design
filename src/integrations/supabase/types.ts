@@ -1121,6 +1121,7 @@ export type Database = {
           accepted_at: string | null
           agency_id: string | null
           agency_name: string
+          batch_id: string | null
           business_type: string | null
           contact_person: string | null
           created_at: string
@@ -1154,6 +1155,7 @@ export type Database = {
           accepted_at?: string | null
           agency_id?: string | null
           agency_name: string
+          batch_id?: string | null
           business_type?: string | null
           contact_person?: string | null
           created_at?: string
@@ -1186,6 +1188,7 @@ export type Database = {
           accepted_at?: string | null
           agency_id?: string | null
           agency_name?: string
+          batch_id?: string | null
           business_type?: string | null
           contact_person?: string | null
           created_at?: string
@@ -1220,6 +1223,13 @@ export type Database = {
             columns: ["agency_id"]
             isOneToOne: false
             referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agency_invitations_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "invitation_batches"
             referencedColumns: ["id"]
           },
         ]
@@ -2286,6 +2296,7 @@ export type Database = {
           acceptance_unavailable_at: string | null
           accepted_at: string | null
           accepted_user_id: string | null
+          batch_id: string | null
           created_at: string
           date_of_birth: string | null
           email: string
@@ -2316,6 +2327,7 @@ export type Database = {
           acceptance_unavailable_at?: string | null
           accepted_at?: string | null
           accepted_user_id?: string | null
+          batch_id?: string | null
           created_at?: string
           date_of_birth?: string | null
           email: string
@@ -2345,6 +2357,7 @@ export type Database = {
           acceptance_unavailable_at?: string | null
           accepted_at?: string | null
           accepted_user_id?: string | null
+          batch_id?: string | null
           created_at?: string
           date_of_birth?: string | null
           email?: string
@@ -2370,7 +2383,105 @@ export type Database = {
           token?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "independent_talent_invitations_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "invitation_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invitation_batch_items: {
+        Row: {
+          batch_id: string
+          email: string
+          id: string
+          invitation_id: string | null
+          name: string
+          outcome: string
+          reason: string | null
+          result: string
+          row_no: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          email?: string
+          id?: string
+          invitation_id?: string | null
+          name?: string
+          outcome?: string
+          reason?: string | null
+          result: string
+          row_no: number
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string
+          email?: string
+          id?: string
+          invitation_id?: string | null
+          name?: string
+          outcome?: string
+          reason?: string | null
+          result?: string
+          row_no?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitation_batch_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "invitation_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invitation_batches: {
+        Row: {
+          agency_id: string | null
+          counts: NonNullable<Json>
+          created_at: string
+          file_name: string
+          id: string
+          kind: string
+          portal: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          agency_id?: string | null
+          counts?: NonNullable<Json>
+          created_at?: string
+          file_name: string
+          id?: string
+          kind: string
+          portal: string
+          uploaded_by: string
+        }
+        Update: {
+          agency_id?: string | null
+          counts?: NonNullable<Json>
+          created_at?: string
+          file_name?: string
+          id?: string
+          kind?: string
+          portal?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitation_batches_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       legal_acceptances: {
         Row: {
@@ -3830,6 +3941,7 @@ export type Database = {
           acceptance_unavailable_at: string | null
           accepted_at: string | null
           agency_id: string
+          batch_id: string | null
           created_at: string
           email: string
           email_sent_at: string | null
@@ -3842,6 +3954,7 @@ export type Database = {
           last_sent_at: string
           manager_user_id: string | null
           send_count: number
+          source: string | null
           status: Database["public"]["Enums"]["invitation_status"]
           talent_name: string | null
           talent_type: string | null
@@ -3853,6 +3966,7 @@ export type Database = {
           acceptance_unavailable_at?: string | null
           accepted_at?: string | null
           agency_id: string
+          batch_id?: string | null
           created_at?: string
           email: string
           email_sent_at?: string | null
@@ -3865,6 +3979,7 @@ export type Database = {
           last_sent_at?: string
           manager_user_id?: string | null
           send_count?: number
+          source?: string | null
           status?: Database["public"]["Enums"]["invitation_status"]
           talent_name?: string | null
           talent_type?: string | null
@@ -3875,6 +3990,7 @@ export type Database = {
           acceptance_unavailable_at?: string | null
           accepted_at?: string | null
           agency_id?: string
+          batch_id?: string | null
           created_at?: string
           email?: string
           email_sent_at?: string | null
@@ -3887,6 +4003,7 @@ export type Database = {
           last_sent_at?: string
           manager_user_id?: string | null
           send_count?: number
+          source?: string | null
           status?: Database["public"]["Enums"]["invitation_status"]
           talent_name?: string | null
           talent_type?: string | null
@@ -3899,6 +4016,13 @@ export type Database = {
             columns: ["agency_id"]
             isOneToOne: false
             referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "talent_invitations_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "invitation_batches"
             referencedColumns: ["id"]
           },
         ]
@@ -4910,6 +5034,37 @@ export type Database = {
         }
         Returns: string
       }
+      bulk_invite_create: {
+        Args: {
+          _actor: string
+          _actor_email: string
+          _agency: string
+          _counts: Json
+          _expiry_days?: number
+          _file: string
+          _folder_mode?: string
+          _folder_selection?: Json
+          _kind: string
+          _portal: string
+          _rows: Json
+        }
+        Returns: string
+      }
+      bulk_invite_facts: {
+        Args: {
+          _agency: string
+          _emails: string[]
+          _kind: string
+          _portal: string
+        }
+        Returns: {
+          account: boolean
+          email: string
+          invited: boolean
+          linked: boolean
+          test: boolean
+        }[]
+      }
       can_access_talent_folder: {
         Args: {
           _restricted: boolean
@@ -5048,6 +5203,8 @@ export type Database = {
         Args: { _agency_id: string; _email: string }
         Returns: boolean
       }
+      invitation_method: { Args: { _id: string }; Returns: string }
+      invitation_method_for: { Args: { _email: string }; Returns: string }
       is_agency_member: {
         Args: { _agency_id: string; _user_id: string }
         Returns: boolean

@@ -101,11 +101,11 @@ async function assertAdminIdentity(supabase: AdminClient, userId: string) {
   if (!data) throw new Error("Forbidden: admin only");
 }
 
-async function assertAdmin(supabase: AdminClient, userId: string) {
+export async function assertAdmin(supabase: AdminClient, userId: string) {
   await assertAdminIdentity(supabase, userId);
 }
 
-async function assertAdminCanEdit(supabase: AdminClient, userId: string) {
+export async function assertAdminCanEdit(supabase: AdminClient, userId: string) {
   await assertAdmin(supabase, userId);
   const { data, error } = await supabase.rpc("can_admin_edit", { _user_id: userId });
   if (error) throw databaseError(error);
@@ -1576,70 +1576,8 @@ export const finalizeAgencyInvitation = createServerFn({ method: "POST" })
     const { supabase, userId, claims } = context;
     await assertAdminCanEdit(supabase, userId);
 
-    const { data: inv, error: iErr } = await supabase
-      .from("agency_invitations")
-      .select("id, agency_name, email, business_type, status")
-      .eq("id", data.id)
-      .single();
-    if (iErr) throw databaseError(iErr);
-    if (inv.status !== "draft") {
-      throw new Error(`Invitation is already ${inv.status}, cannot finalize.`);
-    }
-    const { assertInviteEmailFree } = await import("@/lib/invite-email-check.server");
-    await assertInviteEmailFree({ flow: "admin_agency", email: inv.email, excludeId: inv.id });
-    const bt = inv.business_type as "formal" | "informal";
-    if (!bt) throw new Error("Business type missing on invitation.");
-
-    // Verify required files are present
-    const { data: docs } = await supabase
-      .from("agency_compliance_documents")
-      .select("doc_slot")
-      .eq("invitation_id", data.id)
-      .not("validated_at", "is", null)
-      .is("quarantine_reason", null);
-    const missing = missingAgencyInviteSlots(
-      bt,
-      (docs ?? []).map((d) => d.doc_slot),
-    );
-    if (missing.length > 0) {
-      throw new Error(
-        `Missing required documents: ${missing.join(", ")}. Upload all before sending.`,
-      );
-    }
-    // Verify required text fields
-    if (bt === "formal" && !data.registered_contact_number?.trim()) {
-      throw new Error("Registered business contact number is required.");
-    }
-    if (bt === "informal" && !data.registered_mobile_number?.trim()) {
-      throw new Error("Registered mobile number is required.");
-    }
-
-    const expiresAt = new Date(Date.now() + data.expiry_days * 24 * 3600 * 1000).toISOString();
-    const { data: updated, error: uErr } = await supabase
-      .from("agency_invitations")
-      .update({
-        status: "pending",
-        expires_at: expiresAt,
-        last_sent_at: new Date().toISOString(),
-        registered_contact_number: data.registered_contact_number ?? null,
-        registered_mobile_number: data.registered_mobile_number ?? null,
-      })
-      .eq("id", data.id)
-      .select()
-      .single();
-    if (uErr) throw databaseError(uErr);
-
-    await logAudit(
-      supabase,
-      userId,
-      claims?.email,
-      "finalize_agency_invitation",
-      "invitation",
-      data.id,
-      inv.agency_name,
-      { email: inv.email, expires_at: expiresAt },
-    );
-    return updated;
+    const { finalizeAgencyDraft } = await import("@/lib/invite-send.server");
+    return finalizeAgencyDraft(supabase, data.id, data, { id: userId, email: claims?.email });
   });
 
 // ---- Compliance documents ----

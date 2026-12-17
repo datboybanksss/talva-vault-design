@@ -59,7 +59,7 @@ function extractRequestMeta(): { ip_address: string | null; user_agent: string |
   }
 }
 
-async function logAgencyAudit(
+export async function logAgencyAudit(
   supabase: SupabaseClient<Database>,
   agencyId: string,
   userId: string,
@@ -139,7 +139,7 @@ async function logTalentVaultView(
   }
 }
 
-async function assertAgencyOwner(
+export async function assertAgencyOwner(
   supabase: SupabaseClient<Database>,
   userId: string,
   agencyId: string,
@@ -206,7 +206,7 @@ function agencyReadOnlyNotice(untilIso: string) {
 }
 
 /** Caller's agency for any write path: membership + read window + not suspended. */
-async function getWritableCallerAgency(supabase: SupabaseClient<Database>, userId: string) {
+export async function getWritableCallerAgency(supabase: SupabaseClient<Database>, userId: string) {
   const res = await getCallerAgency(supabase, userId);
   await assertAgencyWritable(supabase, res.agencyId);
   return res;
@@ -1078,6 +1078,7 @@ export const createTalentInvitationMine = createServerFn({ method: "POST" })
         folder_selection: selection,
         manager_user_id: data.manager_user_id ?? null,
         talent_type: data.talent_type ?? null,
+        source: "agency",
       })
       .select()
       .single();
@@ -1102,58 +1103,8 @@ export const createTalentInvitationMine = createServerFn({ method: "POST" })
     if (attachErr) throw new Error("We couldn't create the invitation. Please try again.");
     const result = String(outcome ?? "");
 
-    let emailSent = false;
-    try {
-      if (result.startsWith("requested:")) {
-        // Existing talent account: the connection request email (E5).
-        const { emailLinkRequest } = await import("@/lib/link-notify.server");
-        emailSent = (await emailLinkRequest(result.slice("requested:".length))).sent;
-      } else if (result === "inert") {
-        // Never sent and never acceptable; the outcome mirrors a real send.
-        const { simulatedInvitationSend } = await import("@/lib/invitation-email.server");
-        emailSent = (await simulatedInvitationSend()).sent;
-      } else {
-        // E4 — new person.
-        const {
-          buildInvitationEmail,
-          DEFAULT_TALENT_INVITATION_BODY,
-          DEFAULT_TALENT_INVITATION_SUBJECT,
-        } = await import("@/lib/invitation-email");
-        const { sendInvitationEmail } = await import("@/lib/invitation-email.server");
-        const { requireInviteLink } = await import("@/lib/brand-email");
-        const { fmtLongDate } = await import("@/lib/notice-email");
-        const { data: ag } = await supabase
-          .from("agencies")
-          .select("name")
-          .eq("id", agencyId)
-          .maybeSingle();
-        const mail = buildInvitationEmail({
-          variant: "talent",
-          subject: DEFAULT_TALENT_INVITATION_SUBJECT,
-          body: DEFAULT_TALENT_INVITATION_BODY,
-          agencyName: ag?.name ?? null,
-          talentName: data.talent_name.split(" ")[0],
-          recipientEmail: data.email,
-          inviteUrl: requireInviteLink("talent", inv.token),
-          expiryDate: fmtLongDate(expires_at),
-        });
-        const r = await sendInvitationEmail(
-          data.email,
-          mail,
-          `talent-invite-${inv.id}`,
-          "talent_invitation",
-        );
-        emailSent = r.sent;
-      }
-    } catch {
-      emailSent = false;
-    }
-    if (emailSent) {
-      await supabase
-        .from("talent_invitations")
-        .update({ email_sent_at: new Date().toISOString() })
-        .eq("id", inv.id);
-    }
+    const { emailAgencyTalentInvite } = await import("@/lib/invite-send.server");
+    const emailSent = await emailAgencyTalentInvite(supabase, agencyId, inv, result);
 
     await logAgencyAudit(
       supabase,

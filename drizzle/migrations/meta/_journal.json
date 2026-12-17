@@ -393,6 +393,13 @@
       "when": 1797531176917,
       "tag": "0055_remove_proof_of_talent",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797531710266,
+      "tag": "0056_bulk_invites",
+      "breakpoints": true
     }
   ]
 }

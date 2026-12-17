@@ -311,43 +311,13 @@ export const finalizeIndependentTalentInvitation = createServerFn({ method: "POS
       .eq("id", data.id)
       .maybeSingle();
     if (!inv) throw new Error("Invitation not found.");
-    if (inv.status !== "draft") throw new Error(`This invitation is already ${inv.status}.`);
-    await assertEmailFree(inv.email, inv.id);
-
-    const expires_at = new Date(Date.now() + data.expiry_days * 86400000).toISOString();
-    const { error } = await supabase
-      .from("independent_talent_invitations")
-      .update({
-        status: "pending",
-        expires_at,
-        last_sent_at: new Date().toISOString(),
-        send_count: (inv.send_count ?? 0) + 1,
-      })
-      .eq("id", data.id);
-    if (error) throw new Error("We couldn't send the invitation. Please try again.");
-
-    const { url, result } = await sendInviteEmail(supabase, data.id, userId);
-    if (result.sent) {
-      await supabase
-        .from("independent_talent_invitations")
-        .update({ email_sent_at: new Date().toISOString() })
-        .eq("id", data.id);
-    }
-    await audit(
+    const { sendIndependentTalentDraft } = await import("@/lib/invite-send.server");
+    return sendIndependentTalentDraft(
       supabase,
-      userId,
-      claims?.email,
-      "send_independent_talent_invitation",
-      data.id,
-      inv.talent_name,
-      {
-        email: inv.email,
-        expires_at,
-        email_sent: result.sent,
-        reason: result.sent ? null : result.reason,
-      },
+      inv,
+      { id: userId, email: claims?.email },
+      data.expiry_days,
     );
-    return { invite_url: url, email_sent: result.sent, reason: result.sent ? null : result.reason };
   });
 
 export const resendIndependentTalentInvitation = createServerFn({ method: "POST" })

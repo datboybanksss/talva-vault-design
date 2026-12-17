@@ -37,30 +37,8 @@ export const sendAgencyInvitationEmail = createServerFn({ method: "POST" })
     if (roleErr) throw databaseError(roleErr);
     if (!isAdmin) throw new Error("Forbidden: admin only");
 
-    const { data: inv, error } = await supabase
-      .from("agency_invitations")
-      .select("id, email, status")
-      .eq("id", data.id)
-      .maybeSingle();
-    if (error) throw databaseError(error);
-    if (!inv) throw new Error("Invitation not found");
-    if (inv.status !== "pending") throw new Error("Only an open invitation can be emailed.");
-
-    // Same renderer and approved wording as the Review email step.
-    const { deliverAdminInvite } = await import("@/lib/admin-invite-email.server");
-    const { result, subject } = await deliverAdminInvite(supabase, "agency", inv.id, userId);
-
-    await supabase.from("admin_audit_log").insert({
-      actor_id: userId,
-      actor_email: claims?.email ?? null,
-      action: result.sent ? "invitation_email_sent" : "invitation_email_send_failed",
-      target_type: "agency_invitation",
-      target_id: inv.id,
-      target_label: inv.email,
-      detail: { subject, reason: result.sent ? null : result.reason },
-    });
-
-    return result;
+    const { emailAgencyInvite } = await import("@/lib/invite-send.server");
+    return emailAgencyInvite(supabase, data.id, { id: userId, email: claims?.email });
   });
 
 /**
