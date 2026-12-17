@@ -1,4 +1,6 @@
 import { AGENCY_INVITE_SLOTS, agencyInviteAsksForDocuments } from "@/lib/agency-invite-slots";
+import { NameFields } from "@/components/shared/name-fields";
+import { joinName, nameComplete, splitName } from "@/lib/person-name";
 import { useId } from "react";
 import {
   duplicateOnboardingName,
@@ -202,7 +204,10 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
 
   // Details
   const [agencyName, setAgencyName] = useState("");
-  const [contact, setContact] = useState("");
+  const [contactFirst, setContactFirst] = useState("");
+  const [contactSurname, setContactSurname] = useState("");
+  // Stored as one contact name, as before.
+  const contact = joinName(contactFirst, contactSurname);
   const [email, setEmail] = useState("");
   const [businessType, setBusinessType] = useState<BusinessType | "">("");
   const [expiryDays, setExpiryDays] = useState(14);
@@ -220,7 +225,9 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
   useEffect(() => {
     if (!draftRow) return;
     setAgencyName(draftRow.agency_name ?? "");
-    setContact(draftRow.contact_person ?? "");
+    const parts = splitName(draftRow.contact_person);
+    setContactFirst(parts.first);
+    setContactSurname(parts.surname);
     setEmail(draftRow.email ?? "");
     setBusinessType((draftRow.business_type as BusinessType) ?? "");
     setRegContact(draftRow.registered_contact_number ?? "");
@@ -546,15 +553,13 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
                   placeholder="e.g. NewTech Talent Agency"
                 />
               </div>
-              <div className="tvp-form-group">
-                <label htmlFor={`${a11yId}-field-1`}>Primary contact person</label>
-                <input
-                  id={`${a11yId}-field-1`}
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                  placeholder="e.g. Maya Johnson"
-                />
-              </div>
+              <NameFields
+                prefix="Main contact"
+                first={contactFirst}
+                surname={contactSurname}
+                onFirst={setContactFirst}
+                onSurname={setContactSurname}
+              />
               <div className="tvp-form-group">
                 <label htmlFor={`${a11yId}-field-2`}>Contact email *</label>
                 <input

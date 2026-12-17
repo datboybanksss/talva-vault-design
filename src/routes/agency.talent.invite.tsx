@@ -1,3 +1,5 @@
+import { NameFields } from "@/components/shared/name-fields";
+import { joinName, nameComplete, splitName } from "@/lib/person-name";
 import { useId } from "react";
 import { InviteEmailFieldError, useInviteEmailCheck } from "@/components/shared/invite-email-check";
 import { useFolderCatalogue, resolveSubfolders, talentTypesFrom } from "@/lib/folder-catalogue";
@@ -89,7 +91,10 @@ function InviteTalent() {
   const [folderMode, setFolderMode] = useState<"standard" | "custom">("standard");
   const [selected, setSelected] = useState<string[] | null>(null);
 
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [surname, setSurname] = useState("");
+  // Stored as one full name, as before.
+  const fullName = joinName(firstName, surname);
   const [email, setEmail] = useState("");
   const [talentType, setTalentType] = useState("");
   const [expiryDays, setExpiryDays] = useState(14);
@@ -118,7 +123,7 @@ function InviteTalent() {
       .join(", ")}${subs.length > 4 ? "…" : ""}`;
   };
 
-  const detailsValid = fullName.trim().length > 1 && isValidEmail(email, "agency");
+  const detailsValid = nameComplete(firstName, surname) && isValidEmail(email, "agency");
 
   const emailCheck = useInviteEmailCheck("agency_talent");
 
@@ -219,15 +224,13 @@ function InviteTalent() {
               <div className="tvp-sub-card" style={{ marginTop: 0 }}>
                 <h3 className="tvp-h3">Talent details</h3>
                 <div className="tvp-form-grid">
-                  <div className="tvp-form-group">
-                    <label htmlFor={`${a11yId}-field-0`}>Full legal name *</label>
-                    <input
-                      id={`${a11yId}-field-0`}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. full name as it appears on ID"
-                    />
-                  </div>
+                  <NameFields
+                    first={firstName}
+                    surname={surname}
+                    onFirst={setFirstName}
+                    onSurname={setSurname}
+                    required
+                  />
                   <div className="tvp-form-group">
                     <label htmlFor={`${a11yId}-field-1`}>Email address *</label>
                     <input
@@ -275,7 +278,8 @@ function InviteTalent() {
                 </div>
                 {!detailsValid && (
                   <div className="tvp-small tvp-muted" style={{ marginTop: 8 }}>
-                    A full name and a valid email address are needed before you can continue.
+                    A first name, a surname and a valid email address are needed before you can
+                    continue.
                   </div>
                 )}
               </div>

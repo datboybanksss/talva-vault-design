@@ -725,7 +725,7 @@ export const GUIDES: TourGuide[] = [
         route: { to: "/agency/invitations" },
         selector: '[data-tour="agency-invite-actions"]',
         title: "Step 2 — Details",
-        body: 'Talent name *: "Naledi Khumalo" — use the full name exactly as it appears on their ID, because it\'s what their documents are filed under. Email *: "naledi@example.com". Invitation expiry (days): 7. Then continue to the Folders step.',
+        body: 'First name *: "Naledi". Surname *: "Khumalo" — their documents are filed under this name. Email *: "naledi@example.com". Invitation expiry (days): 7. Then continue to the Folders step.',
         optional: true,
       },
       {
@@ -876,7 +876,7 @@ export const GUIDES: TourGuide[] = [
         route: { to: "/admin/invitations/new" },
         selector: '[data-tour="admin-invite-actions"]',
         title: "Step 2 — agency details",
-        body: 'Agency name *: "NewTech Talent Agency". Primary contact person: "Maya Johnson". Contact email *: "contact@agency.com" — this is the only address the secure link is issued to, so check it character by character. Phone: "+27 82 123 4567".',
+        body: 'Agency name *: "NewTech Talent Agency". Main contact first name: "Maya". Main contact surname: "Johnson". Contact email *: "contact@agency.com" — this is the only address the secure link is issued to, so check it character by character. Phone: "+27 82 123 4567".',
         optional: true,
       },
       {
@@ -950,7 +950,7 @@ export const GUIDES: TourGuide[] = [
         route: { to: "/admin/invitations/new", search: { type: "talent" } },
         selector: '[data-tour="admin-talent-invite-details"]',
         title: "Step 2 — details and draft",
-        body: "Enter full name, email and talent type. No document or date of birth is asked for here. If the email already belongs to a TalVault account you'll see that straight away. Save the draft, then continue to review the email.",
+        body: "Enter first name, surname, email and talent type. No document or date of birth is asked for here. If the email already belongs to a TalVault account you'll see that straight away. Save the draft, then continue to review the email.",
       },
       {
         key: "send",

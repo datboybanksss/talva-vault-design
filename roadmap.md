@@ -247,3 +247,8 @@ Still open (waits on the product owner / email setup):
 - [x] Five decisions approved as proposed (recorded in project memory).
 - [x] Six fixes: calm teal bars, limit sentence once (preview notice only, no toast), one dialog at a time, one payment reference line, logo always whole, Mark as sent counted and refused like Send (database, tested).
 - [ ] Not seen on a real Talent account: sign-in as a Test talent is unavailable, so the Talent screens were checked on a temporary sample page (since removed).
+
+## Proof of talent and bulk invite review (17 Dec 2026)
+- [x] Four decisions approved (recorded in project memory).
+- [x] Agency card wording, no ID wording on invite forms, First name + Surname on every single invite form, Admin choice screenshot re-taken (name and avatar load about a second after a full page load).
+- [x] Agency Invitations list no longer scrolls sideways on a phone.

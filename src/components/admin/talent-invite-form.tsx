@@ -1,6 +1,8 @@
 import { onboardingSession, rememberOnboardingSession } from "@/lib/onboarding-documents";
 import { BlockedOnboardingDocument } from "@/components/shared/blocked-onboarding-document";
 import { quarantineReason } from "@/lib/document-quarantine";
+import { NameFields } from "@/components/shared/name-fields";
+import { joinName, nameComplete, splitName } from "@/lib/person-name";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InviteEmailFieldError, useInviteEmailCheck } from "@/components/shared/invite-email-check";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -80,7 +82,10 @@ export function TalentInviteForm({
   const [onboardingSessionId] = useState(() => onboardingSession(initialId));
 
   const [draftId, setDraftId] = useState(initialId ?? "");
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [surname, setSurname] = useState("");
+  // Stored as one full name, as before.
+  const name = joinName(firstName, surname);
   const [email, setEmail] = useState("");
   const [talentType, setTalentType] = useState("");
   const [expiryDays, setExpiryDays] = useState(14);
@@ -111,7 +116,9 @@ export function TalentInviteForm({
 
   useEffect(() => {
     if (!inv) return;
-    setName(inv.talent_name ?? "");
+    const parts = splitName(inv.talent_name);
+    setFirstName(parts.first);
+    setSurname(parts.surname);
     setEmail(inv.email ?? "");
     setTalentType(inv.talent_type ?? "");
     setExpiryDays(daysUntil(inv.expires_at));
@@ -128,7 +135,7 @@ export function TalentInviteForm({
     queryFn: () => getRegistrationCopy(),
   });
   const copy = copyQ.data;
-  const detailsComplete = !!(name.trim().length >= 2 && email.trim());
+  const detailsComplete = !!(nameComplete(firstName, surname) && email.trim());
   const payload = () => ({ talent_name: name, email, talent_type: talentType });
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin"] });
@@ -378,14 +385,13 @@ export function TalentInviteForm({
             {isDraft && <InviteSteps current="details" documents={false} />}
             {typeSlot ?? (draftId ? <InvitationTypeField value="talent" locked /> : null)}
             <fieldset disabled={!isDraft} style={{ border: "none", padding: 0, margin: 0 }}>
-              <div className="tvp-form-group">
-                <label>Full name *</label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Thandi Mokoena"
-                />
-              </div>
+              <NameFields
+                first={firstName}
+                surname={surname}
+                onFirst={setFirstName}
+                onSurname={setSurname}
+                required
+              />
               <div className="tvp-form-group">
                 <label>Email *</label>
                 <input

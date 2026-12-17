@@ -1,4 +1,6 @@
 import { AccessibleModal } from "@/components/shared/accessible-modal";
+import { NameFields } from "@/components/shared/name-fields";
+import { joinName, nameComplete, splitName } from "@/lib/person-name";
 import { useId } from "react";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InviteEmailFieldError, useInviteEmailCheck } from "@/components/shared/invite-email-check";
@@ -420,7 +422,11 @@ function NewInvitationModal({
   onSubmit: (payload: InvitationPayload) => Promise<void>;
 }) {
   const a11yId = useId();
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [surname, setSurname] = useState("");
+  // Stored as one full name, as before.
+  const name = joinName(firstName, surname);
+  const named = nameComplete(firstName, surname);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("staff");
   const [expiryDays, setExpiryDays] = useState(14);
@@ -480,7 +486,7 @@ function NewInvitationModal({
 
   const canSubmit =
     email.trim() &&
-    (type === "staff" ? true : name.trim()) &&
+    (type === "staff" ? true : named) &&
     (type === "staff" ? true : activeSelection.length > 0) &&
     !busy;
 
@@ -552,7 +558,7 @@ function NewInvitationModal({
               e.preventDefault();
               if (await emailCheck.check(email)) return;
               if (type === "talent" && panel === "details") {
-                if (!name.trim() || !email.trim()) return;
+                if (!named || !email.trim()) return;
                 setPanel("folders");
                 return;
               }
@@ -583,28 +589,13 @@ function NewInvitationModal({
           >
             {!showFoldersPanel && (
               <>
-                {type === "talent" ? (
-                  <div className="tvp-form-group">
-                    <label htmlFor={`${a11yId}-field-0`}>Talent name *</label>
-                    <input
-                      id={`${a11yId}-field-0`}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      required
-                      placeholder="e.g. full name as it appears on ID"
-                    />
-                  </div>
-                ) : (
-                  <div className="tvp-form-group">
-                    <label htmlFor={`${a11yId}-field-1`}>Contact person</label>
-                    <input
-                      id={`${a11yId}-field-1`}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. full name as it appears on ID"
-                    />
-                  </div>
-                )}
+                <NameFields
+                  first={firstName}
+                  surname={surname}
+                  onFirst={setFirstName}
+                  onSurname={setSurname}
+                  required={type === "talent"}
+                />
                 <div className="tvp-form-group">
                   <label htmlFor={`${a11yId}-field-2`}>Email *</label>
                   <input
@@ -805,7 +796,7 @@ function NewInvitationModal({
                 disabled={
                   busy ||
                   !email.trim() ||
-                  (type === "talent" && !name.trim()) ||
+                  (type === "talent" && !named) ||
                   (showFoldersPanel && activeSelection.length === 0)
                 }
               >
