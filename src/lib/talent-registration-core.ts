@@ -14,6 +14,7 @@ export function adultBirthDate(value: string, today = new Date()): boolean {
   return validBirthDate(value, today) && ageOn(value, today) >= MINIMUM_TALENT_AGE;
 }
 
-export function talentOnboardingSlotAllowed(kind: string, slot: string): boolean {
-  return kind !== "talent" || slot === "proof_of_talent";
+/** Talent invitations take no documents at all: no ID copy and, since Dec 2026, no proof of talent. */
+export function talentOnboardingSlotAllowed(kind: string, _slot: string): boolean {
+  return kind !== "talent";
 }

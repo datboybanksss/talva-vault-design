@@ -48,7 +48,7 @@ export function useTalentInvitationActions() {
     mutationFn: (id: string) => revokeFn({ data: { id } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin"] });
-      toast.success("Invitation revoked. The proof of talent was deleted.");
+      toast.success("Invitation revoked.");
     },
     onError: (e) => toast.error(friendlyError(e, "We couldn't revoke the invitation.")),
   });
@@ -121,7 +121,7 @@ export function useTalentInvitationActions() {
         hidden: !allowed.includes("reinvite"),
         title: storedOpen
           ? "Sends the invitation again with a fresh expiry"
-          : "Starts a new invitation — the proof of talent is needed again",
+          : "Starts a new invitation",
         onSelect: () =>
           storedOpen
             ? resendM.mutate(row.id)
@@ -134,12 +134,12 @@ export function useTalentInvitationActions() {
         hidden: !allowed.includes("revoke"),
         destructive: true,
         separatorBefore: true,
-        title: "Also deletes the proof of talent",
+        title: "Closes the invitation link",
         onSelect: async () => {
           if (
             await askConfirm({
               title: `Revoke the invitation to ${row.talent_name}?`,
-              body: "Their proof of talent will be deleted.",
+              body: "The invitation link will stop working.",
               destructive: true,
             })
           ) {
@@ -154,7 +154,7 @@ export function useTalentInvitationActions() {
         hidden: !(row.status === "draft" && allowed.includes("delete")),
         destructive: true,
         separatorBefore: true,
-        title: "Also deletes any uploaded proof of talent",
+        title: "Removes this draft",
         onSelect: async () => {
           if (
             await askConfirm({

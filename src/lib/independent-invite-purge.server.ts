@@ -1,4 +1,4 @@
-// Server-only: removes the ID / proof-of-talent files held for an independent
+// Server-only: removes any files attached earlier (none are asked for now) to an independent
 // talent invitation once it is revoked or has expired, so "no details were
 // kept" is true. The invitation row itself stays for the audit trail.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";

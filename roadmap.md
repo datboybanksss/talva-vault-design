@@ -211,6 +211,16 @@ Still open (waits on the product owner / email setup):
 - [ ] Seen, not changed (also on the Agency page): a row's action menu stays open behind the editor it opens, so the next click only closes it
 - [ ] Product owner to confirm: who keeps the module after linking (now: talent who opened it while independent); one brand colour rather than several; new lines start at 0% VAT until the talent says they are VAT registered
 
-## Queued (not started)
-- [ ] Bulk invite
-- [ ] Agency documents
+## A. Remove proof of talent (17 Dec)
+- [x] Admin talent invitation: details → review email → send, no document step; no missing-document check on the server or in the database
+- [x] Already-attached proof files stay with the invitation as "No longer required"
+- [x] Remove all proof-of-talent wording (confirmations, invitation type description, tours, helper text); check agency talent invitations and talent onboarding
+- [x] Update e2e spec, README-E2E and unit tests
+
+## B. Bulk invite under Invite (17 Dec)
+- [ ] Database: source on talent_invitations, invitation_batches, batch_id on the three invitation tables, check/create functions
+- [ ] Talent list upload (admin and agency): check step, confirm, results file, audit
+- [ ] Agency list upload (admin): check, drafts with "Documents needed", Send all ready
+- [ ] Invite choice ("Invite one" / "Upload a list") in Admin and Agency
+- [ ] Reports: Invitation source filter on the funnel and People
+- [ ] Tests and on-screen checks

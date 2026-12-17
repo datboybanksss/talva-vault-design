@@ -10314,3 +10314,15 @@ a.tvp-entity-card:focus-visible {
   align-items: center;
   gap: 6px;
 }
+.tvp-old-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 0;
+}
+.tvp-old-file .tvp-link {
+  overflow-wrap: anywhere;
+  text-align: left;
+}

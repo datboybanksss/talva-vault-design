@@ -33,9 +33,10 @@ test.describe("Signed-in journeys", () => {
     // then the invitation is revoked/cleaned up.
   });
 
-  test("Admin talent invite needs ID and proof of talent before sending", async () => {
-    // Open /admin/invitations/talent/new, fill details, confirm "Send invitation"
-    // stays disabled until both documents are attached, then delete the draft.
+  test("Admin talent invite has no document step", async () => {
+    // Open /admin/invitations/talent/new, fill details and save the draft, confirm no
+    // upload control is shown and "Continue to review email" is enabled without any
+    // document (no ID and no proof of talent), then delete the draft.
   });
 
   test("Agency quote converts to an invoice", async () => {

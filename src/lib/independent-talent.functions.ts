@@ -1,8 +1,3 @@
-import {
-  duplicateOnboardingName,
-  blockedReplacements,
-  type OnboardingDocument,
-} from "./onboarding-documents";
 import { assertNotQuarantined } from "@/lib/document-quarantine";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -13,14 +8,13 @@ import { parseInput } from "@/lib/admin.functions";
 
 /**
  * Admin → independent talent invitations (no agency). Mirrors the agency
- * onboarding draft flow: draft, proof of talent, a
- * completeness gate, then send. Admins can never attach talent to an agency —
+ * onboarding draft flow without documents: draft, review the email, then send. Proof of talent
+ * is no longer asked for; files attached earlier stay until the invitation is removed. Admins can never attach talent to an agency —
  * these invitations carry no agency at all.
  */
 
 const BUCKET = "talent-invite-docs";
 import { friendlyError } from "./friendly-error";
-export const INDEPENDENT_DOC_SLOTS = ["proof_of_talent"] as const;
 
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
@@ -232,115 +226,6 @@ export const updateIndependentTalentDraft = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const recordIndependentTalentDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    parseInput(
-      z.object({
-        invitation_id: z.string().uuid(),
-        doc_slot: z.enum(INDEPENDENT_DOC_SLOTS),
-        file_name: z.string().trim().min(1).max(255),
-        storage_path: z.string().max(10000).min(1),
-        mime_type: z.string().max(10000).optional(),
-        size_bytes: z.number().optional(),
-        onboarding_session_id: z.string().uuid().optional(),
-      }),
-      d,
-    ),
-  )
-  .handler(async ({ data, context }) => {
-    const { supabase, userId, claims } = context;
-    await assertAdminCanEdit(supabase, userId);
-    const removeOrphan = () => supabase.storage.from(BUCKET).remove([data.storage_path]);
-    if (!data.storage_path.startsWith(`${data.invitation_id}/`)) {
-      throw new Error("Invalid storage path.");
-    }
-    const { data: inv } = await supabase
-      .from("independent_talent_invitations")
-      .select("id, status, talent_name")
-      .eq("id", data.invitation_id)
-      .maybeSingle();
-    if (!inv || inv.status !== "draft") {
-      await removeOrphan();
-      throw new Error("Documents can only be changed while the invitation is a draft.");
-    }
-
-    // The declared name/type/size come from the browser — verify the stored bytes.
-    const { validateStoredUpload } = await import("@/lib/file-validation.server");
-    const checkedUpload = await validateStoredUpload({
-      bucket: BUCKET,
-      path: data.storage_path,
-      claimedMime: data.mime_type ?? null,
-    });
-
-    const { data: existing, error: existingError } = await supabase
-      .from("talent_invitation_documents")
-      .select("id, doc_slot, file_name, quarantine_reason, storage_path")
-      .eq("invitation_id", data.invitation_id);
-    if (existingError)
-      throw new Error("We couldn't load the uploaded documents. Please try again.");
-    if (duplicateOnboardingName(existing ?? [], data.file_name)) {
-      await removeOrphan();
-      throw new Error(
-        `A document named "${data.file_name}" has already been uploaded for this invitation.`,
-      );
-    }
-    if (
-      (existing ?? []).some(
-        (d: OnboardingDocument) =>
-          d.doc_slot === data.doc_slot &&
-          !blockedReplacements([d], data.doc_slot, data.file_name).length,
-      )
-    ) {
-      await removeOrphan();
-      throw new Error("This document is already attached. Remove it first to replace it.");
-    }
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
-      .from("talent_invitation_documents")
-      .insert({
-        invitation_id: data.invitation_id,
-        doc_slot: data.doc_slot,
-        file_name: data.file_name,
-        storage_path: data.storage_path,
-        mime_type: checkedUpload.mimeType,
-        validated_at: new Date().toISOString(),
-        size_bytes: checkedUpload.sizeBytes,
-        uploaded_by: userId,
-      })
-      .select("id")
-      .single();
-    if (error) {
-      await removeOrphan();
-      throw new Error("We couldn't attach that document. Please try again.");
-    }
-    // Blocked attached rows are replaced atomically by the insert trigger.
-    const oldPaths = blockedReplacements(existing ?? [], data.doc_slot, data.file_name).map(
-      (r) => r.storage_path,
-    );
-    const storedOldPaths = oldPaths.filter((path): path is string => typeof path === "string");
-    if (storedOldPaths.length) await supabaseAdmin.storage.from(BUCKET).remove(storedOldPaths);
-    const { removeBlockedStagedReplacement } = await import("./onboarding-replacement.server");
-    await removeBlockedStagedReplacement(
-      userId,
-      data.onboarding_session_id,
-      "talent",
-      data.doc_slot,
-      data.file_name,
-    );
-    await audit(
-      supabase,
-      userId,
-      claims?.email,
-      "upload_independent_talent_doc",
-      data.invitation_id,
-      inv.talent_name,
-      { slot: data.doc_slot },
-    );
-    return { id: row.id as string };
-  });
-
 export const deleteIndependentTalentDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
@@ -427,18 +312,6 @@ export const finalizeIndependentTalentInvitation = createServerFn({ method: "POS
       .maybeSingle();
     if (!inv) throw new Error("Invitation not found.");
     if (inv.status !== "draft") throw new Error(`This invitation is already ${inv.status}.`);
-    const { data: docs } = await supabase
-      .from("talent_invitation_documents")
-      .select("doc_slot")
-      .eq("invitation_id", data.id)
-      .not("validated_at", "is", null)
-      .is("quarantine_reason", null);
-    const have = new Set((docs ?? []).map((d) => d.doc_slot));
-    const missing = INDEPENDENT_DOC_SLOTS.filter((s) => !have.has(s));
-    if (missing.length) {
-      const { registrationCopy } = await import("./registration-copy.server");
-      throw new Error((await registrationCopy()).proof_required);
-    }
     await assertEmailFree(inv.email, inv.id);
 
     const expires_at = new Date(Date.now() + data.expiry_days * 86400000).toISOString();
@@ -497,7 +370,7 @@ export const resendIndependentTalentInvitation = createServerFn({ method: "POST"
     if (inv.status !== "pending") {
       throw new Error(
         inv.status === "draft"
-          ? "This invitation is still a draft. Attach the proof of talent and send it first."
+          ? "This invitation is still a draft. Send it first."
           : `This invitation is ${inv.status} and can no longer be resent. Create a new invitation instead.`,
       );
     }
@@ -548,7 +421,7 @@ export const revokeIndependentTalentInvitation = createServerFn({ method: "POST"
       .from("independent_talent_invitations")
       .update({ status: "revoked" })
       .eq("id", data.id);
-    // Gap 1: the ID and proof-of-talent files are deleted on revoke.
+    // Any files attached before proof of talent was dropped are deleted on revoke.
     const { purgeIndependentInviteDocuments } =
       await import("@/lib/independent-invite-purge.server");
     await purgeIndependentInviteDocuments(data.id, "revoked", {

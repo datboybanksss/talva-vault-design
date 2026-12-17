@@ -386,6 +386,13 @@
       "when": 1797528711324,
       "tag": "0054_talent_quotes_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797531176917,
+      "tag": "0055_remove_proof_of_talent",
+      "breakpoints": true
     }
   ]
 }

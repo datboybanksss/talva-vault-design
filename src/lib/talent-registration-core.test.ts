@@ -16,8 +16,8 @@ describe("talent registration privacy", () => {
     expect(validBirthDate("2027-01-01", today)).toBe(false);
     expect(validBirthDate("2000-02-29", today)).toBe(true);
   });
-  it("allows only proof of talent in talent onboarding", () => {
-    expect(talentOnboardingSlotAllowed("talent", "proof_of_talent")).toBe(true);
+  it("allows no document in talent onboarding: no ID copy and no proof of talent", () => {
+    expect(talentOnboardingSlotAllowed("talent", "proof_of_talent")).toBe(false);
     expect(talentOnboardingSlotAllowed("talent", "id_document")).toBe(false);
   });
   it("preserves agency ID-copy onboarding", () => {

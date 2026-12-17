@@ -1,16 +1,6 @@
-import {
-  duplicateOnboardingName,
-  onboardingPanelDocuments,
-  onboardingSession,
-  rememberOnboardingSession,
-} from "@/lib/onboarding-documents";
+import { onboardingSession, rememberOnboardingSession } from "@/lib/onboarding-documents";
 import { BlockedOnboardingDocument } from "@/components/shared/blocked-onboarding-document";
 import { quarantineReason } from "@/lib/document-quarantine";
-import {
-  deleteStagedOnboardingDocument,
-  listStagedOnboardingDocuments,
-  stageOnboardingDocument,
-} from "@/lib/onboarding-staging.functions";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { InviteEmailFieldError, useInviteEmailCheck } from "@/components/shared/invite-email-check";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -20,24 +10,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  AlertCircle,
-  Upload,
-  Trash2,
-  FileText,
-  Link2,
-  RefreshCw,
-  Ban,
-  Mail,
-} from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, Trash2, FileText, Link2, RefreshCw, Ban, Mail } from "lucide-react";
 import {
   createIndependentTalentDraft,
   updateIndependentTalentDraft,
   getIndependentTalentInvitation,
-  recordIndependentTalentDocument,
   deleteIndependentTalentDocument,
   getIndependentTalentDocumentUrl,
   finalizeIndependentTalentInvitation,
@@ -60,11 +37,7 @@ import { InviteSteps, previewExpiry } from "@/components/admin/invite-steps";
 import { logTalentInviteCopyLink } from "@/lib/admin.functions";
 import { useFolderCatalogue, talentTypesFrom } from "@/lib/folder-catalogue";
 import { getRegistrationCopy } from "@/lib/registration-copy.functions";
-import { DOCUMENT_ACCEPT, preflightUpload } from "@/lib/file-validation";
 import { friendlyError } from "@/lib/friendly-error";
-
-const BUCKET = "talent-invite-docs";
-const SLOTS = [{ key: "proof_of_talent" }] as const;
 
 const statusLabel: Record<string, string> = {
   draft: "Draft",
@@ -82,7 +55,7 @@ function daysUntil(iso?: string | null) {
 
 /**
  * Admin "Invite talent" (independent, no agency). Mirrors the agency invite
- * draft flow: details → draft → proof of talent → send.
+ * draft flow without a document step: details → review email → send.
  */
 export function TalentInviteForm({
   draftId: initialId,
@@ -97,7 +70,6 @@ export function TalentInviteForm({
   const createFn = useServerFn(createIndependentTalentDraft);
   const updateFn = useServerFn(updateIndependentTalentDraft);
   const getFn = useServerFn(getIndependentTalentInvitation);
-  const recordFn = useServerFn(recordIndependentTalentDocument);
   const deleteDocFn = useServerFn(deleteIndependentTalentDocument);
   const docUrlFn = useServerFn(getIndependentTalentDocumentUrl);
   const finalizeFn = useServerFn(finalizeIndependentTalentInvitation);
@@ -105,10 +77,6 @@ export function TalentInviteForm({
   const revokeFn = useServerFn(revokeIndependentTalentInvitation);
   const deleteDraftFn = useServerFn(deleteIndependentTalentDraft);
   const logCopyFn = useServerFn(logTalentInviteCopyLink);
-  const stageFn = useServerFn(stageOnboardingDocument);
-  const listStagedFn = useServerFn(listStagedOnboardingDocuments);
-  const deleteStagedFn = useServerFn(deleteStagedOnboardingDocument);
-  // Files uploaded before the first Save draft are staged under this id.
   const [onboardingSessionId] = useState(() => onboardingSession(initialId));
 
   const [draftId, setDraftId] = useState(initialId ?? "");
@@ -135,14 +103,8 @@ export function TalentInviteForm({
     enabled: !!draftId,
   });
   const inv = invQ.data?.invitation;
-  const stagedQ = useQuery({
-    queryKey: ["admin", "staged", "talent", onboardingSessionId],
-    queryFn: () => listStagedFn({ data: { kind: "talent", session_id: onboardingSessionId } }),
-  });
-  const docs = onboardingPanelDocuments(
-    draftId ? (invQ.data?.documents ?? []) : null,
-    stagedQ.data ?? [],
-  );
+  // Proof of talent is no longer asked for; files attached earlier stay with the invitation.
+  const docs = invQ.data?.documents ?? [];
   const status: string = inv?.status ?? "draft";
   // An existing draft is only editable once it has loaded successfully.
   const isDraft = !draftId || (invQ.isSuccess && status === "draft");
@@ -233,99 +195,20 @@ export function TalentInviteForm({
     mutationFn: () => deleteDraftFn({ data: { id: draftId } }),
     onSuccess: () => {
       refresh();
-      toast.success("Draft and its documents deleted.");
+      toast.success("Draft deleted.");
       nav({ to: "/admin/invitations" });
     },
     onError: (e: unknown) => toast.error(friendlyError(e, "We couldn't delete the draft.")),
   });
   const deleteDocM = useMutation({
-    mutationFn: (id: string) =>
-      stagedQ.data?.some((row) => row.id === id)
-        ? deleteStagedFn({ data: { id } })
-        : deleteDocFn({ data: { id } }),
+    mutationFn: (id: string) => deleteDocFn({ data: { id } }),
     onSuccess: () => {
       if (draftId) invQ.refetch();
-      stagedQ.refetch();
       refresh();
       toast.success("Document removed.");
     },
     onError: (e: unknown) => toast.error(friendlyError(e, "We couldn't remove the document.")),
   });
-
-  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
-  const [slotErrors, setSlotErrors] = useState<Record<string, string>>({});
-
-  async function uploadForSlot(slotKey: (typeof SLOTS)[number]["key"], file: File) {
-    if (duplicateOnboardingName(docs, file.name)) {
-      setSlotErrors((p) => ({
-        ...p,
-        [slotKey]: `A document named "${file.name}" has already been uploaded for this invitation.`,
-      }));
-      return;
-    }
-    const pre = preflightUpload(file);
-    if (pre) {
-      setSlotErrors((p) => ({ ...p, [slotKey]: pre }));
-      return;
-    }
-    setSlotErrors((p) => {
-      const n = { ...p };
-      delete n[slotKey];
-      return n;
-    });
-    setUploadingSlot(slotKey);
-    try {
-      const safe = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
-      let path: string;
-      if (draftId) {
-        path = `${draftId}/${slotKey}/${Date.now()}-${safe}`;
-      } else {
-        const { data: sess } = await supabase.auth.getSession();
-        const uid = sess.session?.user.id;
-        if (!uid) throw new Error("Please sign in again to upload.");
-        path = `staging/${uid}/${onboardingSessionId}/${slotKey}/${Date.now()}-${safe}`;
-      }
-      const { error } = await supabase.storage
-        .from(BUCKET)
-        .upload(path, file, { upsert: false, contentType: file.type });
-      if (error) throw error;
-      if (draftId) {
-        await recordFn({
-          data: {
-            invitation_id: draftId,
-            doc_slot: slotKey,
-            file_name: file.name,
-            storage_path: path,
-            mime_type: file.type,
-            size_bytes: file.size,
-            onboarding_session_id: onboardingSessionId,
-          },
-        });
-        invQ.refetch();
-      } else {
-        await stageFn({
-          data: {
-            kind: "talent",
-            session_id: onboardingSessionId,
-            doc_slot: slotKey,
-            file_name: file.name,
-            storage_path: path,
-            mime_type: file.type,
-          },
-        }).finally(() => stagedQ.refetch());
-      }
-      refresh();
-      toast.success(`${file.name} uploaded.`);
-    } catch (e: unknown) {
-      setSlotErrors((p) => ({
-        ...p,
-        [slotKey]: friendlyError(e, "Upload failed"),
-      }));
-    } finally {
-      void stagedQ.refetch();
-      setUploadingSlot(null);
-    }
-  }
 
   const openDoc = async (id: string) => {
     try {
@@ -351,8 +234,6 @@ export function TalentInviteForm({
     }
   };
 
-  const uploaded = new Set(docs.filter((d) => !quarantineReason(d)).map((d) => d.doc_slot));
-  const missing = SLOTS.filter((s) => !uploaded.has(s.key));
   const emailCheck = useInviteEmailCheck("admin_talent", draftId || null);
   const saving = createM.isPending || updateM.isPending;
   const canSend =
@@ -360,7 +241,6 @@ export function TalentInviteForm({
     !!copy &&
     isDraft &&
     detailsComplete &&
-    missing.length === 0 &&
     !saving &&
     !emailCheck.conflict &&
     !invQ.isFetching &&
@@ -390,11 +270,6 @@ export function TalentInviteForm({
     },
     onError: (e: unknown) => toast.error(friendlyError(e, "We couldn't save the draft.")),
   });
-
-  const outstanding = [
-    ...(detailsComplete ? [] : ["talent details"]),
-    ...missing.map(() => copy?.proof_label.toLowerCase() ?? ""),
-  ];
 
   return (
     <>
@@ -467,7 +342,7 @@ export function TalentInviteForm({
 
       {step === "review" && isDraft ? (
         <div className="tvp-card tvp-panel">
-          <InviteSteps current="review" />
+          <InviteSteps current="review" documents={false} />
           <InviteEmailReview
             kind="talent"
             merge={merge}
@@ -500,7 +375,7 @@ export function TalentInviteForm({
       ) : (
         <>
           <div className="tvp-card tvp-panel" data-tour="admin-talent-invite-details">
-            {isDraft && <InviteSteps current="details" />}
+            {isDraft && <InviteSteps current="details" documents={false} />}
             {typeSlot ?? (draftId ? <InvitationTypeField value="talent" locked /> : null)}
             <fieldset disabled={!isDraft} style={{ border: "none", padding: 0, margin: 0 }}>
               <div className="tvp-form-group">
@@ -560,7 +435,7 @@ export function TalentInviteForm({
                       onClick={async () => {
                         if (
                           await askConfirm({
-                            title: "Delete this draft and its documents?",
+                            title: "Delete this draft?",
                             body: "This cannot be undone.",
                             destructive: true,
                           })
@@ -587,6 +462,16 @@ export function TalentInviteForm({
                   >
                     {saving ? "Saving…" : draftId ? "Save draft" : "Save draft & continue →"}
                   </button>
+                  {draftId && (
+                    <button
+                      type="button"
+                      className="tvp-primary"
+                      disabled={!canSend}
+                      onClick={() => setStep("review")}
+                    >
+                      Continue to review email
+                    </button>
+                  )}
                 </div>
                 {!detailsComplete && (
                   <p
@@ -600,152 +485,42 @@ export function TalentInviteForm({
             )}
           </div>
 
-          {(isDraft || docs.length > 0) && (
+          {docs.length > 0 && (
             <div
               className="tvp-card tvp-panel"
               style={{ marginTop: 16 }}
               data-tour="admin-talent-invite-docs"
             >
-              <h2 className="tvp-h2">Documents</h2>
+              <h2 className="tvp-h2">Files attached earlier</h2>
               <p className="tvp-muted" style={{ fontSize: 13, marginBottom: 14 }}>
                 {copy?.documents_help}
               </p>
-              <div style={{ display: "grid", gap: 10 }}>
-                {SLOTS.map((slot) => {
-                  const files = docs.filter((d) => d.doc_slot === slot.key);
-                  const has = files.some((f) => !quarantineReason(f));
-                  const busy = uploadingSlot === slot.key;
-                  return (
-                    <div
-                      key={slot.key}
-                      className="tvp-callout"
-                      style={{
-                        padding: 12,
-                        borderRadius: 8,
-                        border: `1px solid ${has ? "var(--tvp-green)" : "var(--tvp-border)"}`,
-                        background: "var(--tvp-surface)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 12,
-                        }}
+              <div style={{ display: "grid", gap: 6 }}>
+                {docs.map((u) => (
+                  <div key={u.id} className="tvp-old-file">
+                    <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    {!quarantineReason(u) ? (
+                      <button type="button" className="tvp-link" onClick={() => openDoc(u.id)}>
+                        {u.file_name}
+                      </button>
+                    ) : (
+                      <span>{u.file_name}</span>
+                    )}
+                    <BlockedOnboardingDocument reason={quarantineReason(u)} />
+                    <span className="tvp-status tvp-grey">No longer required</span>
+                    {isDraft && (
+                      <button
+                        className="tvp-mini-btn"
+                        title={`Remove ${u.file_name}`}
+                        style={{ marginLeft: "auto" }}
+                        onClick={() => deleteDocM.mutate(u.id)}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          {has ? (
-                            <CheckCircle2
-                              className="h-4 w-4"
-                              style={{ color: "var(--tvp-green)" }}
-                            />
-                          ) : (
-                            <AlertCircle
-                              className="h-4 w-4"
-                              style={{ color: "var(--tvp-amber)" }}
-                            />
-                          )}
-                          <strong style={{ fontSize: 14 }}>{copy?.proof_label}</strong>
-                          <span className="tvp-muted" style={{ fontSize: 12 }}>
-                            {has ? "Uploaded" : "Required"}
-                          </span>
-                        </div>
-                        {isDraft && !has && (
-                          <label className="tvp-secondary" style={{ cursor: "pointer" }}>
-                            <Upload className="h-4 w-4" />
-                            {busy ? "Uploading…" : "Upload"}
-                            <input
-                              type="file"
-                              accept={DOCUMENT_ACCEPT}
-                              style={{ display: "none" }}
-                              disabled={busy}
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) uploadForSlot(slot.key, f);
-                                e.target.value = "";
-                              }}
-                            />
-                          </label>
-                        )}
-                      </div>
-                      {slotErrors[slot.key] && (
-                        <p
-                          role="alert"
-                          style={{ margin: "8px 0 0", fontSize: 12, color: "var(--tvp-red)" }}
-                        >
-                          {slotErrors[slot.key]}
-                        </p>
-                      )}
-                      {files.map((u) => (
-                        <div
-                          key={u.id}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 8,
-                            fontSize: 13,
-                            padding: "6px 0 0",
-                          }}
-                        >
-                          <FileText className="h-3.5 w-3.5" style={{ color: "var(--tvp-muted)" }} />
-                          {draftId && !quarantineReason(u) ? (
-                            <button
-                              type="button"
-                              className="tvp-link"
-                              onClick={() => openDoc(u.id)}
-                            >
-                              {u.file_name}
-                            </button>
-                          ) : (
-                            <span>{u.file_name}</span>
-                          )}
-                          <BlockedOnboardingDocument reason={quarantineReason(u)} />
-                          <span className="tvp-muted" style={{ fontSize: 11 }}>
-                            {u.size_bytes ? `${Math.round(u.size_bytes / 1024)} KB` : ""}
-                          </span>
-                          {isDraft && (
-                            <button
-                              className="tvp-mini-btn"
-                              title="Remove"
-                              style={{ marginLeft: "auto" }}
-                              onClick={() => deleteDocM.mutate(u.id)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {isDraft && (
-                <>
-                  <div className="tvp-footer-actions">
-                    <Link to="/admin/invitations" className="tvp-secondary">
-                      Save & close
-                    </Link>
-                    <button
-                      type="button"
-                      className="tvp-primary"
-                      disabled={!canSend}
-                      onClick={() => setStep("review")}
-                    >
-                      Continue to review email
-                    </button>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
-                  {!canSend && outstanding.length > 0 && (
-                    <p
-                      className="tvp-muted"
-                      style={{ fontSize: 12, textAlign: "right", marginTop: 6 }}
-                    >
-                      Still outstanding: {outstanding.join(", ")}.
-                    </p>
-                  )}
-                </>
-              )}
+                ))}
+              </div>
             </div>
           )}
         </>

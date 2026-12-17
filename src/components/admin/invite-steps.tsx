@@ -1,16 +1,24 @@
 import { fmtLongDate } from "@/lib/notice-email";
 
-const STEPS = [
-  { key: "type", label: "1. Who are you inviting?" },
-  { key: "details", label: "2. Details and documents" },
-  { key: "review", label: "3. Review email" },
-] as const;
+const steps = (documents: boolean) =>
+  [
+    { key: "type", label: "1. Who are you inviting?" },
+    { key: "details", label: documents ? "2. Details and documents" : "2. Details" },
+    { key: "review", label: "3. Review email" },
+  ] as const;
 
 /** Step indicator for the Admin New invitation journey. */
-export function InviteSteps({ current }: { current: "details" | "review" }) {
+export function InviteSteps({
+  current,
+  documents = true,
+}: {
+  current: "details" | "review";
+  /** False for talent invitations, which have no document step. */
+  documents?: boolean;
+}) {
   return (
     <ol className="tvp-steps" aria-label="Invitation steps">
-      {STEPS.map((s) => (
+      {steps(documents).map((s) => (
         <li key={s.key} aria-current={s.key === current ? "step" : undefined}>
           {s.label}
         </li>

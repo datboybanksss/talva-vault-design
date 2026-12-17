@@ -71,20 +71,11 @@ beforeEach(() => {
 });
 
 describe("staged onboarding uploads", () => {
-  it("upload before saving, then save: the admin's files are attached to the new draft", async () => {
+  it("a talent draft takes no files: nothing staged is attached, proof of talent included", async () => {
     stagedRows = [row(adminA)];
     const n = await attachStagedUploads(adminA, session, { kind: "talent", invitationId: "inv-1" });
-    expect(n).toBe(1);
-    const insert = calls.find((c) => c.op === "insert")!;
-    expect(insert.table).toBe("talent_invitation_documents");
-    expect((insert.args[0] as Array<Record<string, unknown>>)[0]).toMatchObject({
-      invitation_id: "inv-1",
-      doc_slot: "proof_of_talent",
-      uploaded_by: adminA,
-    });
-    expect(calls.some((c) => c.op === "delete" && c.table === "onboarding_staged_uploads")).toBe(
-      true,
-    );
+    expect(n).toBe(0);
+    expect(calls.some((c) => c.op === "insert")).toBe(false);
   });
 
   it("agency files carry the agency and business type", async () => {
