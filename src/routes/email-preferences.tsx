@@ -11,6 +11,7 @@ import {
   EMAIL_CHOICES,
   EMAIL_CHOICE_KEYS,
   choiceSaved,
+  looksLikePreferenceToken,
   type EmailChoiceKey,
   type LinkResult,
 } from "@/lib/email-preferences";
@@ -50,13 +51,14 @@ function EmailPreferencesPage() {
     open = useServerFn(openEmailPreferenceLink),
     set = useServerFn(setEmailPreferenceByLink),
     id = useId();
-  const [state, setState] = useState<State>(token ? { status: "loading" } : { status: "invalid" }),
+  const usable = looksLikePreferenceToken(token);
+  const [state, setState] = useState<State>(usable ? { status: "loading" } : { status: "invalid" }),
     [saving, setSaving] = useState(false),
     [showAll, setShowAll] = useState(false),
     [undone, setUndone] = useState<EmailChoiceKey | null>(null),
     opened = useRef<string | null>(null);
   useEffect(() => {
-    if (!token || opened.current === token) return;
+    if (!token || !usable || opened.current === token) return;
     opened.current = token;
     // An unsubscribe link acts once: "done" in the address stops a refresh from repeating it.
     open({ data: { token, unsubscribe: !done } })
@@ -66,7 +68,7 @@ function EmailPreferencesPage() {
           void navigate({ search: (prev) => ({ ...prev, done: true }), replace: true });
       })
       .catch(() => setState({ status: "failed" }));
-  }, [token, done, open, navigate]);
+  }, [token, usable, done, open, navigate]);
   async function change(kind: EmailChoiceKey, on: boolean, undo = false) {
     if (!token) return;
     setSaving(true);

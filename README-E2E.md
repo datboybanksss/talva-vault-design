@@ -16,7 +16,7 @@ Nothing here signs in, and nothing is written to the database.
 
 ## Prepared but switched off
 
-These signed-in journeys are written but skipped: sign-in with the emailed code and landing in the right portal, the agency invitation wizard, the admin talent invitation (details, review email, send — no ID and no proof of talent is asked for), turning an agency quote into an invoice, and creating a trusted contact share link.
+These signed-in journeys are written but skipped: sign-in with the emailed code and landing in the right portal, the agency invitation wizard (the invitation is sent without any documents), the admin talent invitation (details, review email, send — no ID and no proof of talent is asked for), turning an agency quote into an invoice, and creating a trusted contact share link.
 
 **Why they're skipped:** every sign-in needs a two-factor code sent by email. Those emails can't be delivered until the notify.talvault.com sender domain is verified. There is deliberately no test-only way round two-factor sign-in. Once the domain is verified, the codes will be read from a dedicated test inbox and these tests can be switched on with `E2E_AUTH_ENABLED=true`.
 

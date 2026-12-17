@@ -869,7 +869,7 @@ export const GUIDES: TourGuide[] = [
         route: { to: "/admin/invitations" },
         selector: '[data-tour="admin-invite-actions"]',
         title: "Step 1 — start a new invitation",
-        body: 'Click "New invitation" in the top right, then answer "Who are you inviting?" with Agency. It opens a full form rather than a modal, because the invitation carries compliance requirements with it.',
+        body: 'Click "New invitation" in the top right, then answer "Who are you inviting?" with Agency. It opens a full form rather than a modal. Choose "Invite one" for a single agency, or "Upload a list" to invite several from a file.',
       },
       {
         key: "details",
@@ -883,8 +883,8 @@ export const GUIDES: TourGuide[] = [
         key: "business-type",
         route: { to: "/admin/invitations/new" },
         selector: '[data-tour="admin-invite-actions"]',
-        title: "Step 3 — Business type drives the paperwork",
-        body: 'Choose Business type * before anything else on the lower half of the form: the "Compliance documents" list underneath rebuilds itself to match, so a sole proprietor is asked for a different set than a registered company. Change it afterwards and you\'ll re-do that list.',
+        title: "Step 3 — Business type and contact number",
+        body: "Choose Business type * — Formal for a registered company, Informal for a sole proprietor — then add the registered contact number with its country code. No documents are asked for.",
         optional: true,
       },
       {
@@ -892,7 +892,7 @@ export const GUIDES: TourGuide[] = [
         route: { to: "/admin/invitations/new" },
         selector: '[data-tour="admin-invite-actions"]',
         title: "Step 4 — expiry, then send",
-        body: 'Set "Invitation expiry (days)" to 14 — long enough for a company to gather documents, short enough that a stale link doesn\'t sit live for a month. Save the draft, add the compliance documents, then click "Send invitation".',
+        body: 'Set "Invitation expiry (days)" to 14 — long enough for the agency to respond, short enough that a stale link doesn\'t sit live for a month. Save the draft, continue to review the email, then click "Send invitation".',
         optional: true,
       },
       {

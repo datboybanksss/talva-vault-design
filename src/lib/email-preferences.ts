@@ -36,3 +36,8 @@ export type LinkResult =
   | { status: "ok"; purpose: LinkPurposeType; preferences: EmailPreferencesType }
   | { status: "invalid" }
   | { status: "busy"; message: string };
+/** The shape of an emailed preferences link key. Anything else is not a link TalVault sent. */
+export const EmailPreferenceToken = z.string().min(20).max(100);
+export function looksLikePreferenceToken(token: string | undefined): token is string {
+  return EmailPreferenceToken.safeParse(token).success;
+}

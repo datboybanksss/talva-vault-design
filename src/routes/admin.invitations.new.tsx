@@ -1,4 +1,4 @@
-import { AGENCY_INVITE_SLOTS } from "@/lib/agency-invite-slots";
+import { AGENCY_INVITE_SLOTS, agencyInviteAsksForDocuments } from "@/lib/agency-invite-slots";
 import { useId } from "react";
 import {
   duplicateOnboardingName,
@@ -491,15 +491,16 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
           </h1>
           <div className="tvp-subtitle">
             Save your progress as a draft at any point and come back to it. Everything stays
-            editable until you finalise and send. The invited agency does not upload the compliance
-            documents — you do.
+            editable until you finalise and send.
+            {agencyInviteAsksForDocuments() &&
+              " The invited agency does not upload the compliance documents — you do."}
           </div>
         </div>
       </div>
 
       {step === "review" ? (
         <div className="tvp-card tvp-panel">
-          <InviteSteps current="review" />
+          <InviteSteps current="review" documents={agencyInviteAsksForDocuments()} />
           <InviteEmailReview
             kind="agency"
             merge={merge}
@@ -533,7 +534,7 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
         <>
           <div className="tvp-card tvp-panel">
             {typeSlot}
-            <InviteSteps current="details" />
+            <InviteSteps current="details" documents={agencyInviteAsksForDocuments()} />
             <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
               <div className="tvp-form-group">
                 <label htmlFor={`${a11yId}-field-0`}>Agency name *</label>
@@ -650,14 +651,18 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
             )}
           </div>
 
-          {/* Compliance documents */}
+          {/* Contact number, plus documents only when AGENCY_INVITE_SLOTS asks for any */}
           {businessType && (
             <div className="tvp-card tvp-panel" style={{ marginTop: 16 }}>
-              <h2 className="tvp-h2">Compliance documents ({businessType})</h2>
-              <p className="tvp-muted" style={{ fontSize: 13, marginBottom: 14 }}>
-                Upload one file per required slot. All are mandatory before the invitation can be
-                sent. Documents are stored privately and are visible only to administrators.
-              </p>
+              <h2 className="tvp-h2">
+                {slotList.length > 0 ? `Compliance documents (${businessType})` : "Contact number"}
+              </h2>
+              {slotList.length > 0 && (
+                <p className="tvp-muted" style={{ fontSize: 13, marginBottom: 14 }}>
+                  Upload one file per required slot. All are mandatory before the invitation can be
+                  sent. Documents are stored privately and are visible only to administrators.
+                </p>
+              )}
 
               <div style={{ display: "grid", gap: 10 }}>
                 {slotList.map((slot) => {
@@ -769,7 +774,8 @@ function AgencyInviteForm({ typeSlot }: { typeSlot: ReactNode }) {
               {staleDocs.length > 0 && (
                 <div style={{ marginTop: 12 }}>
                   <div className="tvp-muted" style={{ fontSize: 12, marginBottom: 6 }}>
-                    No longer required for this business type — you can remove these.
+                    No longer required. These files were uploaded earlier and stay with this
+                    invitation unless you remove them.
                   </div>
                   <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
                     {staleDocs.map((u) => (

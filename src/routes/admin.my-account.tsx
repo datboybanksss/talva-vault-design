@@ -118,7 +118,7 @@ function ProfileCard({ me }: { me: Awaited<ReturnType<typeof whoami>> }) {
         }}
         style={{ marginTop: 8 }}
       >
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <div className="tvp-name-row">
           <div className="tv-auth-field" style={{ marginTop: 0 }}>
             <label htmlFor="first_name">First name</label>
             <input

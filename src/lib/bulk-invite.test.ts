@@ -7,6 +7,7 @@ import {
   bulkFileProblem,
   bulkInviteAllowed,
   bulkLimitProblem,
+  bulkNeedsDocuments,
   bulkPreviewCsv,
   bulkResultLabel,
   bulkTemplateCsv,
@@ -16,6 +17,7 @@ import {
   type BulkFacts,
   type BulkRow,
 } from "./bulk-invite";
+import type { AgencyInviteSlots } from "./agency-invite-slots";
 
 const row = (n: number, extra: Partial<BulkRow> = {}): BulkRow => ({
   row_no: n,
@@ -179,16 +181,32 @@ describe("bulk invite: who may upload what", () => {
   });
 });
 
-describe("bulk invite: Send all ready", () => {
-  it("sends only drafts whose documents are complete and lists what the others still need", () => {
-    const { ready, waiting } = splitReadyDrafts([
-      { id: "a", business_type: "formal", slots: ["cipc", "proof_of_address"] },
-      { id: "b", business_type: "formal", slots: ["cipc"] },
-      { id: "c", business_type: "informal", slots: ["proof_of_address"] },
-      { id: "d", business_type: "informal", slots: [] },
-      // An identity document uploaded earlier never makes a draft complete.
-      { id: "e", business_type: "formal", slots: ["director_id", "sa_id"] },
-    ]);
+describe("bulk invite: agency documents", () => {
+  const drafts = [
+    { id: "a", business_type: "formal", slots: ["cipc", "proof_of_address"] },
+    { id: "b", business_type: "formal", slots: ["cipc"] },
+    { id: "c", business_type: "informal", slots: ["proof_of_address"] },
+    { id: "d", business_type: "informal", slots: [] },
+    // An identity document uploaded earlier never makes a draft complete.
+    { id: "e", business_type: "formal", slots: ["director_id", "sa_id"] },
+  ];
+  it("no documents are needed, so every Ready agency row is invited on confirm", () => {
+    expect(bulkNeedsDocuments("formal")).toBe(false);
+    expect(bulkNeedsDocuments("informal")).toBe(false);
+    const { ready, waiting } = splitReadyDrafts(drafts);
+    expect(ready.map((d) => d.id)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(waiting).toEqual([]);
+  });
+  it("if documents are switched back on, Send all ready sends only complete drafts and lists what the others need", () => {
+    const again: AgencyInviteSlots = {
+      formal: [
+        { key: "cipc", label: "CIPC registration document" },
+        { key: "proof_of_address", label: "Proof of business address" },
+      ],
+      informal: [{ key: "proof_of_address", label: "Proof of residential address" }],
+    };
+    expect(bulkNeedsDocuments("formal", again)).toBe(true);
+    const { ready, waiting } = splitReadyDrafts(drafts, again);
     expect(ready.map((d) => d.id)).toEqual(["a", "c"]);
     expect(waiting.map((d) => [d.id, d.missing])).toEqual([
       ["b", ["Proof of business address"]],

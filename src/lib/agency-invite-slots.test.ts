@@ -1,34 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { AGENCY_INVITE_SLOTS, missingAgencyInviteSlots } from "./agency-invite-slots";
+import {
+  AGENCY_INVITE_SLOTS,
+  agencyInviteAsksForDocuments,
+  missingAgencyInviteSlots,
+  type AgencyInviteSlots,
+} from "./agency-invite-slots";
 
 describe("agency invitation documents", () => {
-  it("asks for no ID document", () => {
-    const keys = Object.values(AGENCY_INVITE_SLOTS).flatMap((slots) => slots.map((s) => s.key));
-    expect(keys).not.toContain("director_id");
-    expect(keys).not.toContain("sa_id");
-    expect(AGENCY_INVITE_SLOTS.formal.map((s) => s.label)).toEqual([
-      "CIPC registration document",
-      "Proof of business address",
-    ]);
-    expect(AGENCY_INVITE_SLOTS.informal.map((s) => s.label)).toEqual([
-      "Proof of residential address",
-    ]);
+  it("asks for no document at all, for Formal and Informal", () => {
+    expect(AGENCY_INVITE_SLOTS).toEqual({ formal: [], informal: [] });
+    expect(agencyInviteAsksForDocuments()).toBe(false);
   });
-  it("lets a formal invitation be sent with only CIPC and proof of address", () => {
-    expect(missingAgencyInviteSlots("formal", ["cipc", "proof_of_address"])).toEqual([]);
+  it("lets a formal and an informal invitation be sent with nothing uploaded", () => {
+    expect(missingAgencyInviteSlots("formal", [])).toEqual([]);
+    expect(missingAgencyInviteSlots("informal", [])).toEqual([]);
   });
-  it("lets an informal invitation be sent with only proof of address", () => {
-    expect(missingAgencyInviteSlots("informal", ["proof_of_address"])).toEqual([]);
+  it("files uploaded earlier never block sending", () => {
+    expect(missingAgencyInviteSlots("formal", ["cipc", "director_id"])).toEqual([]);
+    expect(missingAgencyInviteSlots("informal", ["sa_id", "proof_of_address"])).toEqual([]);
   });
-  it("still blocks sending when a remaining document is missing", () => {
-    expect(missingAgencyInviteSlots("formal", ["proof_of_address"])).toEqual([
-      "CIPC registration document",
-    ]);
-    expect(missingAgencyInviteSlots("formal", ["cipc", "director_id"])).toEqual([
-      "Proof of business address",
-    ]);
-    expect(missingAgencyInviteSlots("informal", ["sa_id"])).toEqual([
-      "Proof of residential address",
-    ]);
+  it("if documents are switched back on, a missing one blocks sending again", () => {
+    const again: AgencyInviteSlots = {
+      formal: [{ key: "cipc", label: "CIPC registration document" }],
+      informal: [],
+    };
+    expect(agencyInviteAsksForDocuments(again)).toBe(true);
+    expect(missingAgencyInviteSlots("formal", [], again)).toEqual(["CIPC registration document"]);
+    expect(missingAgencyInviteSlots("formal", ["cipc"], again)).toEqual([]);
+    expect(missingAgencyInviteSlots("informal", [], again)).toEqual([]);
   });
 });

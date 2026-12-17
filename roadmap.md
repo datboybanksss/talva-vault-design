@@ -228,5 +228,17 @@ Still open (waits on the product owner / email setup):
 - [ ] Open decision: may an agency see which rows became connection requests? (kept neutral, Agency T&C §6.3)
 - [ ] Open decision: Reports filter is named "How invited" because "Invitation source" already exists (who invited)
 
-## C. No agency documents (announced 17 Dec, details not yet received)
-- [ ] Wait for the request; the agency drafts step already follows AGENCY_INVITE_SLOTS
+## C. No documents for agency onboarding (17 Dec)
+- [x] AGENCY_INVITE_SLOTS empty for Formal and Informal (structure kept); no document step on the New agency invitation; finalize sends without a document check
+- [x] Bulk agency upload: every Ready row is invited on confirm; drafts / Send all ready only appear if documents are switched back on
+- [x] Wording, tours, helper text, e2e/README-E2E, unit tests
+- [x] Phone overflow on Agency My account fixed
+- [ ] "No longer required" panel for earlier files not seen on screen: no draft holds files today
+
+## D. Full test pass of everything agreed (17 Dec)
+- [x] On-screen pass as Owner at 1280/390, light and dark; 563 tests
+- [x] Fixed on the way: row menus now close before their dialog opens; a malformed email-preferences link shows "not valid"
+- [ ] Waits on Lara: PUBLIC_SITE_URL is not among the project secrets, so no invitation can be sent from the preview; confirm one send on the published site
+- [ ] Waits on Lara: keep or remove "To have more, move to Plus. Plus is available soon." in share/storage/AI limit messages (approved 29 Nov, conflicts with "no upsells")
+- [ ] Waits on a Test talent sign-in: Talent portal screens (Quotes & invoices, Email preferences card, plan limits)
+- [ ] Reports queries can run out of time (8 s) when tabs are opened in quick succession; Retry recovers

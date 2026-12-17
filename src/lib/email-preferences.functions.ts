@@ -1,7 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { EmailChoice, EmailPreferences, type LinkResult } from "./email-preferences";
+import {
+  EmailChoice,
+  EmailPreferences,
+  EmailPreferenceToken as Token,
+  type LinkResult,
+} from "./email-preferences";
 import { databaseError } from "./security-errors";
 
 /** The signed-in person's own email choices. */
@@ -27,7 +32,6 @@ export const setEmailPreference = createServerFn({ method: "POST" })
     return EmailPreferences.parse(result.data);
   });
 
-const Token = z.string().min(20).max(100);
 async function guard(token: string): Promise<{ status: "busy"; message: string } | null> {
   const { guardPublicToken, throttleMessage } = await import("@/lib/rate-limit.server");
   const verdict = await guardPublicToken({

@@ -3,7 +3,7 @@
  * and the tests share these columns, limits, row results and download files.
  */
 import { AGENCY_INVITE_SLOTS, missingAgencyInviteSlots } from "./agency-invite-slots";
-import type { AgencyBusinessType } from "./agency-invite-slots";
+import type { AgencyBusinessType, AgencyInviteSlots } from "./agency-invite-slots";
 import { isValidEmail } from "./email-validation";
 import { decideInviteEmailConflict, type InviteFlow } from "./invite-email-check";
 import { parseCsv } from "./launch-sheet";
@@ -208,8 +208,11 @@ export function bulkPhone(raw: string): string {
   return isValidPhone(full) ? full : "";
 }
 /** The documents a draft of this business type still needs before it can be sent. */
-export function bulkNeedsDocuments(type: AgencyBusinessType): boolean {
-  return AGENCY_INVITE_SLOTS[type].length > 0;
+export function bulkNeedsDocuments(
+  type: AgencyBusinessType,
+  slots: AgencyInviteSlots = AGENCY_INVITE_SLOTS,
+): boolean {
+  return slots[type].length > 0;
 }
 
 /** One result per row. The same function runs for the preview and again before anything is created. */
@@ -286,12 +289,13 @@ export function bulkOutcomeCounts(items: Array<{ outcome: string }>) {
 /** "Send all ready": only drafts whose documents are complete are sent; the rest are listed with what is missing. */
 export function splitReadyDrafts<T extends { business_type: string | null; slots: string[] }>(
   drafts: T[],
+  slots: AgencyInviteSlots = AGENCY_INVITE_SLOTS,
 ): { ready: T[]; waiting: Array<T & { missing: string[] }> } {
   const ready: T[] = [];
   const waiting: Array<T & { missing: string[] }> = [];
   for (const d of drafts) {
     const type = bulkBusinessType(d.business_type ?? "");
-    const missing = type ? missingAgencyInviteSlots(type, d.slots) : ["Business type"];
+    const missing = type ? missingAgencyInviteSlots(type, d.slots, slots) : ["Business type"];
     if (missing.length) waiting.push({ ...d, missing });
     else ready.push(d);
   }

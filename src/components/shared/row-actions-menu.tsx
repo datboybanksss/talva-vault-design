@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MoreVertical } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -66,10 +67,13 @@ export function RowActionsMenu({
     (a): a is RowAction =>
       Boolean(a) && !(a as RowAction).hidden && !(readOnly && isWriteLabel((a as RowAction).label)),
   );
+  // The menu closes before its action runs: left open, it sits over the dialog the action opens
+  // and takes every click meant for that dialog.
+  const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -104,7 +108,9 @@ export function RowActionsMenu({
                 onSelect={(e) => {
                   if (a.to) return;
                   e.preventDefault();
-                  a.onSelect?.();
+                  setOpen(false);
+                  // After the menu has let go of focus, so a dialog the action opens keeps it.
+                  window.setTimeout(() => a.onSelect?.(), 0);
                 }}
                 asChild={Boolean(a.to && !a.disabled && !a.disabledReason)}
               >

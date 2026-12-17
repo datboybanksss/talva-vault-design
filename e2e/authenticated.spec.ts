@@ -28,6 +28,8 @@ test.describe("Signed-in journeys", () => {
   });
 
   test("Agency invite acceptance wizard", async () => {
+    // No document is asked for: the admin form sends with the agency details, business type
+    // and contact number only (no ID, CIPC or proof of address).
     // Admin creates an agency invitation for a disposable inbox address, the
     // link is opened, all four steps complete (including Terms acceptance),
     // then the invitation is revoked/cleaned up.

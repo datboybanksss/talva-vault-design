@@ -37,6 +37,7 @@ import {
   sendReadyBulkAgencyDrafts,
 } from "@/lib/bulk-invite.functions";
 import { downloadCsv } from "@/lib/billing-reports";
+import { agencyInviteAsksForDocuments } from "@/lib/agency-invite-slots";
 import { fmtDate } from "@/lib/display-dates";
 import { friendlyError } from "@/lib/friendly-error";
 
@@ -163,6 +164,8 @@ export function BulkInvitePanel({
   const [problem, setProblem] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const noun = kind === "agency" ? "agency" : "talent";
+  // Agency rows become drafts only while AGENCY_INVITE_SLOTS asks for documents.
+  const drafts = kind === "agency" && agencyInviteAsksForDocuments();
   const scope = { portal, kind };
 
   const recent = useQuery({
@@ -214,9 +217,8 @@ export function BulkInvitePanel({
       const total = checked ? bulkCreateCount(checked) : 0;
       onBatch(id);
       try {
-        // Agency drafts wait for their documents; everything else is sent now.
-        if (kind === "talent") await sendAll(id, total);
-        else await qc.invalidateQueries();
+        // Everything that needs no documents is sent now; a draft that does waits for them.
+        await sendAll(id, total);
       } catch (e) {
         setProgress(null);
         toast.error(friendlyError(e, "Sending stopped. You can continue from the results."));
@@ -352,18 +354,19 @@ export function BulkInvitePanel({
               disabled={willCreate === 0 || createM.isPending}
               onClick={async () => {
                 const ok = await confirm({
-                  title:
-                    kind === "agency"
-                      ? `Create ${plural(willCreate, "agency draft")}?`
-                      : `Send ${plural(willCreate, "invitation")}?`,
+                  title: drafts
+                    ? `Create ${plural(willCreate, "agency draft")}?`
+                    : `Send ${plural(willCreate, "invitation")}?`,
                   body: (
                     <>
                       <p>
-                        {kind === "agency"
+                        {drafts
                           ? "Each agency is saved as a draft invitation. A draft is sent once its documents are uploaded."
-                          : portal === "agency"
-                            ? "If a person is on TalVault they'll receive a request to connect; otherwise they'll receive an invitation."
-                            : "Each person receives the same invitation email as a single invite."}
+                          : kind === "agency"
+                            ? "Each agency receives the same invitation email as a single invite. No documents are asked for."
+                            : portal === "agency"
+                              ? "If a person is on TalVault they'll receive a request to connect; otherwise they'll receive an invitation."
+                              : "Each person receives the same invitation email as a single invite."}
                       </p>
                       <p>
                         {plural(willCreate, "row")} will be created
@@ -371,7 +374,7 @@ export function BulkInvitePanel({
                       </p>
                     </>
                   ),
-                  confirmLabel: kind === "agency" ? "Create drafts" : "Send invitations",
+                  confirmLabel: drafts ? "Create drafts" : "Send invitations",
                 });
                 if (ok) createM.mutate();
               }}
@@ -379,7 +382,7 @@ export function BulkInvitePanel({
               <Send className="h-4 w-4" aria-hidden />
               {createM.isPending
                 ? "Creating…"
-                : kind === "agency"
+                : drafts
                   ? `Create ${plural(willCreate, "draft")}`
                   : `Send ${plural(willCreate, "invitation")}`}
             </button>
@@ -517,7 +520,9 @@ function BatchResults({
         <section aria-label="Agency drafts" className="tvp-bulk-section">
           <h3 className="tvp-h3">Agency drafts</h3>
           <p className="tvp-muted tvp-bulk-lead">
-            A draft is sent once its documents are uploaded. Open a draft to add them.
+            {waiting.length > 0
+              ? "A draft is sent once its documents are uploaded. Open a draft to add them."
+              : "These drafts have not been sent yet."}
           </p>
           <div className="tvp-bulk-actions">
             <button

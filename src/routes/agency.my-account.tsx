@@ -140,7 +140,7 @@ function ProfileCard({ me }: { me: AgencyIdentity }) {
           save.mutate();
         }}
       >
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="tvp-name-row">
           <div className="tv-auth-field">
             <label htmlFor="first_name">First name</label>
             <input

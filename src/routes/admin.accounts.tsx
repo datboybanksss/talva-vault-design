@@ -652,7 +652,7 @@ function AccountsPage() {
                               icon: Trash2,
                               destructive: true,
                               title: isDraftInvite
-                                ? "Removes compliance documents and the agency shell"
+                                ? "Removes the draft and the agency shell"
                                 : "Removes the shell agency if it has no members",
                               onSelect: () =>
                                 setPendingDelete({
@@ -767,9 +767,9 @@ function AccountsPage() {
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.5 }}>
               This permanently removes the invitation to <strong>{pendingDelete.agencyName}</strong>{" "}
-              (<span className="tvp-muted">{pendingDelete.email}</span>), deletes any uploaded
-              compliance documents, and — if the agency shell has no members yet — removes the
-              agency record too. This cannot be undone.
+              (<span className="tvp-muted">{pendingDelete.email}</span>), deletes any files uploaded
+              earlier, and — if the agency shell has no members yet — removes the agency record too.
+              This cannot be undone.
             </p>
             <p className="tvp-muted" style={{ fontSize: 12, marginTop: 8 }}>
               Prefer <strong>Revoke</strong> if you need to keep an audit trail of a cancelled

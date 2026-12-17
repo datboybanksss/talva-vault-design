@@ -10,7 +10,7 @@ const OPTIONS: Array<{
   {
     value: "agency",
     label: "Agency",
-    hint: "A talent management agency, with its compliance documents.",
+    hint: "A talent management agency, formal or informal.",
     icon: Building2,
   },
   {
