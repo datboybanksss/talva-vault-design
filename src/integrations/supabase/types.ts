@@ -3415,6 +3415,365 @@ export type Database = {
         }
         Relationships: []
       }
+      talent_billing_counters: {
+        Row: {
+          kind: string
+          next_value: number
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          next_value?: number
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          kind?: string
+          next_value?: number
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_billing_counters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      talent_billing_doc_lines: {
+        Row: {
+          created_at: string
+          description: string
+          doc_id: string
+          id: string
+          quantity: number
+          sort_order: number
+          unit_price_cents: number
+          updated_at: string
+          vat_rate_bp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          doc_id: string
+          id?: string
+          quantity?: number
+          sort_order?: number
+          unit_price_cents?: number
+          updated_at?: string
+          vat_rate_bp?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          doc_id?: string
+          id?: string
+          quantity?: number
+          sort_order?: number
+          unit_price_cents?: number
+          updated_at?: string
+          vat_rate_bp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_billing_doc_lines_doc_id_fkey"
+            columns: ["doc_id"]
+            isOneToOne: false
+            referencedRelation: "talent_billing_docs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      talent_billing_docs: {
+        Row: {
+          acceptance_window_days: number | null
+          accepted_at: string | null
+          allow_partial_payment: boolean
+          client_id: string | null
+          client_name: string | null
+          client_snapshot: Json | null
+          client_snapshot_at: string | null
+          converted_from_quote_id: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          due_date: string | null
+          id: string
+          is_vat_invoice: boolean
+          issued_at: string
+          kind: Database["public"]["Enums"]["doc_kind"]
+          last_sent_to: string[] | null
+          notes: string | null
+          number: string
+          paid_at: string | null
+          payment_terms_days: number | null
+          recipient_address: string | null
+          recipient_contact_person: string | null
+          recipient_email: string | null
+          recipient_emails: string[]
+          recipient_vat_number: string | null
+          sent_at: string | null
+          status: Database["public"]["Enums"]["doc_status"]
+          subtotal_cents: number
+          total_cents: number
+          updated_at: string
+          user_id: string
+          vat_cents: number
+          vat_rate_bp: number
+        }
+        ComputedFields: never
+        Insert: {
+          acceptance_window_days?: number | null
+          accepted_at?: string | null
+          allow_partial_payment?: boolean
+          client_id?: string | null
+          client_name?: string | null
+          client_snapshot?: Json | null
+          client_snapshot_at?: string | null
+          converted_from_quote_id?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          is_vat_invoice?: boolean
+          issued_at?: string
+          kind: Database["public"]["Enums"]["doc_kind"]
+          last_sent_to?: string[] | null
+          notes?: string | null
+          number: string
+          paid_at?: string | null
+          payment_terms_days?: number | null
+          recipient_address?: string | null
+          recipient_contact_person?: string | null
+          recipient_email?: string | null
+          recipient_emails?: string[]
+          recipient_vat_number?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["doc_status"]
+          subtotal_cents?: number
+          total_cents?: number
+          updated_at?: string
+          user_id: string
+          vat_cents?: number
+          vat_rate_bp?: number
+        }
+        Update: {
+          acceptance_window_days?: number | null
+          accepted_at?: string | null
+          allow_partial_payment?: boolean
+          client_id?: string | null
+          client_name?: string | null
+          client_snapshot?: Json | null
+          client_snapshot_at?: string | null
+          converted_from_quote_id?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          is_vat_invoice?: boolean
+          issued_at?: string
+          kind?: Database["public"]["Enums"]["doc_kind"]
+          last_sent_to?: string[] | null
+          notes?: string | null
+          number?: string
+          paid_at?: string | null
+          payment_terms_days?: number | null
+          recipient_address?: string | null
+          recipient_contact_person?: string | null
+          recipient_email?: string | null
+          recipient_emails?: string[]
+          recipient_vat_number?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["doc_status"]
+          subtotal_cents?: number
+          total_cents?: number
+          updated_at?: string
+          user_id?: string
+          vat_cents?: number
+          vat_rate_bp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_billing_docs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "talent_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "talent_billing_docs_converted_from_quote_id_fkey"
+            columns: ["converted_from_quote_id"]
+            isOneToOne: false
+            referencedRelation: "talent_billing_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "talent_billing_docs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      talent_billing_settings: {
+        Row: {
+          accent_color: string | null
+          bank_account_holder: string | null
+          bank_account_number: string | null
+          bank_branch_code: string | null
+          bank_name: string | null
+          created_at: string
+          default_invoice_payment_days: number
+          default_quote_acceptance_days: number
+          default_vat_rate_bp: number
+          is_vat_registered: boolean
+          logo_path: string | null
+          payment_instructions: string | null
+          updated_at: string
+          user_id: string
+          vat_number: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accent_color?: string | null
+          bank_account_holder?: string | null
+          bank_account_number?: string | null
+          bank_branch_code?: string | null
+          bank_name?: string | null
+          created_at?: string
+          default_invoice_payment_days?: number
+          default_quote_acceptance_days?: number
+          default_vat_rate_bp?: number
+          is_vat_registered?: boolean
+          logo_path?: string | null
+          payment_instructions?: string | null
+          updated_at?: string
+          user_id: string
+          vat_number?: string | null
+        }
+        Update: {
+          accent_color?: string | null
+          bank_account_holder?: string | null
+          bank_account_number?: string | null
+          bank_branch_code?: string | null
+          bank_name?: string | null
+          created_at?: string
+          default_invoice_payment_days?: number
+          default_quote_acceptance_days?: number
+          default_vat_rate_bp?: number
+          is_vat_registered?: boolean
+          logo_path?: string | null
+          payment_instructions?: string | null
+          updated_at?: string
+          user_id?: string
+          vat_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_billing_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      talent_clients: {
+        Row: {
+          address: string | null
+          address_suburb: string | null
+          archived_at: string | null
+          city: string | null
+          client_type: string | null
+          company_registration_number: string | null
+          contact_person: string | null
+          contact_title: string | null
+          country: string | null
+          created_at: string
+          emails: string[]
+          id: string
+          name: string
+          notes: string | null
+          payment_terms_days: number | null
+          phone: string | null
+          postal_code: string | null
+          province: string | null
+          trading_name: string | null
+          updated_at: string
+          user_id: string
+          vat_number: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          address_suburb?: string | null
+          archived_at?: string | null
+          city?: string | null
+          client_type?: string | null
+          company_registration_number?: string | null
+          contact_person?: string | null
+          contact_title?: string | null
+          country?: string | null
+          created_at?: string
+          emails?: string[]
+          id?: string
+          name: string
+          notes?: string | null
+          payment_terms_days?: number | null
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          trading_name?: string | null
+          updated_at?: string
+          user_id: string
+          vat_number?: string | null
+        }
+        Update: {
+          address?: string | null
+          address_suburb?: string | null
+          archived_at?: string | null
+          city?: string | null
+          client_type?: string | null
+          company_registration_number?: string | null
+          contact_person?: string | null
+          contact_title?: string | null
+          country?: string | null
+          created_at?: string
+          emails?: string[]
+          id?: string
+          name?: string
+          notes?: string | null
+          payment_terms_days?: number | null
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          trading_name?: string | null
+          updated_at?: string
+          user_id?: string
+          vat_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_clients_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       talent_invitation_documents: {
         Row: {
           created_at: string
@@ -3604,6 +3963,61 @@ export type Database = {
             columns: ["link_id"]
             isOneToOne: false
             referencedRelation: "agency_talent_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      talent_invoice_payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          doc_id: string
+          id: string
+          method: string | null
+          notes: string | null
+          paid_on: string
+          reference: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          doc_id: string
+          id?: string
+          method?: string | null
+          notes?: string | null
+          paid_on?: string
+          reference?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          doc_id?: string
+          id?: string
+          method?: string | null
+          notes?: string | null
+          paid_on?: string
+          reference?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_invoice_payments_doc_id_fkey"
+            columns: ["doc_id"]
+            isOneToOne: false
+            referencedRelation: "talent_billing_docs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "talent_invoice_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4685,6 +5099,7 @@ export type Database = {
         Returns: number
       }
       my_account_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_billing_plan: { Args: Record<PropertyKey, never>; Returns: Json }
       my_link_requests: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4727,6 +5142,22 @@ export type Database = {
       plan_allowances_schedule: {
         Args: { _allowances: Json; _effective_from: string; _note?: string }
         Returns: string
+      }
+      plan_billing_rows: {
+        Args: { _as_of?: string; _only?: string }
+        Returns: {
+          at_limit: string[]
+          branding: boolean
+          cycle_end: string
+          cycle_start: string
+          invoices_limit: number
+          invoices_used: number
+          near: string[]
+          plan: string
+          quotes_limit: number
+          quotes_used: number
+          user_id: string
+        }[]
       }
       plan_check: { Args: { _action: string; _bytes?: number }; Returns: Json }
       plan_leaving_rows: {
@@ -5014,6 +5445,13 @@ export type Database = {
         Returns: number
       }
       talent_account_writable: { Args: { _user_id: string }; Returns: boolean }
+      talent_billing_access: { Args: { _user: string }; Returns: boolean }
+      talent_billing_branding: { Args: { _user: string }; Returns: boolean }
+      talent_billing_limit_text: {
+        Args: { _cycle_end: string; _kind: string; _limit: number }
+        Returns: string
+      }
+      talent_billing_send_check: { Args: { _doc: string }; Returns: Json }
       talent_can_read_shared_doc: {
         Args: { _link_id: string; _originator: string; _years: number }
         Returns: boolean
@@ -5024,6 +5462,10 @@ export type Database = {
         Returns: boolean
       }
       talent_link_read_until: { Args: { _link_id: string }; Returns: string }
+      talent_mint_billing_doc_number: {
+        Args: { _kind: string }
+        Returns: string
+      }
       talent_post_end_access_years: {
         Args: Record<PropertyKey, never>
         Returns: number

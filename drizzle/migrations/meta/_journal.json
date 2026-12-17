@@ -379,6 +379,13 @@
       "when": 1797502249997,
       "tag": "0053_email_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797528711324,
+      "tag": "0054_talent_quotes_invoices",
+      "breakpoints": true
     }
   ]
 }
