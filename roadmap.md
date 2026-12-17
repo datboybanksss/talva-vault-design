@@ -188,3 +188,17 @@ Still open (waits on the product owner / email setup):
 - [x] Stage 3: every tab at 1280/390 light/dark, drill-panel counts, Launch admin from Settings, target chip set and removed, tests/type-check/lint/build
 - [x] Remove the ID-document requirement from agency onboarding (one shared slot list for screen and server, tests); already-uploaded files kept
 - [ ] Not checked on screen: the agency invitation document list (no draft invitation exists to open), each of the nine email previews, plan allowance enforcement as a signed-in Free/Linked/Plus test talent, full PDF print order
+
+## Email opt-out (17 Dec)
+- [x] Fixed footer on every welcome, reminder, marketing and administrator-written email (HTML and plain text), link fields filled per recipient; invitation and sign-in code emails say they are always sent
+- [x] Email preferences card in Talent and Agency My account (two switches, saved at once, last changed)
+- [x] Public /email-preferences page: one-click unsubscribe, undo, manage all, expired/invalid message
+- [x] Database: consent record, link keys, get/set functions (migration 0053_email_preferences); People columns and filters, in downloads
+- [x] Tests; on-screen checks of the email previews, public page, Agency card and People (1280/390, light/dark)
+- [ ] Not checked on screen: the card inside the Talent portal and a switch change saved from a portal card (signing in as a Test talent or Test staff member needs approval that was not available)
+- [ ] Password-reset email is sent by the sign-in service's own template, so the "always sent" line is not on it yet
+- [ ] Seen while checking, not changed: Agency My account scrolls sideways on a phone (First name / Last name row in the Profile card)
+- [ ] Waits on email sending: the sender must fill the footer links per recipient with emailPreferenceLinks + fillEmailLinks
+
+## Quotes & invoices for independent talent (queued 17 Dec)
+- [ ] Waits on the request details: the request text has not reached this conversation
