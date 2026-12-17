@@ -16,7 +16,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EmailPreferencesRouteImport } from './routes/email-preferences'
 import { Route as Enroll2faRouteImport } from './routes/enroll-2fa'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as QiDesignPreviewRouteImport } from './routes/qi-design-preview'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TalentRouteImport } from './routes/talent'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -114,11 +113,6 @@ const Enroll2faRoute = Enroll2faRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QiDesignPreviewRoute = QiDesignPreviewRouteImport.update({
-  id: '/qi-design-preview',
-  path: '/qi-design-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -453,7 +447,6 @@ export interface FileRoutesByFullPath {
   '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/qi-design-preview': typeof QiDesignPreviewRoute
   '/reset-password': typeof ResetPasswordRoute
   '/talent': typeof TalentRouteWithChildren
   '/admin/accounts': typeof AdminAccountsRoute
@@ -524,7 +517,6 @@ export interface FileRoutesByTo {
   '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/qi-design-preview': typeof QiDesignPreviewRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/administrators': typeof AdminAdministratorsRouteWithChildren
@@ -594,7 +586,6 @@ export interface FileRoutesById {
   '/email-preferences': typeof EmailPreferencesRoute
   '/enroll-2fa': typeof Enroll2faRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/qi-design-preview': typeof QiDesignPreviewRoute
   '/reset-password': typeof ResetPasswordRoute
   '/talent': typeof TalentRouteWithChildren
   '/admin/accounts': typeof AdminAccountsRoute
@@ -669,7 +660,6 @@ export interface FileRouteTypes {
     | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
-    | '/qi-design-preview'
     | '/reset-password'
     | '/talent'
     | '/admin/accounts'
@@ -740,7 +730,6 @@ export interface FileRouteTypes {
     | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
-    | '/qi-design-preview'
     | '/reset-password'
     | '/admin/accounts'
     | '/admin/administrators'
@@ -809,7 +798,6 @@ export interface FileRouteTypes {
     | '/email-preferences'
     | '/enroll-2fa'
     | '/forgot-password'
-    | '/qi-design-preview'
     | '/reset-password'
     | '/talent'
     | '/admin/accounts'
@@ -883,7 +871,6 @@ export interface RootRouteChildren {
   EmailPreferencesRoute: typeof EmailPreferencesRoute
   Enroll2faRoute: typeof Enroll2faRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
-  QiDesignPreviewRoute: typeof QiDesignPreviewRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TalentRoute: typeof TalentRouteWithChildren
   InviteTokenRoute: typeof InviteTokenRoute
@@ -948,13 +935,6 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qi-design-preview': {
-      id: '/qi-design-preview'
-      path: '/qi-design-preview'
-      fullPath: '/qi-design-preview'
-      preLoaderRoute: typeof QiDesignPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1583,7 +1563,6 @@ const rootRouteChildren: RootRouteChildren = {
   EmailPreferencesRoute: EmailPreferencesRoute,
   Enroll2faRoute: Enroll2faRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
-  QiDesignPreviewRoute: QiDesignPreviewRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TalentRoute: TalentRouteWithChildren,
   InviteTokenRoute: InviteTokenRoute,

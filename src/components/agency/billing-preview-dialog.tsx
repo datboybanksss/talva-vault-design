@@ -19,6 +19,7 @@ export function BillingPreviewDialog({
   markingSent,
   sendFrom,
   recipients,
+  notice,
 }: {
   open: boolean;
   onClose: () => void;
@@ -35,6 +36,8 @@ export function BillingPreviewDialog({
   markingSent?: boolean;
   sendFrom?: string | null;
   recipients?: string[];
+  /** Why the last send was refused, shown in the dialog where the Send buttons are. */
+  notice?: string | null;
 }) {
   if (!open) return null;
   return (
@@ -62,6 +65,7 @@ export function BillingPreviewDialog({
             className="billing-preview-toolbar"
             style={{
               display: "flex",
+              flexWrap: "wrap",
               justifyContent: "space-between",
               alignItems: "center",
               gap: 8,
@@ -82,7 +86,15 @@ export function BillingPreviewDialog({
                   ? "tax invoice"
                   : "invoice"}
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "flex-end",
+                gap: 8,
+                alignItems: "center",
+              }}
+            >
               <button className="tvp-secondary" onClick={() => window.print()}>
                 <Printer className="h-4 w-4" />
                 Print / Save PDF
@@ -144,13 +156,35 @@ export function BillingPreviewDialog({
               </div>
             </div>
           )}
-          <div style={{ padding: 20, background: "#f2f1ed" }}>
+          {notice && (
+            <div
+              className="billing-preview-toolbar billing-preview-notice"
+              role="status"
+              style={{
+                padding: "10px 16px",
+                borderBottom: "1px solid #eee",
+                fontSize: 13,
+                lineHeight: 1.45,
+                color: "#111",
+                background: "#fbf6ec",
+              }}
+            >
+              {notice}
+            </div>
+          )}
+          <div className="billing-preview-body" style={{ padding: 20, background: "#f2f1ed" }}>
             <div style={{ background: "#fff", boxShadow: "0 2px 12px rgba(0,0,0,0.08)" }}>
               <BillingDocument doc={doc} lines={lines} agency={agency} />
             </div>
           </div>
         </div>
         <style>{`
+        @media (max-width: 640px) {
+          .billing-preview-overlay { padding: 8px !important; }
+          .billing-preview-body { padding: 8px !important; overflow-x: auto; }
+          .billing-preview-body > div { min-width: 600px; }
+          .billing-preview-body .billing-doc { padding: 20px 16px !important; }
+        }
         @media print {
           body * { visibility: hidden !important; }
           .billing-preview-overlay, .billing-preview-overlay * { visibility: visible !important; }

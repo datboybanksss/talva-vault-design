@@ -81,7 +81,9 @@ describe("plan settings and reports", () => {
   it("reads records from before the quotes and invoices allowance, and the new values", () => {
     const now = { ...base, quotes_sent: 2, invoices_sent: 2, billing_branding: false };
     const plus = { ...base, quotes_sent: null, invoices_sent: null, billing_branding: true };
-    expect(PlanAllowances.safeParse({ cycle_days: 30, free: base, linked: base, plus: base }).success).toBe(true);
+    expect(
+      PlanAllowances.safeParse({ cycle_days: 30, free: base, linked: base, plus: base }).success,
+    ).toBe(true);
     const parsed = PlanAllowances.parse({ cycle_days: 30, free: now, linked: now, plus });
     expect(parsed.free.invoices_sent).toBe(2);
     expect(parsed.plus.quotes_sent).toBeNull();

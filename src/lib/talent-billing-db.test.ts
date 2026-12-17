@@ -81,7 +81,10 @@ function run(sql: string) {
   return r.stdout.trim().split("\n");
 }
 const drafts = (user: string, kind: string, from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, i) => `SELECT pg_temp.draft('${user}','${kind}',${from + i});`).join("");
+  Array.from(
+    { length: to - from + 1 },
+    (_, i) => `SELECT pg_temp.draft('${user}','${kind}',${from + i});`,
+  ).join("");
 const sends = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `SELECT pg_temp.send(${from + i});`).join("");
 const cycleEnd = (user: string) =>
@@ -91,60 +94,62 @@ const used = (user: string) =>
 const events = (user: string) =>
   `SELECT COALESCE(string_agg(kind||':'||plan,',' ORDER BY kind,ref),'none') FROM pg_temp.plan_usage_events WHERE user_id='${user}';`;
 
-describe.skipIf(!process.env["PGHOST"])("installed quote and invoice allowance on isolated data", () => {
-  for (const [name, user] of [
-    ["Free", FREE],
-    ["Linked", LINKED],
-  ] as const) {
-    it(`${name}: counts two invoices and refuses the third send of the cycle in plain words`, () => {
-      const out = run(
-        `${drafts(user, "invoice", 1, 3)}${sends(1, 3)}${cycleEnd(user)}${used(user)}SELECT status FROM pg_temp.talent_billing_docs WHERE number='DRAFT-3';${events(user)}`,
-      );
-      const [first, second, third, end, count, status, log] = out.slice(-7);
-      expect([first, second]).toEqual(["sent", "sent"]);
-      expect(third).toBe(
-        `PLAN_LIMIT_INVOICES: You've sent your 2 invoices for this cycle. Your allowance resets on ${fmtDate(end)}.`,
-      );
-      expect(count).toBe("0/2");
-      // The refused invoice stays a draft; drafts are unlimited.
-      expect(status).toBe("draft");
-      const plan = name.toLowerCase();
-      expect(log).toBe(`invoice_sent:${plan},invoice_sent:${plan},limit_invoices:${plan}`);
+describe.skipIf(!process.env["PGHOST"])(
+  "installed quote and invoice allowance on isolated data",
+  () => {
+    for (const [name, user] of [
+      ["Free", FREE],
+      ["Linked", LINKED],
+    ] as const) {
+      it(`${name}: counts two invoices and refuses the third send of the cycle in plain words`, () => {
+        const out = run(
+          `${drafts(user, "invoice", 1, 3)}${sends(1, 3)}${cycleEnd(user)}${used(user)}SELECT status FROM pg_temp.talent_billing_docs WHERE number='DRAFT-3';${events(user)}`,
+        );
+        const [first, second, third, end, count, status, log] = out.slice(-7);
+        expect([first, second]).toEqual(["sent", "sent"]);
+        expect(third).toBe(
+          `PLAN_LIMIT_INVOICES: You've sent your 2 invoices for this cycle. Your allowance resets on ${fmtDate(end)}.`,
+        );
+        expect(count).toBe("0/2");
+        // The refused invoice stays a draft; drafts are unlimited.
+        expect(status).toBe("draft");
+        const plan = name.toLowerCase();
+        expect(log).toBe(`invoice_sent:${plan},invoice_sent:${plan},limit_invoices:${plan}`);
+      });
+      it(`${name}: quotes have their own two sends`, () => {
+        const out = run(
+          `${drafts(user, "quote", 1, 3)}${drafts(user, "invoice", 4, 4)}${sends(1, 4)}${cycleEnd(user)}${used(user)}`,
+        );
+        const [, , third, invoice, end, count] = out.slice(-6);
+        expect(third).toBe(
+          `PLAN_LIMIT_QUOTES: You've sent your 2 quotes for this cycle. Your allowance resets on ${fmtDate(end)}.`,
+        );
+        expect(invoice).toBe("sent");
+        expect(count).toBe("2/1");
+      });
+    }
+    it("Plus: sends without a limit", () => {
+      const out = run(`${drafts(PLUS, "invoice", 1, 6)}${sends(1, 6)}${used(PLUS)}${events(PLUS)}`);
+      expect(out.slice(-8, -2)).toEqual(Array(6).fill("sent"));
+      expect(out.at(-2)).toBe("0/6");
+      expect(out.at(-1)).not.toContain("limit_");
     });
-    it(`${name}: quotes have their own two sends`, () => {
-      const out = run(
-        `${drafts(user, "quote", 1, 3)}${drafts(user, "invoice", 4, 4)}${sends(1, 4)}${cycleEnd(user)}${used(user)}`,
-      );
-      const [, , third, invoice, end, count] = out.slice(-6);
-      expect(third).toBe(
-        `PLAN_LIMIT_QUOTES: You've sent your 2 quotes for this cycle. Your allowance resets on ${fmtDate(end)}.`,
-      );
-      expect(invoice).toBe("sent");
-      expect(count).toBe("2/1");
-    });
-  }
-  it("Plus: sends without a limit", () => {
-    const out = run(`${drafts(PLUS, "invoice", 1, 6)}${sends(1, 6)}${used(PLUS)}${events(PLUS)}`);
-    expect(out.slice(-8, -2)).toEqual(Array(6).fill("sent"));
-    expect(out.at(-2)).toBe("0/6");
-    expect(out.at(-1)).not.toContain("limit_");
-  });
-  it("does not count a resend or a later status change of the same invoice", () => {
-    const out = run(`${drafts(FREE, "invoice", 1, 2)}${sends(1, 1)}${sends(1, 1)}
+    it("does not count a resend or a later status change of the same invoice", () => {
+      const out = run(`${drafts(FREE, "invoice", 1, 2)}${sends(1, 1)}${sends(1, 1)}
       UPDATE pg_temp.talent_billing_docs SET status='paid' WHERE number='DRAFT-1';
       UPDATE pg_temp.talent_billing_docs SET status='sent' WHERE number='DRAFT-1';
       ${used(FREE)}${sends(2, 2)}`);
-    expect(out.at(-2)).toBe("0/1");
-    expect(out.at(-1)).toBe("sent");
-  });
-  it("resets on the new 30-day cycle", () => {
-    const out = run(`${drafts(FREE, "invoice", 1, 3)}${sends(1, 2)}
+      expect(out.at(-2)).toBe("0/1");
+      expect(out.at(-1)).toBe("sent");
+    });
+    it("resets on the new 30-day cycle", () => {
+      const out = run(`${drafts(FREE, "invoice", 1, 3)}${sends(1, 2)}
       UPDATE pg_temp.plan_usage_events SET occurred_at=occurred_at-interval '30 days';
       ${used(FREE)}${sends(3, 3)}${used(FREE)}`);
-    expect(out.slice(-3)).toEqual(["0/0", "sent", "0/1"]);
-  });
-  it("answers the pre-send check: refused with the message and recorded once; a resend is allowed", () => {
-    const out = run(`${drafts(FREE, "invoice", 1, 3)}${sends(1, 2)}
+      expect(out.slice(-3)).toEqual(["0/0", "sent", "0/1"]);
+    });
+    it("answers the pre-send check: refused with the message and recorded once; a resend is allowed", () => {
+      const out = run(`${drafts(FREE, "invoice", 1, 3)}${sends(1, 2)}
       DELETE FROM pg_temp.plan_usage_events WHERE kind LIKE 'limit%';
       SELECT set_config('test.uid','${FREE}',true);
       SELECT pg_temp.talent_billing_send_check('00000000-0000-4000-8000-000000000003')->>'allowed';
@@ -154,42 +159,42 @@ describe.skipIf(!process.env["PGHOST"])("installed quote and invoice allowance o
       SELECT set_config('test.uid','${PLUS}',true);
       SELECT pg_temp.talent_billing_send_check('00000000-0000-4000-8000-000000000003')->>'allowed';
       ${cycleEnd(FREE)}`);
-    const [refused, message, resend, recorded, , stranger, end] = out.slice(-7);
-    expect(refused).toBe("false");
-    expect(message).toBe(
-      `You've sent your 2 invoices for this cycle. Your allowance resets on ${fmtDate(end)}.`,
-    );
-    expect(resend).toBe("true");
-    expect(recorded).toBe("1");
-    // Someone else's invoice is never theirs to send.
-    expect(stranger).toBe("false");
-  });
-  it("refuses a logo or brand colour on Free and Linked, and saves them on Plus", () => {
-    const attempt = (user: string, column: string, value: string) => `DO $$ BEGIN
+      const [refused, message, resend, recorded, , stranger, end] = out.slice(-7);
+      expect(refused).toBe("false");
+      expect(message).toBe(
+        `You've sent your 2 invoices for this cycle. Your allowance resets on ${fmtDate(end)}.`,
+      );
+      expect(resend).toBe("true");
+      expect(recorded).toBe("1");
+      // Someone else's invoice is never theirs to send.
+      expect(stranger).toBe("false");
+    });
+    it("refuses a logo or brand colour on Free and Linked, and saves them on Plus", () => {
+      const attempt = (user: string, column: string, value: string) => `DO $$ BEGIN
       INSERT INTO pg_temp.talent_billing_settings(user_id,${column}) VALUES('${user}','${value}');
       RAISE NOTICE 'saved:${user}:${column}';
      EXCEPTION WHEN raise_exception THEN RAISE NOTICE 'refused:${user}:${column}:%',SQLERRM; END $$;`;
-    const r = spawnSync("psql", ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"], {
-      input: `BEGIN;${fixture}${attempt(FREE, "logo_path", "x/logo.png")}${attempt(FREE, "accent_color", "#123456")}${attempt(LINKED, "logo_path", "x/logo.png")}${attempt(PLUS, "logo_path", "x/logo.png")}
+      const r = spawnSync("psql", ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"], {
+        input: `BEGIN;${fixture}${attempt(FREE, "logo_path", "x/logo.png")}${attempt(FREE, "accent_color", "#123456")}${attempt(LINKED, "logo_path", "x/logo.png")}${attempt(PLUS, "logo_path", "x/logo.png")}
         UPDATE pg_temp.talent_billing_settings SET accent_color='#123456' WHERE user_id='${PLUS}';
         INSERT INTO pg_temp.talent_billing_settings(user_id) VALUES('${FREE}');
         UPDATE pg_temp.talent_billing_settings SET vat_number='4123456789' WHERE user_id='${FREE}';
         SELECT count(*) FROM pg_temp.talent_billing_settings WHERE logo_path IS NOT NULL OR accent_color IS NOT NULL;ROLLBACK;`,
-      encoding: "utf8",
-      timeout: 30000,
+        encoding: "utf8",
+        timeout: 30000,
+      });
+      expect(r.status, r.stderr).toBe(0);
+      const standard =
+        "BILLING_BRANDING: Your quotes and invoices use the standard TalVault layout, so a logo or brand colour cannot be saved.";
+      expect(r.stderr).toContain(`refused:${FREE}:logo_path:${standard}`);
+      expect(r.stderr).toContain(`refused:${FREE}:accent_color:${standard}`);
+      expect(r.stderr).toContain(`refused:${LINKED}:logo_path:${standard}`);
+      expect(r.stderr).toContain(`saved:${PLUS}:logo_path`);
+      // Only the Plus record holds personalisation; Free still saves its other settings.
+      expect(r.stdout.trim().split("\n").at(-1)).toBe("1");
     });
-    expect(r.status, r.stderr).toBe(0);
-    const standard =
-      "BILLING_BRANDING: Your quotes and invoices use the standard TalVault layout, so a logo or brand colour cannot be saved.";
-    expect(r.stderr).toContain(`refused:${FREE}:logo_path:${standard}`);
-    expect(r.stderr).toContain(`refused:${FREE}:accent_color:${standard}`);
-    expect(r.stderr).toContain(`refused:${LINKED}:logo_path:${standard}`);
-    expect(r.stderr).toContain(`saved:${PLUS}:logo_path`);
-    // Only the Plus record holds personalisation; Free still saves its other settings.
-    expect(r.stdout.trim().split("\n").at(-1)).toBe("1");
-  });
-  it("keeps Quotes & invoices for a talent who links to an agency after using it", () => {
-    const out = run(`
+    it("keeps Quotes & invoices for a talent who links to an agency after using it", () => {
+      const out = run(`
       SELECT pg_temp.talent_billing_access('${FREE}');
       SELECT pg_temp.talent_billing_access('${LINKED}');
       ${drafts(FREE, "invoice", 1, 1)}${sends(1, 1)}
@@ -202,16 +207,17 @@ describe.skipIf(!process.env["PGHOST"])("installed quote and invoice allowance o
       UPDATE pg_temp.agency_talent_links SET status='ended',ended_at=now() WHERE talent_user_id='${FREE}';
       SELECT pg_temp.talent_billing_access('${FREE}');
       SELECT count(*) FROM pg_temp.talent_billing_docs WHERE user_id='${FREE}';`);
-    const [independent, neverUsed, , , afterLinking, docs, sent, afterEnding, docsKept] =
-      out.slice(-9);
-    expect(independent).toBe("t");
-    // A talent who was linked all along, and never had the module, does not get it.
-    expect(neverUsed).toBe("f");
-    expect(afterLinking).toBe("t");
-    expect(docs).toBe("1");
-    // The send made while independent still counts in the same cycle on the Linked plan.
-    expect(sent).toBe("0/1");
-    expect(afterEnding).toBe("t");
-    expect(docsKept).toBe("1");
-  });
-});
+      const [independent, neverUsed, , , afterLinking, docs, sent, afterEnding, docsKept] =
+        out.slice(-9);
+      expect(independent).toBe("t");
+      // A talent who was linked all along, and never had the module, does not get it.
+      expect(neverUsed).toBe("f");
+      expect(afterLinking).toBe("t");
+      expect(docs).toBe("1");
+      // The send made while independent still counts in the same cycle on the Linked plan.
+      expect(sent).toBe("0/1");
+      expect(afterEnding).toBe("t");
+      expect(docsKept).toBe("1");
+    });
+  },
+);

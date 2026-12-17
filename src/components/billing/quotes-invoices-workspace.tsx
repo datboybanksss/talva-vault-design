@@ -279,6 +279,8 @@ export function QuotesInvoicesWorkspace({
   const [loadingEditor, setLoadingEditor] = useState(false);
 
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Why the last send from the preview was refused (for example, the cycle's allowance is used).
+  const [sendRefusal, setSendRefusal] = useState<string | null>(null);
 
   const [view, setView] = useState<string>("overview");
   const [period, setPeriod] = useState<PeriodState>({
@@ -558,7 +560,11 @@ export function QuotesInvoicesWorkspace({
       setPreviewOpen(false);
       setEditorOpen(false);
     },
-    onError: (e) => toast.error(friendlyError(e, "Failed to send")),
+    onError: (e) => {
+      const message = friendlyError(e, "Failed to send");
+      setSendRefusal(message);
+      toast.error(message);
+    },
   });
 
   const changeStatus = useMutation({
@@ -584,7 +590,11 @@ export function QuotesInvoicesWorkspace({
       setPreviewOpen(false);
       setEditorOpen(false);
     },
-    onError: (e) => toast.error(friendlyError(e, "Could not update this record")),
+    onError: (e) => {
+      const message = friendlyError(e, "Could not update this record");
+      setSendRefusal(message);
+      toast.error(message);
+    },
   });
 
   const del = useMutation({
@@ -986,59 +996,62 @@ export function QuotesInvoicesWorkspace({
                           </span>
                         </td>
                         {withTalent && (
-                        <td>
-                          {r.talent_name ?? "—"}
-                          {!r.talent_link_id && (
-                            <div
-                              style={{
-                                marginTop: 4,
-                                display: "flex",
-                                gap: 6,
-                                alignItems: "center",
-                                flexWrap: "wrap",
-                              }}
-                            >
-                              <span
-                                className="tvp-status tvp-amber"
-                                title="Not linked to a talent on your roster, so the talent may not see it"
+                          <td>
+                            {r.talent_name ?? "—"}
+                            {!r.talent_link_id && (
+                              <div
+                                style={{
+                                  marginTop: 4,
+                                  display: "flex",
+                                  gap: 6,
+                                  alignItems: "center",
+                                  flexWrap: "wrap",
+                                }}
                               >
-                                Not linked
-                              </span>
-                              {linkingId === r.id ? (
-                                <select
-                                  className="tvp-select"
-                                  style={{ height: 28, fontSize: 12 }}
-                                  defaultValue=""
-                                  disabled={linkDoc.isPending}
-                                  onChange={(e) =>
-                                    e.target.value &&
-                                    linkDoc.mutate({ doc_id: r.id, talent_link_id: e.target.value })
-                                  }
-                                  onBlur={() => !linkDoc.isPending && setLinkingId(null)}
-                                  autoFocus
+                                <span
+                                  className="tvp-status tvp-amber"
+                                  title="Not linked to a talent on your roster, so the talent may not see it"
                                 >
-                                  <option value="" disabled>
-                                    Choose talent…
-                                  </option>
-                                  {roster.map((t) => (
-                                    <option key={t.id} value={t.id}>
-                                      {t.displayName}
+                                  Not linked
+                                </span>
+                                {linkingId === r.id ? (
+                                  <select
+                                    className="tvp-select"
+                                    style={{ height: 28, fontSize: 12 }}
+                                    defaultValue=""
+                                    disabled={linkDoc.isPending}
+                                    onChange={(e) =>
+                                      e.target.value &&
+                                      linkDoc.mutate({
+                                        doc_id: r.id,
+                                        talent_link_id: e.target.value,
+                                      })
+                                    }
+                                    onBlur={() => !linkDoc.isPending && setLinkingId(null)}
+                                    autoFocus
+                                  >
+                                    <option value="" disabled>
+                                      Choose talent…
                                     </option>
-                                  ))}
-                                </select>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="tvp-link"
-                                  style={{ fontSize: 12 }}
-                                  onClick={() => setLinkingId(r.id)}
-                                >
-                                  Link to talent
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </td>
+                                    {roster.map((t) => (
+                                      <option key={t.id} value={t.id}>
+                                        {t.displayName}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="tvp-link"
+                                    style={{ fontSize: 12 }}
+                                    onClick={() => setLinkingId(r.id)}
+                                  >
+                                    Link to talent
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </td>
                         )}
                         <td>{r.client_name ?? "—"}</td>
                         <td>
@@ -1092,14 +1105,14 @@ export function QuotesInvoicesWorkspace({
                                 },
                               withTalent &&
                                 !!r.talent_name && {
-                                key: "share",
-                                label: r.shared_with_talent
-                                  ? "Stop sharing with talent"
-                                  : "Share with linked talent",
-                                icon: Link2,
-                                onSelect: () =>
-                                  toggleShare.mutate({ id: r.id, shared: !r.shared_with_talent }),
-                              },
+                                  key: "share",
+                                  label: r.shared_with_talent
+                                    ? "Stop sharing with talent"
+                                    : "Share with linked talent",
+                                  icon: Link2,
+                                  onSelect: () =>
+                                    toggleShare.mutate({ id: r.id, shared: !r.shared_with_talent }),
+                                },
                               {
                                 key: "delete",
                                 label: "Delete",
@@ -1274,8 +1287,8 @@ export function QuotesInvoicesWorkspace({
                           {!financialsLocked && editor.client_id && (
                             <div className="tvp-field-hint">
                               {api.clientHint(editor.client_id)}
-                              Drafts always use the latest details; once sent, this document keeps
-                              a copy that never changes.
+                              Drafts always use the latest details; once sent, this document keeps a
+                              copy that never changes.
                             </div>
                           )}
                           {!editor.client_id && !financialsLocked && (
@@ -1292,40 +1305,40 @@ export function QuotesInvoicesWorkspace({
                       )}
                     </div>
                     {withTalent && (
-                    <div className="tvp-form-group">
-                      <label htmlFor="editor-talent">Talent</label>
-                      <Select
-                        value={editor.talent_name.trim() ? editor.talent_name : NO_TALENT}
-                        onValueChange={(v: string) =>
-                          setEditor({ ...editor, talent_name: v === NO_TALENT ? "" : v })
-                        }
-                      >
-                        <SelectTrigger id="editor-talent">
-                          <SelectValue placeholder="No talent (client-only)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NO_TALENT}>No talent (client-only)</SelectItem>
-                          {roster.map((t) => (
-                            <SelectItem key={t.id} value={t.displayName}>
-                              {t.displayName}
-                            </SelectItem>
-                          ))}
-                          {editor.talent_name.trim() &&
-                            !rosterNames.has(editor.talent_name.trim().toLowerCase()) && (
-                              <SelectItem value={editor.talent_name}>
-                                {editor.talent_name} (no longer on your roster)
+                      <div className="tvp-form-group">
+                        <label htmlFor="editor-talent">Talent</label>
+                        <Select
+                          value={editor.talent_name.trim() ? editor.talent_name : NO_TALENT}
+                          onValueChange={(v: string) =>
+                            setEditor({ ...editor, talent_name: v === NO_TALENT ? "" : v })
+                          }
+                        >
+                          <SelectTrigger id="editor-talent">
+                            <SelectValue placeholder="No talent (client-only)" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={NO_TALENT}>No talent (client-only)</SelectItem>
+                            {roster.map((t) => (
+                              <SelectItem key={t.id} value={t.displayName}>
+                                {t.displayName}
                               </SelectItem>
-                            )}
-                        </SelectContent>
-                      </Select>
-                      <div className="tvp-muted" style={{ fontSize: 11, marginTop: 4 }}>
-                        {!editor.talent_name.trim()
-                          ? "Choose a roster member, or leave as client-only with no talent attached."
-                          : rosterNames.has(editor.talent_name.trim().toLowerCase())
-                            ? "Matched to your roster — sharing will reach this talent."
-                            : "No longer on your roster — sharing won't reach this talent."}
+                            ))}
+                            {editor.talent_name.trim() &&
+                              !rosterNames.has(editor.talent_name.trim().toLowerCase()) && (
+                                <SelectItem value={editor.talent_name}>
+                                  {editor.talent_name} (no longer on your roster)
+                                </SelectItem>
+                              )}
+                          </SelectContent>
+                        </Select>
+                        <div className="tvp-muted" style={{ fontSize: 11, marginTop: 4 }}>
+                          {!editor.talent_name.trim()
+                            ? "Choose a roster member, or leave as client-only with no talent attached."
+                            : rosterNames.has(editor.talent_name.trim().toLowerCase())
+                              ? "Matched to your roster — sharing will reach this talent."
+                              : "No longer on your roster — sharing won't reach this talent."}
+                        </div>
                       </div>
-                    </div>
                     )}
                     <div className="tvp-form-group">
                       <label htmlFor={`${a11yId}-field-3`}>Issued</label>
@@ -1559,18 +1572,18 @@ export function QuotesInvoicesWorkspace({
                     </div>
                   )}
                   {withTalent && (
-                  <div className="tvp-form-group" style={{ marginTop: 12 }}>
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      <input
-                        type="checkbox"
-                        checked={editor.shared_with_talent}
-                        onChange={(e) =>
-                          setEditor({ ...editor, shared_with_talent: e.target.checked })
-                        }
-                      />
-                      Share with linked talent
-                    </label>
-                  </div>
+                    <div className="tvp-form-group" style={{ marginTop: 12 }}>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        <input
+                          type="checkbox"
+                          checked={editor.shared_with_talent}
+                          onChange={(e) =>
+                            setEditor({ ...editor, shared_with_talent: e.target.checked })
+                          }
+                        />
+                        Share with linked talent
+                      </label>
+                    </div>
                   )}
 
                   <div className="tvp-form-footer" data-tour="editor-actions">
@@ -1579,10 +1592,11 @@ export function QuotesInvoicesWorkspace({
                         className="tvp-secondary"
                         type="button"
                         disabled={!previewAgency || save.isPending}
-                        onClick={() => setPreviewOpen(true)}
-                        title={
-                          !previewAgency ? "Loading settings…" : "Preview as it will be sent"
-                        }
+                        onClick={() => {
+                          setSendRefusal(null);
+                          setPreviewOpen(true);
+                        }}
+                        title={!previewAgency ? "Loading settings…" : "Preview as it will be sent"}
                       >
                         <Eye className="h-4 w-4" />
                         Preview
@@ -1638,6 +1652,7 @@ export function QuotesInvoicesWorkspace({
           lines={editor.lines.filter((l) => l.description.trim())}
           agency={previewAgency}
           sendFrom={sendFromLabel}
+          notice={sendRefusal}
           recipients={editor.recipient_emails}
           canSend={
             !!editor.id &&

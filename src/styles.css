@@ -9299,6 +9299,7 @@ a.tvp-entity-card:focus-visible {
 /* Talent quotes and invoices: sends used this cycle, sender details, client list */
 .tvp-send-usage {
   margin-bottom: 14px;
+  padding: 16px 18px;
 }
 .tvp-send-usage-head {
   display: flex;

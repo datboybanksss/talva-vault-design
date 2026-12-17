@@ -42,7 +42,11 @@ export function SendUsageCard({ plan }: { plan: BillingPlanType }) {
   const meters = sendMeters(plan);
   const reset = resetLine(plan);
   return (
-    <section className="tvp-card tvp-send-usage" aria-label="Sent this cycle" data-tour="billing-usage">
+    <section
+      className="tvp-card tvp-send-usage"
+      aria-label="Sent this cycle"
+      data-tour="billing-usage"
+    >
       <div className="tvp-send-usage-head">
         <h2 className="tvp-h3">Sent this cycle</h2>
         {reset && <p className="tvp-muted">{reset}</p>}
@@ -174,8 +178,7 @@ export function TalentClientsTab() {
                               if (
                                 await confirm({
                                   title: `Archive ${c.name}?`,
-                                  body:
-                                    "Quotes and invoices already sent keep this client's details. You can restore them at any time.",
+                                  body: "Quotes and invoices already sent keep this client's details. You can restore them at any time.",
                                 })
                               )
                                 archive.mutate({ id: c.id, archived: true });

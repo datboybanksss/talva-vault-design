@@ -30,6 +30,8 @@ CREATE FUNCTION pg_temp.invitation_counts_as_test(text,uuid) RETURNS boolean LAN
 CREATE FUNCTION pg_temp.reports_launch_offers(timestamptz) RETURNS TABLE(person_id text, account_kind text, account_id text, account_name text, account_registered_at timestamptz, offer_group text, offer_place integer, free_start timestamptz, free_end timestamptz, keep_by timestamptz, discount_status text) LANGUAGE sql AS $$ SELECT NULL::text,NULL::text,NULL::text,NULL::text,NULL::timestamptz,NULL::text,NULL::integer,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::text WHERE false $$;
 CREATE FUNCTION pg_temp.plan_leaving_rows(timestamptz) RETURNS TABLE(user_id uuid, left_agency_on timestamptz, moved_to_free_on timestamptz) LANGUAGE sql AS $$ SELECT NULL::uuid,NULL::timestamptz,NULL::timestamptz WHERE false $$;
 CREATE FUNCTION pg_temp.plan_allowance_rows(timestamptz) RETURNS TABLE(user_id uuid, plan text, plus_source text, free_end timestamptz, next_plan text, cycle_start timestamptz, cycle_end timestamptz, storage_used bigint, storage_limit bigint, storage_flagged boolean, shares_used integer, shares_limit integer, ai_used integer, ai_limit integer, ai_fair_use boolean, near text[], at_limit text[]) LANGUAGE sql AS $$ SELECT NULL::uuid,NULL::text,NULL::text,NULL::timestamptz,NULL::text,NULL::timestamptz,NULL::timestamptz,NULL::bigint,NULL::bigint,NULL::boolean,NULL::integer,NULL::integer,NULL::integer,NULL::integer,NULL::boolean,NULL::text[],NULL::text[] WHERE false $$;
+CREATE FUNCTION pg_temp.plan_billing_rows(timestamptz) RETURNS TABLE(user_id uuid, quotes_used integer, quotes_limit integer, invoices_used integer, invoices_limit integer, near text[], at_limit text[]) LANGUAGE sql AS $$ SELECT NULL::uuid,NULL::integer,NULL::integer,NULL::integer,NULL::integer,NULL::text[],NULL::text[] WHERE false $$;
+CREATE TEMP TABLE plan_usage_events(user_id uuid, kind text, occurred_at timestamptz);
 CREATE FUNCTION pg_temp.jwt() RETURNS jsonb LANGUAGE sql AS $$ SELECT current_setting('request.jwt.claims',true)::jsonb $$;
 CREATE FUNCTION pg_temp.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT (pg_temp.jwt()->>'sub')::uuid $$;
 CREATE FUNCTION pg_temp.mfa_ok() RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce(current_setting('metering.mfa',true),'off') <> 'blocked' $$;
@@ -47,6 +49,8 @@ DO $$ DECLARE n text; d text; t text; BEGIN
     d:=replace(d,'public.reports_launch_offers','pg_temp.reports_launch_offers');
     d:=replace(d,'public.plan_allowance_rows','pg_temp.plan_allowance_rows');
     d:=replace(d,'public.plan_leaving_rows','pg_temp.plan_leaving_rows');
+    d:=replace(d,'public.plan_billing_rows','pg_temp.plan_billing_rows');
+    d:=replace(d,'public.plan_usage_events','pg_temp.plan_usage_events');
     d:=replace(d,'public.invitation_counts_as_test','pg_temp.invitation_counts_as_test');
     FOREACH t IN ARRAY ARRAY['reports_people_rows','reports_sign_in_summary','reports_talent_milestones','independent_talent_invitations','talent_invitations','talent_invite_private','talent_private_documents','talent_shared_documents'] LOOP d:=replace(d,'public.'||t,'pg_temp.'||t); END LOOP;
     FOREACH t IN ARRAY ARRAY['reports_login_range_complete','reports_login_history','sign_in_capture_started_at','admin_sign_in_people','admin_sign_in_summary','admin_sign_in_page','record_completed_sign_in','profiles','agencies','agency_members','agency_invitations','user_roles','talent_profiles','agency_talent_links','loved_one_shares','talent_audit_log','loved_one_share_access_events'] LOOP

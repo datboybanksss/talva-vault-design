@@ -438,14 +438,27 @@ export const sendTalentBillingDoc = createServerFn({ method: "POST" })
       );
     const { error: updateError } = await supabase
       .from("talent_billing_docs")
-      .update({ number, status: "sent", sent_at: new Date().toISOString(), last_sent_to: recipients })
+      .update({
+        number,
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        last_sent_to: recipients,
+      })
       .eq("id", doc.id)
       .eq("user_id", userId);
     if (uniqueNumber(updateError)) throw invoiceNumberExistsError("talent");
     if (updateError) throw databaseError(updateError);
-    await logTalentBilling(supabase, userId, claims?.email, "send_billing_doc", doc.id, label(doc.kind, number), {
-      recipients,
-    });
+    await logTalentBilling(
+      supabase,
+      userId,
+      claims?.email,
+      "send_billing_doc",
+      doc.id,
+      label(doc.kind, number),
+      {
+        recipients,
+      },
+    );
     return { number, delivery };
   });
 
@@ -502,7 +515,8 @@ export const updateTalentBillingDocStatus = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw databaseError(error);
     if (!doc) throw new Error("That quote or invoice could not be found.");
-    if (doc.status === "draft" && ISSUED.includes(data.status)) throw new Error(DRAFT_NEEDS_SENDING);
+    if (doc.status === "draft" && ISSUED.includes(data.status))
+      throw new Error(DRAFT_NEEDS_SENDING);
     if (doc.status !== "draft" && data.status === "draft")
       throw new Error(`${doc.number} has already been issued, so it cannot go back to draft.`);
     const { error: updateError } = await supabase

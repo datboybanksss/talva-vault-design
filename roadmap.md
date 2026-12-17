@@ -200,5 +200,17 @@ Still open (waits on the product owner / email setup):
 - [ ] Seen while checking, not changed: Agency My account scrolls sideways on a phone (First name / Last name row in the Profile card)
 - [ ] Waits on email sending: the sender must fill the footer links per recipient with emailPreferenceLinks + fillEmailLinks
 
-## Quotes & invoices for independent talent (queued 17 Dec)
-- [ ] Waits on the request details: the request text has not reached this conversation
+## Quotes & invoices for independent talent (17 Dec) — design for product owner review
+- [x] Talent's own quotes, invoices, payments and client book on the shared Quotes & invoices screens (migration 0054_talent_quotes_invoices); agency records untouched
+- [x] Allowance: Free and Linked 2 quotes + 2 invoices sent per cycle, Plus unlimited; values in Plan settings; third send refused in the database; resend not counted; sends used and reset date on the page
+- [x] Logo and brand colour only on plans that include them (refused in the database and storage for others; contrast check); nothing shown to other plans
+- [x] Menu item for independent talent (kept after linking once used), guide in Help, People columns and downloads, Plan settings rows
+- [x] Tests; sample-data screenshots at 1280/390, light/dark
+- [ ] Not checked signed in as a talent: the page inside the Talent portal with saved records (menu item, Clients and Settings tabs, logo upload, a real send). Signing in as the QA Test talent is not available to the assistant, and Terms may only be accepted on the dedicated Test accounts
+- [ ] Not checked: a real email send of a talent quote or invoice
+- [ ] Seen, not changed (also on the Agency page): a row's action menu stays open behind the editor it opens, so the next click only closes it
+- [ ] Product owner to confirm: who keeps the module after linking (now: talent who opened it while independent); one brand colour rather than several; new lines start at 0% VAT until the talent says they are VAT registered
+
+## Queued (not started)
+- [ ] Bulk invite
+- [ ] Agency documents
