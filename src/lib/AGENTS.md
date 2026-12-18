@@ -45,3 +45,5 @@
 - Who has talent Quotes & invoices is decided only by talent_billing_access(), and whether a logo or brand colour may be saved or shown only by the plan's billing_branding value; plans without it get no personalisation controls and no upgrade wording. Why: no upsells until billing is live.
 # Downloads
 - Every CSV cell is built with csv-safe.ts (safeCsvCell/quotedCsvCell, or a helper using the same rule): a value starting with =, +, - or @ is written as text; plain numbers and phone numbers are left alone. Why: a downloaded file must never run a formula from user-entered text.
+# Input checks
+- Input checks use zod 4: ids are `z.guid()` (any 8-4-4-4-12 id, as before the upgrade), default failure sentences come from src/lib/zod-messages.ts (loaded by router, start and the test setup), and route search schemas are passed to validateSearch directly with `.default(v).catch(v)` (no adapter package). Why: the upgrade must not change what is accepted or the wording people see.
