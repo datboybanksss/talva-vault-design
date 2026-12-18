@@ -283,7 +283,8 @@ describe.skipIf(!process.env["PGHOST"])(
     // for a document that would count, and leaves a resend of a counted document alone.
     it("at 2 of 2, says why a new document cannot be sent, never blocks a counted one, and records nothing", () => {
       const doc = (n: number) => `'00000000-0000-4000-8000-${String(n).padStart(12, "0")}'`;
-      const out = run(`${drafts(FREE, "invoice", 1, 3)}${drafts(FREE, "quote", 4, 4)}${drafts(PLUS, "invoice", 5, 5)}
+      const out =
+        run(`${drafts(FREE, "invoice", 1, 3)}${drafts(FREE, "quote", 4, 4)}${drafts(PLUS, "invoice", 5, 5)}
       SELECT set_config('test.uid','${FREE}',true);
       SELECT COALESCE(pg_temp.talent_billing_send_block(${doc(3)}),'free to send');
       ${sends(1, 2)}

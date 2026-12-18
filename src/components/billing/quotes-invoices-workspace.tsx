@@ -1682,28 +1682,28 @@ export function QuotesInvoicesWorkspace({
             sendBlocked
               ? sendBlocked
               : !editor.id
-              ? "Save this draft first before sending."
-              : !editor.client_id
-                ? "Choose a client before sending."
-                : editor.recipient_emails.length === 0
-                  ? "Add at least one recipient email address before sending."
-                  : !senderReady
-                    ? "Verify a sending address in Quotes & Invoices Settings before sending."
-                    : !sendChecked
-                      ? "Checking your allowance…"
-                      : "This record has already been sent."
+                ? "Save this draft first before sending."
+                : !editor.client_id
+                  ? "Choose a client before sending."
+                  : editor.recipient_emails.length === 0
+                    ? "Add at least one recipient email address before sending."
+                    : !senderReady
+                      ? "Verify a sending address in Quotes & Invoices Settings before sending."
+                      : !sendChecked
+                        ? "Checking your allowance…"
+                        : "This record has already been sent."
           }
           canMarkSent={!!editor.id && !!editor.client_id && isDraft && sendChecked && !sendBlocked}
           markSentDisabledReason={
             sendBlocked
               ? sendBlocked
               : !editor.id
-              ? "Save this draft first."
-              : !editor.client_id
-                ? "Choose a client before sending."
-                : !sendChecked
-                  ? "Checking your allowance…"
-                  : "This record has already been sent."
+                ? "Save this draft first."
+                : !editor.client_id
+                  ? "Choose a client before sending."
+                  : !sendChecked
+                    ? "Checking your allowance…"
+                    : "This record has already been sent."
           }
           onSend={() => send.mutate()}
           sending={send.isPending}

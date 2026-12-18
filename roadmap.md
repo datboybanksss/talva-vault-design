@@ -260,3 +260,6 @@ Still open (waits on the product owner / email setup):
 - [x] Quotes & invoices at the limit: Send and Mark as sent dimmed with the inline notice; resend of a counted document stays active.
 - [x] Reports: superseded requests cancelled; launch-offer query faster with identical results.
 - [ ] Not seen on a real Talent account or a real invitation link: Talent screens were checked on a temporary sample page and sign-up screens with a sample invitation, because the sandbox cannot sign in as a Test talent.
+
+## Queued: completion, Reports accuracy and security review (with addendum)
+- [ ] Not started: the request text and its addendum have not reached this conversation yet; needs Lara to resend them.

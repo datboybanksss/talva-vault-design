@@ -1,10 +1,5 @@
 import { useMyPlan } from "@/hooks/use-my-plan";
-import {
-  allowanceMeters,
-  pausedNotice,
-  planSummary,
-  sizeLabel,
-} from "@/lib/plan-allowances";
+import { allowanceMeters, pausedNotice, planSummary, sizeLabel } from "@/lib/plan-allowances";
 import { fmtDate } from "@/lib/display-dates";
 import { Gauge } from "lucide-react";
 import { SectionHeader } from "@/components/account/section-header";
