@@ -11,6 +11,7 @@ import {
 import { assertReportPermission } from "./reports-access";
 import { databaseError } from "./security-errors";
 import { allReportRows } from "./report-download";
+import { requestSignal } from "./request-abort.server";
 import { SignInSummarySchema } from "./sign-in-metering";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -29,7 +30,7 @@ export const getReportsOptions = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .rpc("reports_options")
-      .abortSignal(AbortSignal.timeout(15000));
+      .abortSignal(AbortSignal.any([AbortSignal.timeout(15000), requestSignal()]));
     if (error)
       throw databaseError(error, "The Reports filters could not be loaded. Please try again.");
     return Options.parse(data);
@@ -38,8 +39,10 @@ async function peoplePage(
   client: SupabaseClient<Database>,
   input: z.infer<typeof ReportsInput>,
   download = false,
+  /** A screen load passes the request's signal, so a superseded load stops here. */
+  signal?: AbortSignal,
 ) {
-  const { data, error } = await client.rpc("reports_people_page", {
+  const call = client.rpc("reports_people_page", {
     _from: input.from,
     _to: input.to,
     _filters: input.filters,
@@ -51,13 +54,14 @@ async function peoplePage(
     _download: download,
     ...(input.asOf ? { _as_of: input.asOf } : {}),
   });
+  const { data, error } = await (signal ? call.abortSignal(signal) : call);
   if (error) throw databaseError(error, "The People report could not be loaded. Please try again.");
   return ReportPage.parse(data);
 }
 export const getReportsPeople = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ReportsInput.parse(input))
-  .handler(({ context, data }) => peoplePage(context.supabase, data));
+  .handler(({ context, data }) => peoplePage(context.supabase, data, false, requestSignal()));
 export const getReportsSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -241,12 +245,14 @@ export const getReportsNorthStar = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ReportsInput.parse(input))
   .handler(async ({ context, data: d }) => {
-    const { data, error } = await context.supabase.rpc("reports_north_star", {
-      _from: d.from,
-      _to: d.to,
-      _filters: d.filters,
-      ...(d.asOf ? { _as_of: d.asOf } : {}),
-    });
+    const { data, error } = await context.supabase
+      .rpc("reports_north_star", {
+        _from: d.from,
+        _to: d.to,
+        _filters: d.filters,
+        ...(d.asOf ? { _as_of: d.asOf } : {}),
+      })
+      .abortSignal(requestSignal());
     if (error) throw databaseError(error, "Two-sided engagement could not be calculated.");
     return z
       .object({ active: z.number(), total: z.number(), people: z.array(z.string()) })

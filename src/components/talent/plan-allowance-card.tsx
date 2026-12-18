@@ -4,7 +4,6 @@ import {
   pausedNotice,
   planSummary,
   sizeLabel,
-  UPGRADE_NOTE,
 } from "@/lib/plan-allowances";
 import { fmtDate } from "@/lib/display-dates";
 import { Gauge } from "lucide-react";
@@ -82,7 +81,6 @@ export function PlanAllowanceCard() {
           <p className="tvp-muted">
             Sharing with your agency and answering its requests never count. Nothing you already
             have is removed when an allowance is used up.
-            {row.plan !== "plus" ? ` Plus gives you more. ${UPGRADE_NOTE}` : ""}
           </p>
         </>
       )}

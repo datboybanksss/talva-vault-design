@@ -10,6 +10,7 @@ import { DRAFT_NEEDS_SENDING } from "./talent-billing";
 import {
   assertBillingAccess,
   assertSendAllowed,
+  sendBlock,
   loadBillingSettings,
   logTalentBilling,
   myBillingPlan,
@@ -42,6 +43,15 @@ const uniqueNumber = (error: { code?: string; message?: string } | null) =>
 export const getTalentBillingPlan = createServerFn({ method: "GET" })
   .middleware([requireTalentTermsAccepted])
   .handler(async ({ context }) => myBillingPlan(context.supabase));
+
+/** Asked when a preview opens: the reason this document cannot be sent yet, or null. */
+export const getTalentSendBlock = createServerFn({ method: "GET" })
+  .middleware([requireTalentTermsAccepted])
+  .inputValidator((d: unknown) => id.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertBillingAccess(context.supabase, context.userId);
+    return { message: await sendBlock(context.supabase, data.id) };
+  });
 
 export const getTalentBillingSettings = createServerFn({ method: "GET" })
   .middleware([requireTalentTermsAccepted])

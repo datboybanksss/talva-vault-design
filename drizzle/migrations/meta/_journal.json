@@ -414,6 +414,20 @@
       "when": 1797532578326,
       "tag": "0058_bulk_invite_facts_definer",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797577158043,
+      "tag": "0059_no_upgrade_wording_send_block",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797577416772,
+      "tag": "0060_reports_launch_offers_faster",
+      "breakpoints": true
     }
   ]
 }

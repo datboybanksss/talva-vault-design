@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import { useIsFetching, useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Printer, RefreshCw } from "lucide-react";
@@ -167,13 +167,15 @@ function ReportsPage() {
   const analytics = useQuery({
     queryKey: ["admin", "reports-historical-analytics", input],
     enabled: sessionReady && !!input,
-    queryFn: () => {
+    // A newer load (another tab, filter or date) cancels this one instead of leaving it running.
+    queryFn: ({ signal }) => {
       if (!input) throw new Error("Choose valid reporting dates.");
-      return analyticsFn({ data: input });
+      return analyticsFn({ data: input, signal });
     },
     retry: false,
   });
-  const fetching = useIsFetching();
+  const fetching = useIsFetching(),
+    queryClient = useQueryClient();
   // Printing lays out every tab in order; the print dialog opens once their figures have loaded.
   useEffect(() => {
     if (!printing) return;
@@ -189,21 +191,32 @@ function ReportsPage() {
   const north = useQuery({
     queryKey: ["admin", "reports-north-star", sectionFilters, period, o?.as_of],
     enabled: sessionReady && !!period && !!o && (tab === "overview" || printing),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!period || !o) throw new Error("Choose valid reporting dates.");
       return northFn({
         data: { filters: sectionFilters, from: period.from, to: period.to, asOf: o.as_of },
+        signal,
       });
     },
   });
   const previousNorth = useQuery({
     queryKey: ["admin", "reports-north-star-prior", sectionFilters, period?.prior, o?.as_of],
     enabled: sessionReady && !!period?.prior && !!o && (tab === "overview" || printing),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!period?.prior || !o) throw new Error("Choose a comparison period.");
-      return northFn({ data: { filters: sectionFilters, ...period.prior, asOf: o.as_of } });
+      return northFn({
+        data: { filters: sectionFilters, ...period.prior, asOf: o.as_of },
+        signal,
+      });
     },
   });
+  // Overview's own figures are only shown there: leaving the tab stops their requests.
+  const overviewShown = tab === "overview" || printing;
+  useEffect(() => {
+    if (overviewShown) return;
+    void queryClient.cancelQueries({ queryKey: ["admin", "reports-north-star"] });
+    void queryClient.cancelQueries({ queryKey: ["admin", "reports-north-star-prior"] });
+  }, [overviewShown, queryClient]);
   function change(next: ReportsFilters) {
     void navigate({ search: (prev) => ({ ...prev, ...next }), replace: true });
   }

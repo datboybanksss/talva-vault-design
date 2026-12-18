@@ -5608,6 +5608,7 @@ export type Database = {
         Args: { _cycle_end: string; _kind: string; _limit: number }
         Returns: string
       }
+      talent_billing_send_block: { Args: { _doc: string }; Returns: string }
       talent_billing_send_check: { Args: { _doc: string }; Returns: Json }
       talent_can_read_shared_doc: {
         Args: { _link_id: string; _originator: string; _years: number }

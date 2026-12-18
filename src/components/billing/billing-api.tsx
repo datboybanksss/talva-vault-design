@@ -196,6 +196,11 @@ export type BillingApi = {
     { number: string; delivery?: { to: string; sent: boolean }[] }
   >;
   markSent: Call<{ id: string }, { number: string }>;
+  /**
+   * Portals with a send allowance: why this document cannot be sent or marked as sent yet
+   * (its limit sentence), or null. A document already counted is never blocked.
+   */
+  sendBlock?: Call<{ id: string }, { message: string | null }>;
   setStatus: Call<{ id: string; status: BillingStatus }, unknown>;
   remove: Call<{ id: string }, unknown>;
   convert: Call<{ quote_id: string; invoice_number: string }, unknown>;

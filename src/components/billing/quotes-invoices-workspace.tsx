@@ -576,6 +576,23 @@ export function QuotesInvoicesWorkspace({
     onError: (e) => toast.error(friendlyError(e, "Failed")),
   });
 
+  // At the allowance: Send and Mark as sent are dimmed for a document that would count, and
+  // the preview says why. Asked afresh each time a preview opens; the database still refuses.
+  const isDraft = editor.status === "draft" || (editor.number || "").startsWith("DRAFT-");
+  const sendBlockFn = api.sendBlock;
+  const sendBlockQuery = useQuery({
+    queryKey: [...billingKey, "send-block", editor.id],
+    enabled: previewOpen && !!editor.id && !!sendBlockFn && isDraft,
+    staleTime: 0,
+    queryFn: () => {
+      if (!sendBlockFn || !editor.id) throw new Error("Save the record first");
+      return sendBlockFn({ data: { id: editor.id } });
+    },
+  });
+  const sendBlocked = sendBlockQuery.data?.message ?? null;
+  // Until the answer is in, the buttons wait rather than invite a send that would be refused.
+  const sendChecked = !sendBlockFn || !editor.id || !isDraft || sendBlockQuery.isFetched;
+
   const markPreviewSent = useMutation({
     mutationFn: async () => {
       if (!editor.id) throw new Error("Save the record first");
@@ -1650,17 +1667,21 @@ export function QuotesInvoicesWorkspace({
           lines={editor.lines.filter((l) => l.description.trim())}
           agency={previewAgency}
           sendFrom={sendFromLabel}
-          notice={sendRefusal}
+          notice={sendRefusal ?? sendBlocked}
           recipients={editor.recipient_emails}
           canSend={
             !!editor.id &&
             !!editor.client_id &&
             editor.recipient_emails.length > 0 &&
             senderReady &&
-            (editor.status === "draft" || (editor.number || "").startsWith("DRAFT-"))
+            isDraft &&
+            sendChecked &&
+            !sendBlocked
           }
           sendDisabledReason={
-            !editor.id
+            sendBlocked
+              ? sendBlocked
+              : !editor.id
               ? "Save this draft first before sending."
               : !editor.client_id
                 ? "Choose a client before sending."
@@ -1668,19 +1689,21 @@ export function QuotesInvoicesWorkspace({
                   ? "Add at least one recipient email address before sending."
                   : !senderReady
                     ? "Verify a sending address in Quotes & Invoices Settings before sending."
-                    : "This record has already been sent."
+                    : !sendChecked
+                      ? "Checking your allowance…"
+                      : "This record has already been sent."
           }
-          canMarkSent={
-            !!editor.id &&
-            !!editor.client_id &&
-            (editor.status === "draft" || (editor.number || "").startsWith("DRAFT-"))
-          }
+          canMarkSent={!!editor.id && !!editor.client_id && isDraft && sendChecked && !sendBlocked}
           markSentDisabledReason={
-            !editor.id
+            sendBlocked
+              ? sendBlocked
+              : !editor.id
               ? "Save this draft first."
               : !editor.client_id
                 ? "Choose a client before sending."
-                : "This record has already been sent."
+                : !sendChecked
+                  ? "Checking your allowance…"
+                  : "This record has already been sent."
           }
           onSend={() => send.mutate()}
           sending={send.isPending}

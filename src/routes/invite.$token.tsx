@@ -1,3 +1,5 @@
+import { NameFields } from "@/components/shared/name-fields";
+import { joinName, nameComplete, splitName } from "@/lib/person-name";
 import { recordPasswordSignIn } from "@/lib/completed-sign-in";
 import { TalVaultIcon, TalVaultWordmark } from "@/components/brand/talvault-logo";
 import { friendlyError } from "@/lib/friendly-error";
@@ -182,7 +184,10 @@ function Wizard({
   onDone: () => void;
 }) {
   const [step, setStep] = useState<StepKey>(1);
-  const [displayName, setDisplayName] = useState(invite.contact_person ?? "");
+  const [firstName, setFirstName] = useState(() => splitName(invite.contact_person ?? "").first);
+  const [surname, setSurname] = useState(() => splitName(invite.contact_person ?? "").surname);
+  // Stored as one full name, as before.
+  const displayName = joinName(firstName, surname);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -236,8 +241,8 @@ function Wizard({
   const goNext = () => {
     setError(null);
     if (step === 2) {
-      if (displayName.trim().length < 2) {
-        setError("Please enter your full name (min 2 characters).");
+      if (!nameComplete(firstName, surname)) {
+        setError("Please enter your first name and your surname.");
         return;
       }
     }
@@ -282,8 +287,10 @@ function Wizard({
       {step === 1 && <Step1 invite={invite} onContinue={goNext} />}
       {step === 2 && (
         <Step2
-          displayName={displayName}
-          setDisplayName={setDisplayName}
+          firstName={firstName}
+          surname={surname}
+          setFirstName={setFirstName}
+          setSurname={setSurname}
           phone={phone}
           setPhone={setPhone}
           onBack={goBack}
@@ -430,16 +437,20 @@ function Step1({
 }
 
 function Step2({
-  displayName,
-  setDisplayName,
+  firstName,
+  surname,
+  setFirstName,
+  setSurname,
   phone,
   setPhone,
   onBack,
   onContinue,
   error,
 }: {
-  displayName: string;
-  setDisplayName: (v: string) => void;
+  firstName: string;
+  surname: string;
+  setFirstName: (v: string) => void;
+  setSurname: (v: string) => void;
   phone: string;
   setPhone: (v: string) => void;
   onBack: () => void;
@@ -452,15 +463,14 @@ function Step2({
       <p className="tv-auth-tag">
         Tell us who you are. You can update this later from Account Settings.
       </p>
-      <div className="tv-auth-field">
-        <label htmlFor="name">Full name</label>
-        <input
-          id="name"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="e.g. Aisha Mokoena"
-        />
-      </div>
+      <NameFields
+        signUp
+        required
+        first={firstName}
+        surname={surname}
+        onFirst={setFirstName}
+        onSurname={setSurname}
+      />
       <div className="tv-auth-field">
         <label htmlFor="phone">Phone (optional)</label>
         <input

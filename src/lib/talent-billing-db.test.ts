@@ -11,6 +11,7 @@ const COPIED = [
   "plan_billing_rows(timestamptz,uuid)",
   "talent_billing_limit_text(text,integer,timestamptz)",
   "talent_billing_access(uuid)",
+  "talent_billing_send_block(uuid)",
   "talent_billing_send_check(uuid)",
   "talent_billing_send_guard()",
   "talent_billing_send_count()",
@@ -21,6 +22,7 @@ const NAMES = [
   "plan_billing_rows",
   "talent_billing_limit_text",
   "talent_billing_access",
+  "talent_billing_send_block",
   "talent_billing_send_check",
   "talent_billing_send_guard",
   "talent_billing_send_count",
@@ -276,6 +278,40 @@ describe.skipIf(!process.env["PGHOST"])(
       expect(sent).toBe("0/1");
       expect(afterEnding).toBe("t");
       expect(docsKept).toBe("1");
+    });
+    // Product owner decision, 18 Dec 2026: at the limit the screen dims Send and Mark as sent
+    // for a document that would count, and leaves a resend of a counted document alone.
+    it("at 2 of 2, says why a new document cannot be sent, never blocks a counted one, and records nothing", () => {
+      const doc = (n: number) => `'00000000-0000-4000-8000-${String(n).padStart(12, "0")}'`;
+      const out = run(`${drafts(FREE, "invoice", 1, 3)}${drafts(FREE, "quote", 4, 4)}${drafts(PLUS, "invoice", 5, 5)}
+      SELECT set_config('test.uid','${FREE}',true);
+      SELECT COALESCE(pg_temp.talent_billing_send_block(${doc(3)}),'free to send');
+      ${sends(1, 2)}
+      DELETE FROM pg_temp.plan_usage_events WHERE kind LIKE 'limit%';
+      SELECT pg_temp.talent_billing_send_block(${doc(3)});
+      SELECT COALESCE(pg_temp.talent_billing_send_block(${doc(1)}),'resend allowed');
+      SELECT COALESCE(pg_temp.talent_billing_send_block(${doc(4)}),'quote free to send');
+      SELECT COALESCE(pg_temp.talent_billing_send_block(${doc(5)}),'not yours');
+      SELECT count(*) FROM pg_temp.plan_usage_events WHERE kind LIKE 'limit%';
+      SELECT pg_temp.talent_billing_send_check(${doc(3)})->>'message';
+      SELECT pg_temp.talent_billing_send_check(${doc(1)})->>'counted';
+      SELECT set_config('test.uid','${PLUS}',true);
+      SELECT COALESCE(pg_temp.talent_billing_send_block(${doc(5)}),'plus free to send');
+      ${cycleEnd(FREE)}`);
+      const [before, , , blocked, resend, quote, stranger, recorded, check, counted, , plus, end] =
+        out.slice(-13);
+      const words = `You've sent your 2 invoices for this cycle. Your allowance resets on ${fmtDate(end ?? "")}.`;
+      expect(before).toBe("free to send");
+      expect(blocked).toBe(words);
+      expect(resend).toBe("resend allowed");
+      expect(quote).toBe("quote free to send");
+      expect(stranger).toBe("not yours");
+      // Asking why a button is dimmed is not a refusal, so no "limit reached" is recorded.
+      expect(recorded).toBe("0");
+      // The send check gives the same sentence, and a resend still passes as counted.
+      expect(check).toBe(words);
+      expect(counted).toBe("true");
+      expect(plus).toBe("plus free to send");
     });
   },
 );

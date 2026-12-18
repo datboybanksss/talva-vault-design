@@ -36,7 +36,31 @@ const row = (over: Partial<PlanRowType> = {}): PlanRowType => ({
   ...over,
 });
 
+/** Product owner decision, 18 Dec 2026: no upgrade wording in any limit message. */
+const UPSELL = /\bPlus\b|upgrade|available soon|to have more/i;
+
 describe("plan allowances", () => {
+  it("never mentions an upgrade in any limit message or notice, on any plan", () => {
+    for (const plan of ["free", "linked"] as const) {
+      const r = row({
+        plan,
+        storage_used: 1.5 * GB,
+        shares_used: 3,
+        ai_used: 3,
+        ai_limit: 3,
+      });
+      for (const code of ["size", "storage", "personal_shares", "ai", "no_ai"] as const)
+        expect(limitMessage(code, r)).not.toMatch(UPSELL);
+      for (const key of ["storage", "personal_shares", "ai"] as const)
+        expect(allowanceNotice(r, key) ?? "").not.toMatch(UPSELL);
+      expect(pausedNotice(r)).not.toMatch(UPSELL);
+    }
+  });
+  it("states the limit and when it resets", () => {
+    expect(limitMessage("personal_shares", row({ shares_used: 3 }))).toBe(
+      "You have used all 3 of your personal shares for this cycle. Your existing shares keep working. You can share again from 1 Dec 2026.",
+    );
+  });
   it("shows a notice from 80% of an allowance and a limit at 100%", () => {
     expect(allowanceState(7, 10)).toBe("ok");
     expect(allowanceState(8, 10)).toBe("near");
@@ -44,11 +68,11 @@ describe("plan allowances", () => {
     expect(allowanceState(500, null)).toBe("unlimited");
     expect(allowanceState(0, 0)).toBe("none");
   });
-  it("gives the reset date when personal shares are used up, and the Plus route", () => {
+  it("gives the reset date when personal shares are used up, with no upgrade wording", () => {
     const text = limitMessage("personal_shares", row({ shares_used: 3 }));
     expect(text).toContain("all 3 of your personal shares");
     expect(text).toContain("1 Dec 2026");
-    expect(text).toContain("Plus is available soon.");
+    expect(text).not.toMatch(UPSELL);
     expect(text).toContain("existing shares keep working");
   });
   it("says Free has no AI filing and that the file name was used", () => {
@@ -59,14 +83,14 @@ describe("plan allowances", () => {
       "available soon",
     );
   });
-  it("pauses uploads over the storage allowance with used versus allowed and both routes", () => {
+  it("pauses uploads over the storage allowance with used versus allowed and what the person can do", () => {
     const text = pausedNotice(row({ storage_used: 1.5 * GB }));
     expect(text).toContain("New uploads are paused");
     expect(text).toContain("1.5 GB");
     expect(text).toContain("1 GB");
     expect(text).toContain("Nothing has been removed");
     expect(text).toContain("remove documents");
-    expect(text).toContain("Plus is available soon.");
+    expect(text).not.toMatch(UPSELL);
   });
   it("warns at 80% of personal shares with the reset date", () => {
     expect(

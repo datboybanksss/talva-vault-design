@@ -239,9 +239,9 @@ Still open (waits on the product owner / email setup):
 - [x] On-screen pass as Owner at 1280/390, light and dark; 563 tests
 - [x] Fixed on the way: row menus now close before their dialog opens; a malformed email-preferences link shows "not valid"
 - [ ] Waits on Lara: PUBLIC_SITE_URL is not among the project secrets, so no invitation can be sent from the preview; confirm one send on the published site
-- [ ] Waits on Lara: keep or remove "To have more, move to Plus. Plus is available soon." in share/storage/AI limit messages (approved 29 Nov, conflicts with "no upsells")
+- [x] Upgrade wording removed everywhere (decision of 18 Dec)
 - [ ] Waits on a Test talent sign-in: Talent portal screens (Quotes & invoices, Email preferences card, plan limits)
-- [ ] Reports queries can run out of time (8 s) when tabs are opened in quick succession; Retry recovers
+- [x] Reports: superseded requests are cancelled and the launch-offer query is faster (18 Dec)
 
 ## Quotes & invoices design review (17 Dec 2026)
 - [x] Five decisions approved as proposed (recorded in project memory).
@@ -252,3 +252,11 @@ Still open (waits on the product owner / email setup):
 - [x] Four decisions approved (recorded in project memory).
 - [x] Agency card wording, no ID wording on invite forms, First name + Surname on every single invite form, Admin choice screenshot re-taken (name and avatar load about a second after a full page load).
 - [x] Agency Invitations list no longer scrolls sideways on a phone.
+
+## Product owner decisions, 18 Dec 2026
+- [x] No upgrade wording in limit messages, the uploads-paused notice and its held email (database wording too).
+- [x] Plan and allowances card: teal bars at every level.
+- [x] Sign-up screens ask for First name and Surname, prefilled from the invitation.
+- [x] Quotes & invoices at the limit: Send and Mark as sent dimmed with the inline notice; resend of a counted document stays active.
+- [x] Reports: superseded requests cancelled; launch-offer query faster with identical results.
+- [ ] Not seen on a real Talent account or a real invitation link: Talent screens were checked on a temporary sample page and sign-up screens with a sample invitation, because the sandbox cannot sign in as a Test talent.

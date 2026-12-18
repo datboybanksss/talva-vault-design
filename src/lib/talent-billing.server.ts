@@ -100,6 +100,17 @@ export async function loadBillingSettings(supabase: Db, userId: string) {
   };
 }
 
+/**
+ * Why Send and Mark as sent are dimmed for this document, in the database's own words, or
+ * null when it may be sent. A document already counted is never blocked. Reading it records
+ * nothing; the refusal itself is still made by assertSendAllowed and the database trigger.
+ */
+export async function sendBlock(supabase: Db, docId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("talent_billing_send_block", { _doc: docId });
+  if (error) throw databaseError(error, "Your allowance could not be checked. Please try again.");
+  return typeof data === "string" && data ? data : null;
+}
+
 /** Refuses a first send beyond the allowance, in the database's own words; a resend always passes. */
 export async function assertSendAllowed(supabase: Db, docId: string) {
   const { data, error } = await supabase.rpc("talent_billing_send_check", { _doc: docId });

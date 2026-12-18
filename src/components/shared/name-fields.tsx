@@ -11,6 +11,7 @@ export function NameFields({
   onSurname,
   required = false,
   prefix,
+  signUp = false,
 }: {
   first: string;
   surname: string;
@@ -19,12 +20,18 @@ export function NameFields({
   required?: boolean;
   /** For a contact rather than the invited person, e.g. "Main contact". */
   prefix?: string;
+  /** On a sign-up screen: the person's own name, in that screen's field style. */
+  signUp?: boolean;
 }) {
   const id = useId();
-  const mark = required ? " *" : "";
+  const mark = required && !signUp ? " *" : "";
+  const field = signUp ? "tv-auth-field" : "tvp-form-group";
   return (
-    <div className="tvp-name-row" style={{ gridColumn: "1 / -1" }}>
-      <div className="tvp-form-group">
+    <div
+      className={signUp ? "tvp-name-row tvp-name-row-auth" : "tvp-name-row"}
+      style={{ gridColumn: "1 / -1" }}
+    >
+      <div className={field}>
         <label htmlFor={`${id}-first`}>
           {prefix ? `${prefix} first name` : "First name"}
           {mark}
@@ -35,11 +42,11 @@ export function NameFields({
           onChange={(e) => onFirst(e.target.value)}
           required={required}
           maxLength={80}
-          autoComplete="off"
+          autoComplete={signUp ? "given-name" : "off"}
           placeholder="e.g. Thandi"
         />
       </div>
-      <div className="tvp-form-group">
+      <div className={field}>
         <label htmlFor={`${id}-surname`}>
           {prefix ? `${prefix} surname` : "Surname"}
           {mark}
@@ -50,7 +57,7 @@ export function NameFields({
           onChange={(e) => onSurname(e.target.value)}
           required={required}
           maxLength={80}
-          autoComplete="off"
+          autoComplete={signUp ? "family-name" : "off"}
           placeholder="e.g. Mokoena"
         />
       </div>

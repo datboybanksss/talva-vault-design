@@ -28,7 +28,6 @@ export const ALLOWANCE_LABEL: Record<AllowanceKey, string> = {
 };
 /** A notice is shown from this share of an allowance. */
 export const NEAR_LIMIT_SHARE = 0.8;
-export const UPGRADE_NOTE = "Plus is available soon.";
 
 const whole = z.number().int().nonnegative();
 export const PlanValues = z.object({
@@ -147,21 +146,19 @@ export function allowanceMeters(row: Usage): Meter[] {
     meter("ai", row.ai_used, row.ai_limit, String, row.ai_fair_use),
   ];
 }
-const upgrade = (plan: string) =>
-  plan === "plus" ? "" : ` To have more, move to Plus. ${UPGRADE_NOTE}`;
 const resets = (row: Pick<PlanRowType, "cycle_end">) => fmtDate(row.cycle_end);
 export type LimitCode = "size" | "storage" | "personal_shares" | "ai" | "no_ai";
 /** What a person is told when an allowance stops a new action. Nothing existing is affected. */
 export function limitMessage(code: LimitCode, row: PlanRowType): string {
   const plan = planLabel(row.plan);
   if (code === "size")
-    return `That file is larger than the ${sizeLabel(row.max_file ?? 0)} allowed for one document on the ${plan} plan.${upgrade(row.plan)}`;
+    return `That file is larger than the ${sizeLabel(row.max_file ?? 0)} allowed for one document on the ${plan} plan.`;
   if (code === "storage") return `${pausedNotice(row)} This upload was not added.`;
   if (code === "personal_shares")
-    return `You have used all ${row.shares_limit} of your personal shares for this cycle. Your existing shares keep working. You can share again from ${resets(row)}.${upgrade(row.plan)}`;
+    return `You have used all ${row.shares_limit} of your personal shares for this cycle. Your existing shares keep working. You can share again from ${resets(row)}.`;
   if (code === "no_ai")
-    return `AI organisation is not part of the ${plan} plan, so this document was filed by its file name. Plus includes AI organisation. ${UPGRADE_NOTE}`;
-  return `You have used your ${row.ai_limit} AI-organised documents for this cycle, so this one was filed by its file name. AI organisation is back on ${resets(row)}.${upgrade(row.plan)}`;
+    return `AI organisation is not part of the ${plan} plan, so this document was filed by its file name.`;
+  return `You have used your ${row.ai_limit} AI-organised documents for this cycle, so this one was filed by its file name. AI organisation is back on ${resets(row)}.`;
 }
 /** The notice shown once an allowance is 80% used or more, or null when none applies. */
 export function allowanceNotice(row: PlanRowType, key: AllowanceKey): string | null {
@@ -174,7 +171,7 @@ export function allowanceNotice(row: PlanRowType, key: AllowanceKey): string | n
         ? `${m.used} of your ${m.limit} personal shares for this cycle`
         : `${m.used} of your ${m.limit} AI-organised documents for this cycle`;
   const next = key === "storage" ? "" : ` They reset on ${resets(row)}.`;
-  return `You have used ${used}.${next}${upgrade(row.plan)}`;
+  return `You have used ${used}.${next}`;
 }
 /** The plan line a talent sees, including a launch free period. */
 /** Storage used against the allowance, with both ways to upload again. Nothing is ever removed. */
@@ -182,7 +179,7 @@ export function pausedNotice(
   row: Pick<PlanRowType, "storage_used" | "storage_limit" | "plan">,
 ): string {
   const full = row.storage_limit !== null && row.storage_used >= row.storage_limit;
-  return `${full ? "New uploads are paused: your" : "That file would not fit: your"} vault holds ${sizeLabel(row.storage_used)} and the ${planLabel(row.plan)} plan allows ${sizeLabel(row.storage_limit ?? 0)}. Nothing has been removed, and every document can still be viewed and downloaded. To upload again, remove documents you no longer need${row.plan === "plus" ? "." : ` or move to Plus. ${UPGRADE_NOTE}`}`;
+  return `${full ? "New uploads are paused: your" : "That file would not fit: your"} vault holds ${sizeLabel(row.storage_used)} and the ${planLabel(row.plan)} plan allows ${sizeLabel(row.storage_limit ?? 0)}. Nothing has been removed, and every document can still be viewed and downloaded. To upload again, remove documents you no longer need until your vault is under the allowance.`;
 }
 export function planSummary(row: PlanRowType): string {
   if (row.plus_source === "launch" && row.free_end)

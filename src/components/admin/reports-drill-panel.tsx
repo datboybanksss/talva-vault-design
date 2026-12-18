@@ -100,7 +100,7 @@ export function ReportsDrillPanel({
   const q = useQuery({
     queryKey: ["admin", "reports-drill", input, offset],
     enabled: !!drill,
-    queryFn: () => load({ data: { ...input, limit: PAGE, offset } }),
+    queryFn: ({ signal }) => load({ data: { ...input, limit: PAGE, offset }, signal }),
   });
   const key = drillKeyFigure(drill?.label ?? ""),
     total = q.data?.total ?? 0;

@@ -7,6 +7,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ReportsInput, reportDefaults, type ReportsFilters } from "./reports-contract";
 import { assertReportPermission } from "./reports-access";
 import { databaseError } from "./security-errors";
+import { requestSignal } from "./request-abort.server";
 import {
   HistorySnapshot,
   HistoryRecord,
@@ -42,8 +43,16 @@ const sectionFilters = (f: ReportsFilters): ReportsFilters => ({
   reminders: "all",
   marketing: "all",
 });
-async function loadHistory(from: string, to: string, filters: ReportsFilters, asOf: string) {
+async function loadHistory(
+  from: string,
+  to: string,
+  filters: ReportsFilters,
+  asOf: string,
+  /** A screen load passes the request's signal: a superseded load starts no further query. */
+  signal: AbortSignal = new AbortController().signal,
+) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  signal.throwIfAborted();
   // A lost Founding Member discount is recorded once, permanently, before anything is reported.
   const recorded = await supabaseAdmin.rpc("reports_record_discount_losses");
   if (recorded.error)
@@ -51,17 +60,21 @@ async function loadHistory(from: string, to: string, filters: ReportsFilters, as
       recorded.error,
       "Founding Member discounts could not be checked. Please try again.",
     );
-  const result = await supabaseAdmin.rpc("reports_history_snapshot", {
-    _from: from,
-    _to: to,
-    _filters: filters,
-    _as_of: asOf,
-  });
+  signal.throwIfAborted();
+  const result = await supabaseAdmin
+    .rpc("reports_history_snapshot", {
+      _from: from,
+      _to: to,
+      _filters: filters,
+      _as_of: asOf,
+    })
+    .abortSignal(signal);
   if (result.error)
     throw databaseError(result.error, "Historical reports could not be loaded. Please try again.");
   // Launch offer settings and AI filing usage (usage only, never contents) join the same history.
+  signal.throwIfAborted();
   const [allowance, offer, ai, members, events, targets] = await Promise.all([
-    supabaseAdmin.rpc("reports_allowance_history", { _as_of: asOf }),
+    supabaseAdmin.rpc("reports_allowance_history", { _as_of: asOf }).abortSignal(signal),
     supabaseAdmin.rpc("reports_launch_offer_config"),
     supabaseAdmin.rpc("reports_ai_usage", { _as_of: asOf }),
     supabaseAdmin
@@ -130,7 +143,7 @@ export const getReportsAnalytics = createServerFn({ method: "GET" })
     const asOf = data.asOf ?? new Date().toISOString();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [h, spend, prices, email] = await Promise.all([
-      loadHistory(data.from, data.to, sectionFilters(data.filters), asOf),
+      loadHistory(data.from, data.to, sectionFilters(data.filters), asOf, requestSignal()),
       loadSpend(context.supabase),
       loadPrices(context.supabase),
       supabaseAdmin.from("email_centre_settings").select("domain_verified").maybeSingle(),

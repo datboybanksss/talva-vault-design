@@ -6,6 +6,7 @@ import {
   saveTalentBillingDoc,
   sendTalentBillingDoc,
   markTalentBillingDocSent,
+  getTalentSendBlock,
   updateTalentBillingDocStatus,
   deleteTalentBillingDoc,
   convertTalentQuoteToInvoice,
@@ -27,6 +28,7 @@ export function useTalentBillingApi(): BillingApi {
   const save = useServerFn(saveTalentBillingDoc);
   const send = useServerFn(sendTalentBillingDoc);
   const markSent = useServerFn(markTalentBillingDocSent);
+  const sendBlock = useServerFn(getTalentSendBlock);
   const setStatus = useServerFn(updateTalentBillingDocStatus);
   const remove = useServerFn(deleteTalentBillingDoc);
   const convert = useServerFn(convertTalentQuoteToInvoice);
@@ -48,6 +50,7 @@ export function useTalentBillingApi(): BillingApi {
       save,
       send,
       markSent,
+      sendBlock,
       setStatus,
       remove,
       convert,
@@ -66,6 +69,7 @@ export function useTalentBillingApi(): BillingApi {
       save,
       send,
       markSent,
+      sendBlock,
       setStatus,
       remove,
       convert,

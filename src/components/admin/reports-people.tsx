@@ -113,15 +113,15 @@ export function ReportsPeople({
   };
   const q = useQuery({
     queryKey: ["admin", "reports-people", input, offset],
-    queryFn: () => load({ data: { ...input, offset } }),
+    queryFn: ({ signal }) => load({ data: { ...input, offset }, signal }),
   });
   const everyone = useQuery({
     queryKey: ["admin", "reports-people-print", input],
     enabled: printing,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const rows: ReportsPerson[] = [];
       for (let at = 0; ; at += 200) {
-        const page = await load({ data: { ...input, offset: at, limit: 200 } });
+        const page = await load({ data: { ...input, offset: at, limit: 200 }, signal });
         rows.push(...page.rows);
         if (rows.length >= page.total || page.rows.length === 0) return rows;
       }

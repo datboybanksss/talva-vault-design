@@ -3891,6 +3891,12 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Quotes & invoices preview: a button that cannot be used yet (allowance used, draft not saved) is visibly dimmed. */
+.billing-preview-toolbar :is(.tvp-primary, .tvp-secondary):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
 .tvp-modal :is(.tvp-primary, .tvp-secondary, .tvp-danger):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -9294,12 +9300,7 @@ a.tvp-entity-card:focus-visible {
   border-radius: inherit;
   background: var(--primary);
 }
-.tvp-plan-meters li[data-state="near"] .tvp-plan-meter span {
-  background: var(--st-expired-fg);
-}
-.tvp-plan-meters li[data-state="at"] .tvp-plan-meter span {
-  background: var(--st-declined-fg);
-}
+/* An allowance being used is not an error: every bar stays the calm brand teal at every level. */
 
 /* Talent quotes and invoices: sends used this cycle, sender details, client list */
 .tvp-send-usage {
@@ -9320,10 +9321,6 @@ a.tvp-entity-card:focus-visible {
 .tvp-send-meters {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 24px;
-}
-/* An allowance being used is not an error: the bar stays the calm brand teal at every level. */
-.tvp-plan-meters.tvp-send-meters li[data-state] .tvp-plan-meter span {
-  background: var(--primary);
 }
 .tvp-sender-list {
   display: grid;
@@ -9362,7 +9359,7 @@ a.tvp-entity-card:focus-visible {
 .tvp-plan-paused {
   margin: 10px 0;
   padding: 10px 12px;
-  border-left: 3px solid var(--st-warning-fg);
+  border-left: 3px solid var(--primary);
   background: var(--muted);
   color: var(--foreground);
   border-radius: 6px;
@@ -10452,5 +10449,15 @@ a.tvp-entity-card:focus-visible {
 @media (max-width: 520px) {
   .tvp-name-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Sign-up screens: the same two name fields, in the sign-up field style. */
+.tvp-name-row-auth {
+  align-items: start;
+}
+@media (max-width: 520px) {
+  .tvp-name-row-auth {
+    gap: 0;
   }
 }

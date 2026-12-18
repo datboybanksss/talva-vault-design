@@ -1,3 +1,5 @@
+import { NameFields } from "@/components/shared/name-fields";
+import { joinName, nameComplete, splitName } from "@/lib/person-name";
 import { recordPasswordSignIn } from "@/lib/completed-sign-in";
 import { SHARE_TERM_CAPITALISED, SHARE_RECIPIENT_TERM_CAPITALISED } from "@/lib/terms";
 import { getRegistrationCopy, type RegistrationCopy } from "@/lib/registration-copy.functions";
@@ -216,7 +218,10 @@ function Wizard({
   onDone: () => void;
 }) {
   const [step, setStep] = useState<StepKey>(1);
-  const [fullName, setFullName] = useState(invite.talent_name ?? "");
+  const [firstName, setFirstName] = useState(() => splitName(invite.talent_name ?? "").first);
+  const [surname, setSurname] = useState(() => splitName(invite.talent_name ?? "").surname);
+  // Stored as one full name, as before.
+  const fullName = joinName(firstName, surname);
   const [dob, setDob] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -282,8 +287,8 @@ function Wizard({
     if (checking) return;
     setError(null);
     if (step === 2) {
-      if (fullName.trim().length < 2) {
-        setError("Please enter your full name (min 2 characters).");
+      if (!nameComplete(firstName, surname)) {
+        setError("Please enter your first name and your surname.");
         return;
       }
       if (!copy) return;
@@ -294,7 +299,8 @@ function Wizard({
         });
         if (!result.allowed) {
           if (result.terminal) {
-            setFullName("");
+            setFirstName("");
+            setSurname("");
             setDob("");
             setPhone("");
             setPassword("");
@@ -354,8 +360,10 @@ function Wizard({
       {step === 2 && (
         <Step2
           copy={copy}
-          fullName={fullName}
-          setFullName={setFullName}
+          firstName={firstName}
+          surname={surname}
+          setFirstName={setFirstName}
+          setSurname={setSurname}
           dob={dob}
           setDob={setDob}
           phone={phone}
@@ -468,8 +476,10 @@ function Step1({
 }
 
 function Step2({
-  fullName,
-  setFullName,
+  firstName,
+  surname,
+  setFirstName,
+  setSurname,
   copy,
   dob,
   setDob,
@@ -479,8 +489,10 @@ function Step2({
   onContinue,
   error,
 }: {
-  fullName: string;
-  setFullName: (v: string) => void;
+  firstName: string;
+  surname: string;
+  setFirstName: (v: string) => void;
+  setSurname: (v: string) => void;
   copy: RegistrationCopy | undefined;
   dob: string;
   setDob: (v: string) => void;
@@ -494,15 +506,14 @@ function Step2({
     <>
       <h2 className="tv-auth-title">Confirm your details</h2>
       <p className="tv-auth-tag">{copy?.privacy_help}</p>
-      <div className="tv-auth-field">
-        <label htmlFor="full-name">{copy?.legal_name_label}</label>
-        <input
-          id="full-name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          placeholder="e.g. Aisha Mokoena"
-        />
-      </div>
+      <NameFields
+        signUp
+        required
+        first={firstName}
+        surname={surname}
+        onFirst={setFirstName}
+        onSurname={setSurname}
+      />
       <div className="tv-auth-field">
         <label htmlFor="dob">{copy?.birth_date_label}</label>
         <input id="dob" type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
