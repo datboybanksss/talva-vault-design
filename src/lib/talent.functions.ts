@@ -292,7 +292,7 @@ export const getTalentBellFeed = createServerFn({ method: "GET" })
 export const markTalentNotificationRead = createServerFn({ method: "POST" })
   .middleware([requireTalentTermsAccepted])
   .inputValidator((d: unknown) =>
-    z.object({ id: z.string().uuid(), read: z.boolean().default(true) }).parse(d),
+    z.object({ id: z.guid(), read: z.boolean().default(true) }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -332,7 +332,7 @@ export const runMyReminderScan = createServerFn({ method: "POST" })
 
 export const dismissTalentNotification = createServerFn({ method: "POST" })
   .middleware([requireTalentTermsAccepted])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase
@@ -380,7 +380,7 @@ export const updateTalentProfile = createServerFn({ method: "POST" })
 export const getRosterSharedContents = createServerFn({ method: "GET" })
   .middleware([requireTalentTermsAccepted])
   .inputValidator((input: unknown) =>
-    z.object({ link_id: z.string().uuid().optional() }).optional().parse(input),
+    z.object({ link_id: z.guid().optional() }).optional().parse(input),
   )
   .handler(async ({ data: input, context }) => {
     const { supabase, userId } = context;
@@ -450,7 +450,7 @@ export const getRosterSharedContents = createServerFn({ method: "GET" })
     };
   });
 
-const DownloadInput = z.object({ document_id: z.string().uuid() });
+const DownloadInput = z.object({ document_id: z.guid() });
 
 export const getSharedDocumentDownloadUrl = createServerFn({ method: "POST" })
   .middleware([requireTalentTermsAccepted])
@@ -506,7 +506,7 @@ async function getCallerLink(supabase: SupabaseClient<Database>, userId: string,
 export const listTalentDocumentRequests = createServerFn({ method: "GET" })
   .middleware([requireTalentTermsAccepted])
   .inputValidator((input: unknown) =>
-    z.object({ link_id: z.string().uuid().optional() }).optional().parse(input),
+    z.object({ link_id: z.guid().optional() }).optional().parse(input),
   )
   .handler(async ({ data: input, context }) => {
     const { supabase, userId } = context;
@@ -548,7 +548,7 @@ export const listTalentDocumentRequests = createServerFn({ method: "GET" })
   });
 
 const RequestUploadInput = z.object({
-  request_id: z.string().uuid(),
+  request_id: z.guid(),
   filename: z.string().trim().min(1).max(240),
   mime_type: z.string().trim().max(120).optional(),
 });
@@ -595,7 +595,7 @@ export const createTalentRequestUploadUrl = createServerFn({ method: "POST" })
   });
 
 const SubmitRequestInput = z.object({
-  request_id: z.string().uuid(),
+  request_id: z.guid(),
   storage_path: z.string().max(10000).min(1),
   filename: z.string().min(1).max(240),
   size_bytes: z.number().int().nonnegative().optional(),

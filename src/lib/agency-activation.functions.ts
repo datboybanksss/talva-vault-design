@@ -64,7 +64,7 @@ const activateInput = z.object({
   phone: z.string().trim().max(40).optional().or(z.literal("")),
   password: z.string().min(12).max(200),
   terms_accepted: z.literal(true),
-  terms_document_id: z.string().uuid(),
+  terms_document_id: z.guid(),
   terms_body_sha256: z
     .string()
     .max(10000)

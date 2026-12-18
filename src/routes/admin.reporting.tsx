@@ -1,5 +1,4 @@
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,15 +55,15 @@ import { fmtDate } from "@/lib/display-dates";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/friendly-error";
 import { useSessionReady } from "@/hooks/use-session-ready";
-const text = (value: string) => fallback(z.string(), value).default(value);
+const text = (value: string) => z.string().default(value).catch(value);
 const searchSchema = z.object({
   tab: text("overview"),
   preset: text("30d"),
   compare: text("previous"),
   accounts: text("real"),
   account_type: text("all"),
-  agencies: fallback(z.array(z.string()), []).default([]),
-  people: fallback(z.array(z.string()), []).default([]),
+  agencies: z.array(z.string()).default([]).catch([]),
+  people: z.array(z.string()).default([]).catch([]),
   talent: text("all"),
   source: text("all"),
   method: text("all"),
@@ -84,7 +83,7 @@ const searchSchema = z.object({
   drill: text(""),
 });
 export const Route = createFileRoute("/admin/reporting")({
-  validateSearch: zodValidator(searchSchema),
+  validateSearch: searchSchema,
   head: () => ({
     meta: [
       { title: "Reports · TalVault Admin" },

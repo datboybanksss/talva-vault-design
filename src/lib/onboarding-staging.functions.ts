@@ -10,7 +10,7 @@ import { reasonForRejection } from "@/lib/document-quarantine";
 import { talentOnboardingSlotAllowed } from "./talent-registration-core";
 
 const Kind = z.enum(["agency", "talent"]);
-const SessionInput = z.object({ kind: Kind, session_id: z.string().uuid() });
+const SessionInput = z.object({ kind: Kind, session_id: z.guid() });
 
 /** Only admins who can create invitations may stage files. */
 async function assertCanInvite(supabase: SupabaseClient, userId: string) {
@@ -144,7 +144,7 @@ export const stageOnboardingDocument = createServerFn({ method: "POST" })
 
 export const deleteStagedOnboardingDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
     await assertCanInvite(supabase, userId);

@@ -16,7 +16,7 @@ async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
 /** Real merge values for the Review email step (link, inviting admin, saved wording). */
 export const getAdminInviteEmailContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ kind: kindSchema, id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ kind: kindSchema, id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertAdmin(supabase, userId);
@@ -44,7 +44,7 @@ export const saveAdminInviteWording = createServerFn({ method: "POST" })
     z
       .object({
         kind: kindSchema,
-        id: z.string().uuid(),
+        id: z.guid(),
         wording: z
           .object({
             subject: z.string().trim().min(1).max(WORDING_LIMITS.subject),
@@ -87,7 +87,7 @@ export const saveAdminInviteWording = createServerFn({ method: "POST" })
 /** The exact email that was last sent for this invitation, read-only. */
 export const getSentAdminInviteEmail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ kind: kindSchema, id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ kind: kindSchema, id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertAdmin(supabase, userId);

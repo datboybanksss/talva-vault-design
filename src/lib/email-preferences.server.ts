@@ -3,7 +3,7 @@ import { EmailPreferences, LinkPurpose, type EmailChoiceKey } from "./email-pref
 import { databaseError } from "./security-errors";
 import { z } from "zod";
 
-const Link = z.object({ user_id: z.string().uuid(), purpose: LinkPurpose });
+const Link = z.object({ user_id: z.guid(), purpose: LinkPurpose });
 
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 

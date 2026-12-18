@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,10 +24,10 @@ import { friendlyError } from "@/lib/friendly-error";
 import { useSessionReady } from "@/hooks/use-session-ready";
 import { useStackedTables } from "@/hooks/use-stacked-tables";
 
-const searchSchema = z.object({ accounts: fallback(z.string(), "real").default("real") });
+const searchSchema = z.object({ accounts: z.string().default("real").catch("real") });
 const SCOPES = ["real", "test", "all"] as const;
 export const Route = createFileRoute("/admin/launch-admin")({
-  validateSearch: zodValidator(searchSchema),
+  validateSearch: searchSchema,
   head: () => ({
     meta: [
       { title: "Launch admin · TalVault Admin" },

@@ -1032,7 +1032,7 @@ export const createTalentInvitationMine = createServerFn({ method: "POST" })
         expiry_days: z.number().int().min(1).max(60).default(14),
         folder_mode: z.enum(["standard", "custom"]).default("standard"),
         folder_selection: z.array(folderSelectionItem).max(200).default([]),
-        manager_user_id: z.string().uuid().nullable().optional(),
+        manager_user_id: z.guid().nullable().optional(),
         talent_type: z.string().max(60).nullable().optional(),
       })
       .parse(d),
@@ -1439,7 +1439,7 @@ export const listAgencyVaultDocuments = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        talentLinkId: z.string().uuid().nullish(),
+        talentLinkId: z.guid().nullish(),
         folderNames: z.array(z.string()).max(200).nullish(),
         folder: z.string().max(10000).nullish(),
         search: z.string().max(10000).default(""),
@@ -1576,7 +1576,7 @@ export const getAgencyVaultTalentSummary = createServerFn({ method: "GET" })
 /** Grouped per-folder counts for one talent (folder grid badges). */
 export const getAgencyVaultFolderCounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ talent_link_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ talent_link_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -1664,7 +1664,7 @@ const FOLDER_COLUMNS =
 // List folders provisioned for a specific talent link (from M2 invite selection).
 export const listAgencyTalentFolders = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ talent_link_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ talent_link_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -1722,7 +1722,7 @@ export const listAllAgencyProvisionedFolders = createServerFn({ method: "POST" }
 // End / reactivate a talent relationship. Owner-only.
 export const endTalentRelationship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -1771,7 +1771,7 @@ export const endTalentRelationship = createServerFn({ method: "POST" })
 
 export const reactivateTalentRelationship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -1821,7 +1821,7 @@ export const registerAgencyVaultDocument = createServerFn({ method: "POST" })
         name: z.string().max(10000).min(1),
         folder: z.string().max(10000).min(1),
         storage_path: z.string().max(10000).min(1),
-        talent_link_id: z.string().uuid().nullable().optional(),
+        talent_link_id: z.guid().nullable().optional(),
         status: z.enum(["ai_suggested", "filed", "needs_review"]).default("needs_review"),
         validity_expires_at: z.string().max(10000).nullable().optional(),
         mime_type: z.string().max(160).nullable().optional(),
@@ -1916,7 +1916,7 @@ export const getAgencyVaultSignedUrl = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid(),
+        id: z.guid(),
         disposition: z.enum(["inline", "attachment"]).default("attachment"),
       })
       .parse(d),
@@ -1955,7 +1955,7 @@ export const getAgencyVaultSignedUrl = createServerFn({ method: "POST" })
 
 export const deleteAgencyVaultDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2051,7 +2051,7 @@ export const listRecentlyDeletedDocuments = createServerFn({ method: "GET" })
 
 export const restoreDeletedDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await getWritableCallerAgency(supabase, userId);
@@ -2068,7 +2068,7 @@ export const restoreDeletedDocument = createServerFn({ method: "POST" })
 
 export const stopSharingDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await getWritableCallerAgency(supabase, userId);
@@ -2124,10 +2124,10 @@ export const upsertAgencyRetentionRule = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         scope: z.enum(["folder", "document"]),
         scope_value: z.string().max(10000).min(1).nullable().optional(),
-        document_id: z.string().uuid().nullable().optional(),
+        document_id: z.guid().nullable().optional(),
         retention_years: z.number().int().min(0).max(100),
         description: z.string().max(10000).nullable().optional(),
       })
@@ -2197,7 +2197,7 @@ export const upsertAgencyRetentionRule = createServerFn({ method: "POST" })
 
 export const deleteAgencyRetentionRule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2228,7 +2228,7 @@ export const deleteAgencyRetentionRule = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 export const listAgencyDocumentVersions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ document_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ document_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -2275,7 +2275,7 @@ export const registerAgencyDocumentVersion = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        document_id: z.string().uuid(),
+        document_id: z.guid(),
         storage_path: z.string().max(10000).min(1),
         name: z.string().max(10000).min(1),
         size_bytes: z.number().int().nullable().optional(),
@@ -2392,7 +2392,7 @@ export const getAgencyVersionSignedUrl = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        version_id: z.string().uuid(),
+        version_id: z.guid(),
         disposition: z.enum(["inline", "attachment"]).default("inline"),
       })
       .parse(d),
@@ -2438,7 +2438,7 @@ export const getAgencyVersionSignedUrl = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 
 const templateItemSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   folder_name: z.string().min(1).max(120),
   sort_order: z.number().int().min(0).default(0),
   default_retention_years: z.number().int().min(0).max(100).nullable().optional(),
@@ -2479,7 +2479,7 @@ export const upsertAgencyFolderTemplate = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         name: z.string().min(1).max(120),
         description: z.string().max(500).nullable().optional(),
         is_default: z.boolean().optional(),
@@ -2550,7 +2550,7 @@ export const upsertAgencyFolderTemplate = createServerFn({ method: "POST" })
 
 export const deleteAgencyFolderTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2580,7 +2580,7 @@ export const deleteAgencyFolderTemplate = createServerFn({ method: "POST" })
 
 export const applyAgencyFolderTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ template_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ template_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2694,7 +2694,7 @@ export const upsertAgencyBillingDoc = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         kind: billingKind,
         number: z.string().min(1).max(64),
         client_name: z.string().max(200).nullable().optional(),
@@ -2794,9 +2794,7 @@ export const upsertAgencyBillingDoc = createServerFn({ method: "POST" })
 
 export const updateAgencyBillingDocStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ id: z.string().uuid(), status: billingStatus }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ id: z.guid(), status: billingStatus }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2824,7 +2822,7 @@ export const updateAgencyBillingDocStatus = createServerFn({ method: "POST" })
 
 export const deleteAgencyBillingDoc = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2864,7 +2862,7 @@ export const deleteAgencyBillingDoc = createServerFn({ method: "POST" })
 
 export const setBillingDocShared = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), shared: z.boolean() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid(), shared: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -2894,7 +2892,7 @@ export const convertQuoteToInvoice = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        quote_id: z.string().uuid(),
+        quote_id: z.guid(),
         invoice_number: z.string().min(1).max(64),
         issued_at: z.string().max(10000).min(10).optional(),
         due_date: z.string().max(10000).min(10).nullable().optional(),
@@ -3101,7 +3099,7 @@ export const listAgencyAuditActions = createServerFn({ method: "GET" })
 
 export const getAgencyContract = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -3171,7 +3169,7 @@ export const updateAgencyContractMeta = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid(),
+        id: z.guid(),
         contract_client_name: z.string().max(200).nullable().optional(),
         contract_start_date: z.string().max(10000).nullable().optional(),
         contract_end_date: z.string().max(10000).nullable().optional(),
@@ -3226,7 +3224,7 @@ export const createInvoiceForContract = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        contract_id: z.string().uuid(),
+        contract_id: z.guid(),
         number: z.string().trim().min(1).max(64),
         total_cents: z.number().int().min(0),
         issued_at: z.string().max(10000).min(10).optional(),
@@ -3366,7 +3364,7 @@ export const listAgencyDocumentRequests = createServerFn({ method: "GET" })
 
 export const getAgencyDocumentRequest = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -3393,7 +3391,7 @@ export const createAgencyDocumentRequest = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        talent_link_id: z.string().uuid(),
+        talent_link_id: z.guid(),
         title: z.string().min(1).max(200),
         folder: z.string().min(1).max(100),
         instructions: z.string().max(2000).nullable().optional(),
@@ -3437,7 +3435,7 @@ export const reviewAgencyDocumentRequest = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid(),
+        id: z.guid(),
         outcome: z.enum(["completed", "resubmission_required", "cancelled"]),
         reason_code: reviewReasonCodes.optional(),
         notes: z.string().max(2000).optional(),
@@ -3907,7 +3905,7 @@ export const updateAgencyLogoPath = createServerFn({ method: "POST" })
 
 export const getBillingDocFull = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -3941,7 +3939,7 @@ export const getBillingDocFull = createServerFn({ method: "GET" })
   });
 
 const billingLineInput = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   description: z.string().min(1).max(500),
   quantity: z.number().min(0),
   unit_price_cents: z.number().int(),
@@ -3954,7 +3952,7 @@ export const saveAgencyBillingDocFull = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         kind: z.enum(["quote", "invoice"]),
         number: z.string().max(64).optional(),
         client_name: z.string().max(200).nullable(),
@@ -3982,10 +3980,10 @@ export const saveAgencyBillingDocFull = createServerFn({ method: "POST" })
         recipient_vat_number: z.string().max(64).nullable(),
         recipient_email: z.string().max(200).nullable(),
         recipient_emails: z.array(z.string().trim().email().max(200)).max(20).optional(),
-        client_id: z.string().uuid().nullable().optional(),
+        client_id: z.guid().nullable().optional(),
         recipient_contact_person: z.string().max(200).nullable().optional(),
         save_client: z.boolean().optional(),
-        talent_link_id: z.string().uuid().nullable().optional(),
+        talent_link_id: z.guid().nullable().optional(),
 
         acceptance_window_days: z.number().int().min(1).max(365).nullable(),
         payment_terms_days: z.number().int().min(1).max(365).nullable(),
@@ -4228,7 +4226,7 @@ export const sendAgencyBillingDoc = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid(),
+        id: z.guid(),
         recipients: z.array(z.string().trim().email().max(200)).max(20).optional(),
       })
       .parse(d),
@@ -4411,7 +4409,7 @@ export const sendAgencyBillingDoc = createServerFn({ method: "POST" })
  */
 export const markAgencyBillingDocSentManually = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -4854,7 +4852,7 @@ export const upsertAgencySubfolderSetting = createServerFn({ method: "POST" })
 /** Drop an agency override, returning the subfolder to the platform default. */
 export const deleteAgencySubfolderSetting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -4879,7 +4877,7 @@ export const updateTalentLinkTalentType = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        talent_link_id: z.string().uuid(),
+        talent_link_id: z.guid(),
         talent_type: z.string().min(1).max(60),
       })
       .parse(d),
@@ -4934,7 +4932,7 @@ export const updateTalentLinkTalentType = createServerFn({ method: "POST" })
 /** Payments recorded against one invoice, newest first, plus the running totals. */
 export const listInvoicePayments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ doc_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ doc_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -4970,7 +4968,7 @@ export const recordInvoicePayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        doc_id: z.string().uuid(),
+        doc_id: z.guid(),
         amount_cents: z.number().int().positive(),
         paid_on: z.string().max(10000).min(10),
         method: z.string().max(60).nullable().optional(),
@@ -5044,7 +5042,7 @@ export const recordInvoicePayment = createServerFn({ method: "POST" })
 
 export const deleteInvoicePayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -5132,7 +5130,7 @@ export const updateAgencyStaffRole = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        member_id: z.string().uuid(),
+        member_id: z.guid(),
         role: z.enum(["staff", "lead"]),
       })
       .parse(d),
@@ -5184,7 +5182,7 @@ export const updateAgencyStaffRole = createServerFn({ method: "POST" })
  */
 export const removeAgencyStaffMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ member_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ member_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -5393,7 +5391,7 @@ export const listAgencyClients = createServerFn({ method: "GET" })
 /** One client plus their quote and invoice history, for the detail panel. */
 export const getAgencyClientDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);
@@ -5457,7 +5455,7 @@ export const saveAgencyClient = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         name: z.string().trim().min(1, "Client name is required").max(200),
         contact_person: z.string().trim().max(200).nullable().optional(),
         emails: z
@@ -5478,7 +5476,7 @@ export const saveAgencyClient = createServerFn({ method: "POST" })
         payment_terms_days: z.number().int().min(0).max(365).nullable().optional(),
         trading_name: z.string().trim().max(200).nullable().optional(),
         company_registration_number: z.string().trim().max(80).nullable().optional(),
-        relationship_manager_user_id: z.string().uuid().nullable().optional(),
+        relationship_manager_user_id: z.guid().nullable().optional(),
       })
       .parse(d),
   )
@@ -5552,7 +5550,7 @@ export const checkAgencyClientDuplicates = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().nullable().optional(),
+        id: z.guid().nullable().optional(),
         name: z.string().max(200).optional(),
         emails: z.array(z.string().max(200)).max(20).optional(),
         vat_number: z.string().max(64).optional(),
@@ -5573,7 +5571,7 @@ export const checkAgencyClientDuplicates = createServerFn({ method: "POST" })
 
 export const restoreAgencyClient = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -5602,7 +5600,7 @@ export const restoreAgencyClient = createServerFn({ method: "POST" })
 
 export const removeAgencyClient = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -5653,8 +5651,8 @@ export const setTalentManager = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        talent_link_id: z.string().uuid(),
-        manager_user_id: z.string().uuid().nullable(),
+        talent_link_id: z.guid(),
+        manager_user_id: z.guid().nullable(),
       })
       .parse(d),
   )
@@ -5714,9 +5712,7 @@ export const setTalentManager = createServerFn({ method: "POST" })
 /** Attach an unlinked quote/invoice to a talent on the caller's own roster. */
 export const linkBillingDocToTalent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ doc_id: z.string().uuid(), talent_link_id: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ doc_id: z.guid(), talent_link_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const { agencyId } = await getWritableCallerAgency(supabase, userId);
@@ -5767,7 +5763,7 @@ export const linkBillingDocToTalent = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 export const getAgencyTalentDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ talent_link_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ talent_link_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { agencyId } = await getCallerAgency(supabase, userId);

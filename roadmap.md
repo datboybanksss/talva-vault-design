@@ -273,3 +273,8 @@ Still open (waits on the product owner / email setup):
 - [x] Addendum (18 Dec): type limits added to the four document/logo buckets (sizes were already set) and tested; trigger functions already closed to direct calls; mfa_enforced() now signed-in only (read after the password step); Agencies tab and download match the database (3 accepted + 3 invited real, 6 + 5 test) and talent 0 real / 13 test.
 - [ ] Addendum: the three 23 Oct backup tables (157, 96 and 18 rows; nothing uses them) are closed off and marked retired, not dropped: deleting tables needs the owner to allow it in Settings -> Agent permissions.
 - [ ] For the product owner: 8 Test talent are linked to Real agencies, so 'registered talent' on the Agencies tab is 0 Real + 4 Test but 12 under All.
+
+## Product owner approvals (18 Dec, afternoon)
+- [x] Input-checking library upgraded to 4.6.6; same accepted values and wording (zod-messages.test.ts compares old and new); audit clean.
+- [x] Test agency "Test" (22 Jul) corrected to accepted with its invitation, audited; Test "Agencies onboarded" is 4 on screen and in SQL (not 3: the corrected agency now counts in both).
+- [ ] Six SVG files: they are not agency logos but one TalVault logo file uploaded as test documents (1 in NPI Talent Management's vault from a Test talent, 2 in that Test talent's personal vault, 3 on test agency "test123" onboarding). Already blocked from opening. Waiting for Lara: remove all six documents or leave them blocked.

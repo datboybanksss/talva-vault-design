@@ -124,7 +124,7 @@ export const schedulePlanAllowances = createServerFn({ method: "POST" })
   });
 export const cancelPlanAllowances = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertReportPermission(context.supabase, "manage_prices");
     const result = await context.supabase.rpc("plan_allowances_cancel", { _id: data.id });
@@ -136,7 +136,7 @@ export const setPlusPlan = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        user_id: z.string().uuid(),
+        user_id: z.guid(),
         on: z.boolean(),
         reason: z.string().trim().min(3).max(300),
       })

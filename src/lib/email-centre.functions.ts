@@ -135,9 +135,7 @@ export const saveEmailVersion = createServerFn({ method: "POST" })
   });
 export const decideEmailVersion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ versionId: z.string().uuid(), approve: z.boolean() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ versionId: z.guid(), approve: z.boolean() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertReportPermission(context.supabase, "approve_large_sends");
     const result = await context.supabase.rpc("email_centre_decide", {

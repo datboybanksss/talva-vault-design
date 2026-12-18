@@ -82,7 +82,7 @@ async function logShareAccess(
 /** Access history for one of the caller's own shares. */
 export const listLovedOneShareAccess = createServerFn({ method: "GET" })
   .middleware([requireTalentTermsAccepted])
-  .inputValidator((i: unknown) => z.object({ share_id: z.string().uuid() }).parse(i))
+  .inputValidator((i: unknown) => z.object({ share_id: z.guid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { data: rows, error } = await supabase
@@ -102,8 +102,8 @@ const CreateShareInput = z.object({
   days: z.number().int().min(1).max(365).default(30),
   share_kind: z.enum(["folders", "document", "billing"]).default("folders"),
   permission: z.enum(["view", "download"]).default("view"),
-  private_folder_ids: z.array(z.string().uuid()).max(200).default([]),
-  private_document_ids: z.array(z.string().uuid()).max(200).default([]),
+  private_folder_ids: z.array(z.guid()).max(200).default([]),
+  private_document_ids: z.array(z.guid()).max(200).default([]),
   note: z.string().max(1000).optional(),
   send_email: z.boolean().default(true),
 });
@@ -240,7 +240,7 @@ export const createLovedOneShare = createServerFn({ method: "POST" })
 
 export const revokeLovedOneShare = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
-  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .inputValidator((i: unknown) => z.object({ id: z.guid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase
@@ -255,7 +255,7 @@ export const revokeLovedOneShare = createServerFn({ method: "POST" })
 /** Mints a brand-new access code for an existing share (old one stops working). */
 export const regenerateAccessCode = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
-  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .inputValidator((i: unknown) => z.object({ id: z.guid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: share } = await supabase
@@ -658,7 +658,7 @@ export const getLovedOneFileUrl = createServerFn({ method: "POST" })
       .object({
         token: z.string().min(20).max(80),
         ticket: z.string().max(400).optional(),
-        document_id: z.string().uuid(),
+        document_id: z.guid(),
         mode: z.enum(["view", "download"]).default("view"),
       })
       .parse(i),

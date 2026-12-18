@@ -26,12 +26,12 @@ const SourceEnum = z.enum(["ai", "filename", "user"]);
 
 const CatalogInput = z.object({
   scope: ScopeEnum,
-  document_id: z.string().uuid(),
+  document_id: z.guid(),
 });
 
 const ConfirmInput = z.object({
   scope: ScopeEnum,
-  document_id: z.string().uuid(),
+  document_id: z.guid(),
   /** talent: folder uuid | agency: folder name. null = leave unfiled. */
   destination: z.string().max(10000).nullable(),
   expires_at: z.string().max(10000).nullable(),
@@ -44,7 +44,7 @@ const ConfirmInput = z.object({
 
 const SkipInput = z.object({
   scope: ScopeEnum,
-  document_id: z.string().uuid(),
+  document_id: z.guid(),
 });
 
 /** The caller's own "Organise documents with AI" preference (default on). */
@@ -471,7 +471,7 @@ export const setAiFilingPreference = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 // Document AI analysis status (polled by the filing popup) and (re)start
 // -----------------------------------------------------------------------------
-const AnalysisInput = z.object({ scope: ScopeEnum, document_id: z.string().uuid() });
+const AnalysisInput = z.object({ scope: ScopeEnum, document_id: z.guid() });
 
 /** Advances a queued/processing analysis one step and returns its state. */
 export const getDocumentAnalysis = createServerFn({ method: "POST" })

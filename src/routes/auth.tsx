@@ -48,8 +48,8 @@ const searchSchema = z.object({
   invite_kind: z.enum(INVITE_KINDS).optional(),
   reset: z
     .union([z.string(), z.number(), z.boolean()])
-    .optional()
-    .transform((v) => (v === undefined ? undefined : String(v))),
+    .transform((v) => String(v))
+    .optional(),
 });
 
 /**

@@ -11,7 +11,7 @@ export const checkInviteEmail = createServerFn({ method: "POST" })
       .object({
         flow: z.enum(INVITE_FLOWS),
         email: z.string().max(10000).trim().email(),
-        exclude_id: z.string().uuid().nullable().optional(),
+        exclude_id: z.guid().nullable().optional(),
       })
       .parse(v),
   )

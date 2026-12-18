@@ -49,3 +49,5 @@
 - Onboarding uses staging; talent-registration-core checks age/date/slots before Terms and creation, with database copy/privacy guards. Why: no rejected data or ID collection.
 
 - Historical Reports metadata is exposed only through permission-checked Reports functions and the service-only history snapshot; client-safe analytics share date-gap rules and exports. Why: retain operational access and export privacy while using all dated history.
+
+- Input checks use zod 4: ids are `z.guid()` (any 8-4-4-4-12 id, as before the upgrade), default failure sentences come from src/lib/zod-messages.ts (loaded by router, start and the test setup), and route search schemas are passed to validateSearch directly with `.default(v).catch(v)` (no adapter package). Why: the upgrade must not change what is accepted or the wording people see.

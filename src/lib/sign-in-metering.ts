@@ -44,7 +44,7 @@ export const SignInPageInput = z
     ...periodFields,
     type: z.enum(["all", ...SIGN_IN_TYPES]).default("all"),
     population: z.enum(["all", "active", "returning", "dormant"]).default("all"),
-    agency: z.string().uuid().optional(),
+    agency: z.guid().optional(),
     sort: z.enum(SIGN_IN_SORTS).default("sign_ins"),
     direction: z.enum(["asc", "desc"]).default("desc"),
     limit: z.number().int().min(1).max(200).default(25),

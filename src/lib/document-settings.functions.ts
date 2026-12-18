@@ -101,7 +101,7 @@ export const listBulkDeleteFlags = createServerFn({ method: "GET" })
 
 export const markBulkDeleteFlagReviewed = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase
@@ -115,7 +115,7 @@ export const markBulkDeleteFlagReviewed = createServerFn({ method: "POST" })
 /** Admin: an agency's Recently deleted list, and restore. */
 export const adminListRecentlyDeleted = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ agencyId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ agencyId: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertAdmin(supabase, userId);
@@ -128,7 +128,7 @@ export const adminListRecentlyDeleted = createServerFn({ method: "GET" })
 
 export const adminRestoreDeletedDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: canEdit } = await supabase.rpc("can_admin_edit", { _user_id: userId });

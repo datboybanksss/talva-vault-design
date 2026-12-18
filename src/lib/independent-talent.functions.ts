@@ -85,7 +85,7 @@ export const listIndependentTalentInvitations = createServerFn({ method: "GET" }
 
 export const getIndependentTalentInvitation = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertAdmin(supabase, userId);
@@ -128,7 +128,7 @@ export const createIndependentTalentDraft = createServerFn({ method: "POST" })
         talent_name: z.string().trim().min(2).max(120),
         email: z.string().trim().email().max(255),
         talent_type: z.string().trim().max(60).optional().or(z.literal("")),
-        onboarding_session_id: z.string().uuid().optional(),
+        onboarding_session_id: z.guid().optional(),
       }),
       d,
     ),
@@ -185,7 +185,7 @@ export const updateIndependentTalentDraft = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     parseInput(
       z.object({
-        id: z.string().uuid(),
+        id: z.guid(),
         talent_name: z.string().trim().min(2).max(120),
         email: z.string().trim().email().max(255),
         talent_type: z.string().trim().max(60).optional().or(z.literal("")),
@@ -228,7 +228,7 @@ export const updateIndependentTalentDraft = createServerFn({ method: "POST" })
 
 export const deleteIndependentTalentDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertAdminCanEdit(supabase, userId);
@@ -261,7 +261,7 @@ export const deleteIndependentTalentDocument = createServerFn({ method: "POST" }
 
 export const getIndependentTalentDocumentUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertAdmin(supabase, userId);
@@ -298,7 +298,7 @@ export const finalizeIndependentTalentInvitation = createServerFn({ method: "POS
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
     parseInput(
-      z.object({ id: z.string().uuid(), expiry_days: z.number().int().min(1).max(60).default(14) }),
+      z.object({ id: z.guid(), expiry_days: z.number().int().min(1).max(60).default(14) }),
       d,
     ),
   )
@@ -324,7 +324,7 @@ export const resendIndependentTalentInvitation = createServerFn({ method: "POST"
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
     parseInput(
-      z.object({ id: z.string().uuid(), extend_days: z.number().int().min(1).max(60).default(14) }),
+      z.object({ id: z.guid(), extend_days: z.number().int().min(1).max(60).default(14) }),
       d,
     ),
   )
@@ -375,7 +375,7 @@ export const resendIndependentTalentInvitation = createServerFn({ method: "POST"
 
 export const revokeIndependentTalentInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertAdminCanEdit(supabase, userId);
@@ -431,7 +431,7 @@ export const revokeIndependentTalentInvitation = createServerFn({ method: "POST"
 
 export const deleteIndependentTalentDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertAdminCanEdit(supabase, userId);

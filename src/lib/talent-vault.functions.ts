@@ -62,7 +62,7 @@ export const listPrivateVault = createServerFn({ method: "GET" })
 
 const CreateFolderInput = z.object({
   name: z.string().trim().min(1).max(120),
-  parent_id: z.string().uuid().nullable().optional(),
+  parent_id: z.guid().nullable().optional(),
   icon: z.string().trim().max(40).nullable().optional(),
   tone: z.string().trim().max(20).nullable().optional(),
 });
@@ -102,7 +102,7 @@ export const createPrivateFolder = createServerFn({ method: "POST" })
     return { id: row.id };
   });
 
-const DeleteFolderInput = z.object({ id: z.string().uuid() });
+const DeleteFolderInput = z.object({ id: z.guid() });
 
 /**
  * Top-level categories are SOFT-removed (hidden) so they can be restored later
@@ -160,7 +160,7 @@ export const deletePrivateFolder = createServerFn({ method: "POST" })
 
 const CreateUploadUrlInput = z.object({
   file_name: z.string().trim().min(1).max(240),
-  folder_id: z.string().uuid().nullable().optional(),
+  folder_id: z.guid().nullable().optional(),
   mime_type: z.string().trim().max(160).nullable().optional(),
   size_bytes: z.number().int().nonnegative().max(MAX_PLAN_DOCUMENT_BYTES).nullable().optional(),
 });
@@ -219,7 +219,7 @@ export const createPrivateUploadUrl = createServerFn({ method: "POST" })
  */
 export const finalisePrivateUpload = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
-  .inputValidator((input: unknown) => z.object({ document_id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ document_id: z.guid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { userId, supabase, claims } = context;
 
@@ -305,7 +305,7 @@ export const finalisePrivateUpload = createServerFn({ method: "POST" })
     }
   });
 
-const DocIdInput = z.object({ id: z.string().uuid() });
+const DocIdInput = z.object({ id: z.guid() });
 
 export const getPrivateDocumentDownloadUrl = createServerFn({ method: "POST" })
   .middleware([requireTalentTermsAccepted])
@@ -368,8 +368,8 @@ export const deletePrivateDocument = createServerFn({ method: "POST" })
   });
 
 const MoveDocInput = z.object({
-  id: z.string().uuid(),
-  folder_id: z.string().uuid().nullable(),
+  id: z.guid(),
+  folder_id: z.guid().nullable(),
 });
 
 export const movePrivateDocument = createServerFn({ method: "POST" })
@@ -546,8 +546,8 @@ export const restoreDefaultFolder = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 
 const CopyToAgencyInput = z.object({
-  document_id: z.string().uuid(),
-  talent_link_id: z.string().uuid(),
+  document_id: z.guid(),
+  talent_link_id: z.guid(),
   folder: z.string().trim().min(1).max(200),
 });
 

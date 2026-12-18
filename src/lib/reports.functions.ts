@@ -152,7 +152,7 @@ export const listReportsAccess = createServerFn({ method: "GET" })
 export const setReportsAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ userId: z.string().uuid(), role: z.enum(REPORT_ROLES) }).parse(input),
+    z.object({ userId: z.guid(), role: z.enum(REPORT_ROLES) }).parse(input),
   )
   .handler(async ({ context, data }) => {
     await assertReportPermission(context.supabase, "manage_access");
@@ -191,7 +191,7 @@ export const saveReportView = createServerFn({ method: "POST" })
   });
 export const deleteReportView = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.guid() }).parse(input))
   .handler(async ({ context, data }) => {
     await assertReportPermission(context.supabase, "view_reports");
     const result = await context.supabase

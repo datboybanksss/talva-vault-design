@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const acceptTermsInput = z.object({
   portal: z.enum(["talent", "agency"]),
-  document_id: z.string().uuid(),
+  document_id: z.guid(),
   body_sha256: z
     .string()
     .max(10000)

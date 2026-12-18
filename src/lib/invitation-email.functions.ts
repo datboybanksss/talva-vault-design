@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertTermsAccepted } from "@/lib/terms-guard";
 
 const sendInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   subject: z.string().trim().min(1).max(300),
   body: z.string().trim().min(1).max(8000),
   invite_url: z.string().max(10000).url(),
@@ -26,7 +26,7 @@ function fmtExpiry(iso: string) {
  */
 export const sendAgencyInvitationEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
 

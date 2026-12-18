@@ -1,3 +1,4 @@
+import "@/lib/zod-messages";
 import { createStart, createMiddleware } from "@tanstack/react-start";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { blockPausedAccounts } from "@/lib/account-guard";

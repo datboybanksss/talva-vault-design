@@ -63,9 +63,7 @@ export const createPeopleMessage = createServerFn({ method: "POST" })
 
 export const decidePeopleMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ id: z.string().uuid(), approve: z.boolean() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ id: z.guid(), approve: z.boolean() }).parse(d))
   .handler(async ({ context, data }) => {
     const result = await context.supabase.rpc("email_centre_message_decide", {
       _id: data.id,
@@ -77,7 +75,7 @@ export const decidePeopleMessage = createServerFn({ method: "POST" })
 
 export const cancelPeopleMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d))
   .handler(async ({ context, data }) => {
     const result = await context.supabase.rpc("email_centre_message_cancel", { _id: data.id });
     if (result.error) throw databaseError(result.error, "The message could not be cancelled.");

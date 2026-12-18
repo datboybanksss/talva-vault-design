@@ -67,7 +67,7 @@ export const ReportFilters = z.object({
   compare: z.enum(["previous", "last_month", "none"]).default("previous"),
   accounts: z.enum(["real", "test", "all"]).default("real"),
   account_type: z.enum(["all", "agency_staff", "talent", "trusted_contact"]).default("all"),
-  agencies: z.array(z.string().uuid()).max(200).default([]),
+  agencies: z.array(z.guid()).max(200).default([]),
   talent: z.enum(["all", "agency_linked", "independent"]).default("all"),
   source: z.enum(["all", "admin", "agency", "waiting_list", "launch_signup_sheet"]).default("all"),
   /** How the person was invited: one by one, from an uploaded list, or from the launch sign-up sheet. */

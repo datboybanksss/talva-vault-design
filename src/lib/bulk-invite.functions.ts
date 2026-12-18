@@ -162,7 +162,7 @@ async function readableBatch(supabase: Client, id: string) {
 
 export const sendBulkInviteChunk = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ batch_id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ batch_id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     const batch = await readableBatch(supabase, data.batch_id);
@@ -174,7 +174,7 @@ export const sendBulkInviteChunk = createServerFn({ method: "POST" })
 
 export const getBulkInviteBatch = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ batch_id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ batch_id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const batch = await readableBatch(supabase, data.batch_id);
@@ -238,7 +238,7 @@ export const listBulkInviteBatches = createServerFn({ method: "GET" })
 /** Admin only: sends every draft of the list whose documents are complete. */
 export const sendReadyBulkAgencyDrafts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ batch_id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ batch_id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertAdmin(supabase, userId);

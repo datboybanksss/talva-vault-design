@@ -33,7 +33,7 @@ const status = z.enum([
   "cancelled",
 ]);
 const kind = z.enum(["quote", "invoice"]);
-const id = z.object({ id: z.string().uuid() });
+const id = z.object({ id: z.guid() });
 const label = (k: string, number: string) => `${k.toUpperCase()} ${number}`;
 const text = (max: number) => z.string().trim().max(max).nullable().optional();
 const uniqueNumber = (error: { code?: string; message?: string } | null) =>
@@ -214,7 +214,7 @@ export const getTalentBillingDocFull = createServerFn({ method: "GET" })
   });
 
 const lineInput = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   description: z.string().min(1).max(500),
   quantity: z.number().min(0),
   unit_price_cents: z.number().int(),
@@ -227,10 +227,10 @@ export const saveTalentBillingDoc = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         kind,
         number: z.string().max(64).optional(),
-        client_id: z.string().uuid().nullable().optional(),
+        client_id: z.guid().nullable().optional(),
         client_name: z.string().max(200).nullable(),
         description: z.string().max(200).nullable(),
         issued_at: z.string().min(10).max(10),
@@ -351,7 +351,7 @@ export const sendTalentBillingDoc = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid(),
+        id: z.guid(),
         recipients: z.array(z.string().trim().email().max(200)).max(20).optional(),
       })
       .parse(d),
@@ -513,7 +513,7 @@ export const markTalentBillingDocSent = createServerFn({ method: "POST" })
 
 export const updateTalentBillingDocStatus = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid(), status }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertBillingAccess(supabase, userId);
@@ -591,9 +591,7 @@ export const reserveTalentInvoiceNumber = createServerFn({ method: "POST" })
 export const convertTalentQuoteToInvoice = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
   .inputValidator((d: unknown) =>
-    z
-      .object({ quote_id: z.string().uuid(), invoice_number: z.string().trim().min(1).max(64) })
-      .parse(d),
+    z.object({ quote_id: z.guid(), invoice_number: z.string().trim().min(1).max(64) }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
@@ -672,7 +670,7 @@ export const convertTalentQuoteToInvoice = createServerFn({ method: "POST" })
 
 export const listTalentInvoicePayments = createServerFn({ method: "GET" })
   .middleware([requireTalentTermsAccepted])
-  .inputValidator((d: unknown) => z.object({ doc_id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ doc_id: z.guid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertBillingAccess(supabase, userId);
@@ -705,7 +703,7 @@ export const recordTalentInvoicePayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        doc_id: z.string().uuid(),
+        doc_id: z.guid(),
         amount_cents: z.number().int().positive(),
         paid_on: z.string().min(10).max(10),
         method: z.string().max(60).nullable().optional(),
@@ -803,7 +801,7 @@ export const saveTalentClient = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().optional(),
+        id: z.guid().optional(),
         name: z.string().trim().min(1, "Client name is required").max(200),
         emails: z
           .array(z.string().trim().email("Enter a valid email address").max(200))
@@ -870,7 +868,7 @@ export const checkTalentClientDuplicates = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        id: z.string().uuid().nullable().optional(),
+        id: z.guid().nullable().optional(),
         name: z.string().max(200).optional(),
         emails: z.array(z.string().max(200)).max(20).optional(),
         vat_number: z.string().max(64).optional(),
@@ -892,9 +890,7 @@ export const checkTalentClientDuplicates = createServerFn({ method: "POST" })
 /** Archive rather than delete, so issued documents keep their client; restore brings them back. */
 export const setTalentClientArchived = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
-  .inputValidator((d: unknown) =>
-    z.object({ id: z.string().uuid(), archived: z.boolean() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ id: z.guid(), archived: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await assertBillingAccess(supabase, userId);

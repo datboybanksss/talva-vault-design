@@ -20,7 +20,7 @@ export const listMyLinkRequests = createServerFn({ method: "GET" })
 
 export const respondToLinkRequest = createServerFn({ method: "POST" })
   .middleware([requireTalentWritable])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.guid(), accept: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { error } = await supabase.rpc("respond_link_request", {

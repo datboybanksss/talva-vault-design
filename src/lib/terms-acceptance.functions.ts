@@ -154,7 +154,7 @@ export const acceptCurrentTerms = createServerFn({ method: "POST" })
 /** The exact text of a version the caller accepted (admins may read any). */
 export const getAcceptedTermsText = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => z.object({ acceptance_id: z.string().uuid() }).parse(v))
+  .inputValidator((v: unknown) => z.object({ acceptance_id: z.guid() }).parse(v))
   .handler(async ({ data, context }) => {
     const sb = await admin();
     const { data: acc } = await sb

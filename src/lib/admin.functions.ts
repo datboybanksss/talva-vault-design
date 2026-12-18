@@ -6,6 +6,7 @@ import { agencyInvitationStatusInput } from "./invitation-status-input";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { isMissingValue } from "./zod-messages";
 import type { PostgrestFilterBuilder } from "@supabase/postgrest-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json, Tables, TablesUpdate } from "@/integrations/supabase/types";
@@ -67,10 +68,10 @@ export function parseInput<T extends z.ZodTypeAny>(schema: T, d: unknown): z.inf
 
   const messages = result.error.issues.map((issue) => {
     const label = fieldLabel(issue.path as (string | number)[]);
-    if (issue.code === "invalid_string" && issue.validation === "email") {
+    if (issue.code === "invalid_format" && issue.format === "email") {
       return "Invalid email address";
     }
-    if (issue.code === "invalid_type" && issue.received === "undefined") {
+    if (isMissingValue(issue)) {
       return label ? `${label} is required` : "A required value is missing";
     }
     const detail = issue.message.replace(/^String must contain/, "Must contain");
@@ -630,7 +631,7 @@ export const setAccountTest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
     parseInput(
-      z.object({ type: z.enum(["agency", "talent"]), id: z.string().uuid(), isTest: z.boolean() }),
+      z.object({ type: z.enum(["agency", "talent"]), id: z.guid(), isTest: z.boolean() }),
       d,
     ),
   )
@@ -666,7 +667,7 @@ export const setAccountTest = createServerFn({ method: "POST" })
 /** Admin talent account page: the profile, live agency links and account state. */
 export const getTalentAccountById = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertAdmin(supabase, userId);
@@ -774,7 +775,7 @@ export const changeAccountState = createServerFn({ method: "POST" })
     parseInput(
       z.object({
         type: z.enum(["agency", "talent"]),
-        id: z.string().uuid(),
+        id: z.guid(),
         action: z.enum(["pause", "unpause", "suspend", "unsuspend"]),
         reason: z.string().max(40).optional(),
         note: z.string().trim().max(1000).optional(),
@@ -1367,7 +1368,7 @@ export const createAgencyInvitationDraft = createServerFn({ method: "POST" })
         email: z.string().max(10000).email(),
         business_type: z.enum(["formal", "informal"]),
         expiry_days: z.number().int().min(1).max(60).default(14),
-        onboarding_session_id: z.string().uuid().optional(),
+        onboarding_session_id: z.guid().optional(),
       }),
       d,
     ),
@@ -1607,7 +1608,7 @@ export const recordComplianceDocument = createServerFn({ method: "POST" })
         storage_path: z.string().max(10000).min(1),
         mime_type: z.string().max(10000).optional(),
         size_bytes: z.number().optional(),
-        onboarding_session_id: z.string().uuid().optional(),
+        onboarding_session_id: z.guid().optional(),
       }),
       d,
     ),
@@ -1950,7 +1951,7 @@ export const logCopyLink = createServerFn({ method: "POST" })
 /** Admin copied an independent talent invite link — logged like agency invite copies. */
 export const logTalentInviteCopyLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertAdmin(supabase, userId);
@@ -2599,7 +2600,7 @@ export const updateAdministrator = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     parseInput(
       z.object({
-        user_id: z.string().uuid(),
+        user_id: z.guid(),
         designation: z.string().trim().max(120).nullable().optional(),
         permission_level: ADMIN_PERMISSION_ENUM.optional(),
       }),
@@ -2690,7 +2691,7 @@ export const setAdministratorSuspended = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     parseInput(
       z.object({
-        user_id: z.string().uuid(),
+        user_id: z.guid(),
         suspended: z.boolean(),
         reason: z.string().trim().max(400).nullable().optional(),
       }),
@@ -2750,7 +2751,7 @@ export const setAdministratorSuspended = createServerFn({ method: "POST" })
 
 export const removeAdministrator = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => parseInput(z.object({ user_id: z.string().uuid() }), d))
+  .inputValidator((d: unknown) => parseInput(z.object({ user_id: z.guid() }), d))
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context;
     await assertMainAdmin(supabase, userId);
