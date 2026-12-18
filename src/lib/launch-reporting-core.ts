@@ -1,3 +1,4 @@
+import { safeCsvCell } from "./csv-safe";
 /**
  * Pure aggregation rules for the Admin launch reports. Server functions load
  * rows and pass them here so every figure is computed by one tested rule.
@@ -306,14 +307,5 @@ export function termsOutstanding(
 // -----------------------------------------------------------------------------
 
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
-  return rows
-    .map((r) =>
-      r
-        .map((c) => {
-          const v = c == null ? "" : String(c);
-          return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-        })
-        .join(","),
-    )
-    .join("\n");
+  return rows.map((r) => r.map((c) => safeCsvCell(c)).join(",")).join("\n");
 }

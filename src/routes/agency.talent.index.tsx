@@ -29,6 +29,7 @@ import { usePagedList } from "@/lib/pagination";
 import { statusLabel, statusPillClass } from "@/lib/status-labels";
 import { useTalentLinkRowActions } from "@/components/agency/talent-link-actions";
 import { friendlyError } from "@/lib/friendly-error";
+import { quotedCsvCell } from "@/lib/csv-safe";
 
 export const Route = createFileRoute("/agency/talent/")({
   head: () => ({
@@ -242,9 +243,7 @@ function TalentPage() {
       nextActionLabel(r),
       fmtDate(r.createdAt),
     ]);
-    const csv = [header, ...lines]
-      .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
+    const csv = [header, ...lines].map((cols) => cols.map(quotedCsvCell).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;

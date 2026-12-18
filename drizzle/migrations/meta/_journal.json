@@ -428,6 +428,13 @@
       "when": 1797577416772,
       "tag": "0060_reports_launch_offers_faster",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797578530515,
+      "tag": "0061_security_review_function_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ import { RowActionsMenu } from "@/components/shared/row-actions-menu";
 import { ModalShell } from "@/components/shared/modal-shell";
 import { LegalDocumentView } from "@/components/shared/legal-document-view";
 import { deviceLabel } from "@/lib/device";
+import { safeCsvCell } from "@/lib/csv-safe";
 
 export const Route = createFileRoute("/admin/terms-acceptances")({
   ssr: false,
@@ -58,10 +59,7 @@ const fmt = (iso: string) =>
     minute: "2-digit",
   });
 
-function csvCell(v: unknown) {
-  const s = v == null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+const csvCell = safeCsvCell;
 function downloadCsv(name: string, header: string[], rows: unknown[][]) {
   const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

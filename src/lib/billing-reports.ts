@@ -1,6 +1,7 @@
 // Financial reporting helpers for Quotes & Invoices.
 // All period maths is real calendar maths against the supplied "now" — no fixed date strings.
 import { billingOutstanding, isOutstandingInvoice } from "./billing";
+import { safeCsvCell } from "./csv-safe";
 
 export type BillingReportRow = {
   id: string;
@@ -331,10 +332,7 @@ export function sortBuckets(list: ReportBucket[], key: BucketSortKey, dir: "asc"
 
 /* ---------------------------------- exports --------------------------------- */
 
-function csvCell(v: string | number | null | undefined) {
-  const s = v == null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+const csvCell = (v: string | number | null | undefined) => safeCsvCell(v);
 
 export function buildReportCsv(report: BillingReport, agencyName: string) {
   const lines: string[] = [];

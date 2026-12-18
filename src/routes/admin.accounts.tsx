@@ -64,6 +64,7 @@ import { LoadMoreRow } from "@/components/shared/load-more";
 import { FilterBar } from "@/components/shared/filter-bar";
 import { ACCOUNT_SCOPE_LABEL, normaliseAccountScope } from "@/lib/account-filters";
 import { friendlyError } from "@/lib/friendly-error";
+import { quotedCsvCell } from "@/lib/csv-safe";
 
 type AccountRow = Awaited<ReturnType<typeof listAccounts>>["rows"][number];
 type AgencyAccount = Extract<AccountRow, { type: "agency" }>;
@@ -263,7 +264,7 @@ function AccountsPage() {
       a.type === "talent" ? linkedLabel(a) : "",
       new Date(a.joined_at).toISOString().slice(0, 10),
     ]);
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const esc = quotedCsvCell;
     const csv = [headers, ...rows].map((r) => r.map(esc).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

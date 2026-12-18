@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { listAuditLog, getAuditLogSummary } from "@/lib/admin.functions";
 import { PAGE_SIZE } from "@/lib/pagination";
 import { LoadMoreRow } from "@/components/shared/load-more";
+import { quotedCsvCell } from "@/lib/csv-safe";
 
 export const Route = createFileRoute("/admin/audit")({
   head: () => ({ meta: [{ title: "Audit & Support Log · TalVault Admin" }] }),
@@ -155,7 +156,7 @@ function AuditPage() {
       e.target_label ?? "",
       JSON.stringify(e.detail ?? {}),
     ]);
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const esc = quotedCsvCell;
     const csv = [headers, ...rows].map((r) => r.map(esc).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

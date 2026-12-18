@@ -22,6 +22,7 @@ import { listBillingDocs, logBillingExport } from "@/lib/admin.functions";
 import { toast } from "sonner";
 import { usePagedList } from "@/lib/pagination";
 import { LoadMoreRow } from "@/components/shared/load-more";
+import { quotedCsvCell } from "@/lib/csv-safe";
 
 export const Route = createFileRoute("/admin/quotes-invoices")({
   head: () => ({
@@ -180,7 +181,7 @@ function QuotesInvoicesPage() {
       String(r.total_cents / 100),
       r.status,
     ]);
-    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const esc = quotedCsvCell;
     const csv = [headers, ...csvRows].map((r) => r.map(esc).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

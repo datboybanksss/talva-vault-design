@@ -31,6 +31,7 @@ import {
 } from "@/lib/agency.functions";
 import { PAGE_SIZE } from "@/lib/pagination";
 import { LoadMoreBar } from "@/components/shared/load-more";
+import { safeCsvCell } from "@/lib/csv-safe";
 
 export const Route = createFileRoute("/agency/activity")({
   head: () => ({ meta: [{ title: "Activity log · TalVault" }] }),
@@ -296,11 +297,7 @@ const RANGE_OPTIONS = [
   { key: "all", label: "All time" },
 ];
 
-function csvEscape(v: unknown): string {
-  const s = v == null ? "" : String(v);
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
+const csvEscape = safeCsvCell;
 
 function AgencyActivityLog() {
   const listFn = useServerFn(listAgencyAuditLog);

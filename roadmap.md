@@ -262,4 +262,12 @@ Still open (waits on the product owner / email setup):
 - [ ] Not seen on a real Talent account or a real invitation link: Talent screens were checked on a temporary sample page and sign-up screens with a sample invitation, because the sandbox cannot sign in as a Test talent.
 
 ## Queued: completion, Reports accuracy and security review (with addendum)
-- [ ] Not started: the request text and its addendum have not reached this conversation yet; needs Lara to resend them.
+- [x] Request text received 18 Dec (see below); addendum still not received.
+
+## Completion, Reports accuracy and security review (18 Dec)
+- [x] 1. Completion check of every 17–18 Dec request: all ten built; evidence = tests (592 passed), code search and earlier screen checks. Still not seen on a real Test talent/agency sign-in or with a real sent invitation.
+- [x] 2. Reports accuracy (all-time period, Real/Test/All): screen, downloads and independent SQL agree. Two things for the product owner: Test 'Agencies onboarded' counts an agency whose status is still Invited (4 vs 3); two real invitations went to an address that is a Test talent's trusted contact, so invited people are 13 + 19 vs 33 in All.
+- [ ] 2b. Not done: other periods (30 days etc.), a live sign-in/share/upload on a Test account (no Test sign-in available), Viewer role on screen.
+- [x] 3. Security review: fixed formula-safe CSV downloads (csv-safe.ts), direct-call rights on trigger/helper functions (migration security_review_function_grants), size limits on four storage buckets, six library updates.
+- [ ] 3b. Open: zod 3 → 4 upgrade (known memory-exhaustion advisory; needs its own tested change); deep code scan must be started from the Lovable editor; two-step sign-in switch is still off by earlier decision.
+- [ ] Addendum to this request not received
