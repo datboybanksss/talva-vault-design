@@ -435,6 +435,20 @@
       "when": 1797578530515,
       "tag": "0061_security_review_function_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797579392476,
+      "tag": "0062_mfa_switch_signed_in_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797579415865,
+      "tag": "0063_retire_october_backup_tables",
+      "breakpoints": true
     }
   ]
 }

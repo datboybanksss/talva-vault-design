@@ -262,7 +262,7 @@ Still open (waits on the product owner / email setup):
 - [ ] Not seen on a real Talent account or a real invitation link: Talent screens were checked on a temporary sample page and sign-up screens with a sample invitation, because the sandbox cannot sign in as a Test talent.
 
 ## Queued: completion, Reports accuracy and security review (with addendum)
-- [x] Request text received 18 Dec (see below); addendum still not received.
+- [x] Request text and addendum received 18 Dec (see below).
 
 ## Completion, Reports accuracy and security review (18 Dec)
 - [x] 1. Completion check of every 17–18 Dec request: all ten built; evidence = tests (592 passed), code search and earlier screen checks. Still not seen on a real Test talent/agency sign-in or with a real sent invitation.
@@ -270,4 +270,6 @@ Still open (waits on the product owner / email setup):
 - [ ] 2b. Not done: other periods (30 days etc.), a live sign-in/share/upload on a Test account (no Test sign-in available), Viewer role on screen.
 - [x] 3. Security review: fixed formula-safe CSV downloads (csv-safe.ts), direct-call rights on trigger/helper functions (migration security_review_function_grants), size limits on four storage buckets, six library updates.
 - [ ] 3b. Open: zod 3 → 4 upgrade (known memory-exhaustion advisory; needs its own tested change); deep code scan must be started from the Lovable editor; two-step sign-in switch is still off by earlier decision.
-- [ ] Addendum to this request not received
+- [x] Addendum (18 Dec): type limits added to the four document/logo buckets (sizes were already set) and tested; trigger functions already closed to direct calls; mfa_enforced() now signed-in only (read after the password step); Agencies tab and download match the database (3 accepted + 3 invited real, 6 + 5 test) and talent 0 real / 13 test.
+- [ ] Addendum: the three 23 Oct backup tables (157, 96 and 18 rows; nothing uses them) are closed off and marked retired, not dropped: deleting tables needs the owner to allow it in Settings -> Agent permissions.
+- [ ] For the product owner: 8 Test talent are linked to Real agencies, so 'registered talent' on the Agencies tab is 0 Real + 4 Test but 12 under All.

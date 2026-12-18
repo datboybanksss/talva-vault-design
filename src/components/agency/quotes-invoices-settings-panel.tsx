@@ -381,7 +381,7 @@ export function QuotesInvoicesSettingsPanel() {
                 id={`${a11yId}-logo`}
                 ref={fileRef}
                 type="file"
-                accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                accept="image/png,image/jpeg,image/webp"
                 style={{ display: "none" }}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -404,7 +404,7 @@ export function QuotesInvoicesSettingsPanel() {
               )}
             </div>
             <div className="tvp-qi-help">
-              PNG, JPG, SVG or WEBP. Max 2 MB. Displayed at the top-left of every document.
+              PNG, JPG or WEBP. Max 2 MB. Displayed at the top-left of every document.
             </div>
           </div>
           <div className="tvp-form-group">
